@@ -1,0 +1,18 @@
+-- Deliberately commented template. Adapt to the licensed source's actual schema
+-- and documented one-way codes, speed fields, access rights and connectivity.
+-- Never infer undocumented one-way codes or invent a default speed.
+-- Do not commit licensed street extracts. public.tomtom stays unchanged.
+--
+-- INSERT INTO routing.roads(id,geom,speed_kph,one_way)
+-- SELECT objectid::bigint,
+--        ST_Transform("Shape",4326)::geometry(LineString,4326),
+--        verified_speed_kph::double precision,
+--        verified_one_way_code::text
+-- FROM public.tomtom;
+-- SELECT routing.rebuild_network();
+--
+-- ST_Transform requires the correct input SRID; ST_SetSRID is not a transform.
+-- MultiLineStrings, zero-length segments, closed rings and invalid coordinates
+-- are rejected. Resolve them explicitly, retaining stable unique segment IDs.
+-- Roads must already be noded at allowed junctions. Blind ST_Node/snapping may
+-- connect bridges to roads underneath. Equal XY endpoints cannot encode levels.

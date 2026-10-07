@@ -1,0 +1,57 @@
+{
+  "version": 4,
+  "name": "Routing Atlas Light",
+  "colors": {
+    "canvas": "#F7F5EE",
+    "surface": "#FFFFFF",
+    "ink": "#10263D",
+    "dark": "#10263D",
+    "dark_elevated": "#203B54",
+    "muted": "#536574",
+    "border": "#CDD5D9",
+    "forward": "#2459D3",
+    "return": "#7552A3",
+    "accent": "#DDF38B",
+    "success": "#197565",
+    "closed": "#B74F3E",
+    "dark_muted": "#BCD0DE"
+  },
+  "derived": {
+    "graph": "#F0F3F7",
+    "grid": "#D8E0E9",
+    "edge": "#63798D",
+    "edge_case": "#D9E1E9",
+    "edge_dark": "#83A0B8",
+    "edge_case_dark": "#203B54",
+    "grid_dark": "#29435E",
+    "closed_dark": "#F5A28A",
+    "forward_soft": "#EAF0FC",
+    "return_soft": "#F0ECF7",
+    "success_soft": "#E6F1EA",
+    "dark_border": "#48627A"
+  },
+  "roles": {
+    "canvas": "Warm background for presentation pages",
+    "surface": "Light figure panels",
+    "ink": "Headings and body text",
+    "dark": "Retained for the compact folio marker and archived dark-theme support",
+    "dark_elevated": "Reserved for optional dark-theme support; unused by current light panels",
+    "muted": "Secondary text on light surfaces",
+    "border": "Decorative section rules",
+    "forward": "Outward paths, reachable vertices, and links on light",
+    "return": "Return paths on light",
+    "accent": "Retained only in the compact folio marker",
+    "success": "Verified labels on light",
+    "closed": "Dashed closed roads on light",
+    "dark_muted": "Secondary text on navy"
+  },
+  "source": "Color Designer - Palette Maker; locally applied to editable presentation sources",
+  "constraints": [
+    "Route direction also uses arrows and endpoint labels.",
+    "Closure also uses a dashed stroke.",
+    "Citron is used on dark backgrounds, not as text on light.",
+    "Light salmon closure variant is used on dark maps.",
+    "All main content panels use the approved second image as a light-theme reference."
+  ],
+  "panel_mode": "light"
+}

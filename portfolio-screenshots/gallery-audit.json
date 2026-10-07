@@ -1,0 +1,146 @@
+{
+  "target": "portfolio-screenshots/index.html",
+  "networkRequests": [],
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1600,
+      "height": 1000,
+      "layout": {
+        "viewport": {
+          "width": 1600,
+          "height": 1000
+        },
+        "documentWidth": 1600,
+        "columns": 2,
+        "frames": [
+          {
+            "width": 644,
+            "height": 362.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 644,
+            "height": 362.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 644,
+            "height": 362.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 644,
+            "height": 362.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 644,
+            "height": 362.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          }
+        ]
+      },
+      "lightbox": {
+        "keyboardOpen": true,
+        "arrowKeys": true,
+        "nextPrevious": true,
+        "escape": true,
+        "focusRestored": true,
+        "closeControlInViewport": true,
+        "closeButton": true
+      }
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "layout": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "documentWidth": 390,
+        "columns": 1,
+        "frames": [
+          {
+            "width": 356,
+            "height": 200.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 356,
+            "height": 200.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 356,
+            "height": 200.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 356,
+            "height": 200.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          },
+          {
+            "width": 356,
+            "height": 200.25,
+            "ratio": 1.7777777777777777,
+            "imageWidth": 2400,
+            "imageHeight": 1350,
+            "complete": true,
+            "objectFit": "contain"
+          }
+        ]
+      },
+      "lightbox": {
+        "keyboardOpen": true,
+        "arrowKeys": true,
+        "nextPrevious": true,
+        "escape": true,
+        "focusRestored": true,
+        "closeControlInViewport": true,
+        "closeButton": true
+      }
+    }
+  ],
+  "errors": [],
+  "passed": true
+}
