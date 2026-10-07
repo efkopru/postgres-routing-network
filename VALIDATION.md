@@ -39,8 +39,14 @@ The real-database Python check verifies the sampling query, SQL parameter compat
 
 On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approximately **186.906 meters**, and costs **18.691 seconds** at 36 km/h. The reverse trip uses `[3, 4, 5]` and costs approximately **40.871 seconds** because edge 2 permits travel only in its forward direction. These are fixture expectations, not real-world travel-time estimates.
 
+## Hosted Python checks
+
+[GitHub Actions run 37569014071](https://github.com/efkopru/postgres-routing-network/actions/runs/37569014071) passed on October 7, 2026 (UTC) for commit `646bc73eb5e698ae05521a9be85cb82eb53b1144`. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 21 mocked Python tests and the default collector dry run.
+
+These hosted jobs do not connect to a database or call TomTom. Database integration evidence remains limited to the local Windows environment recorded above.
+
 ## Limits of the evidence
 
-No live API response, real-road import, real-world route accuracy, traffic matching, polygon isochrone, large-network performance, or hosted deployment was validated. The GitHub workflow is prepared but has not run on GitHub. Local Windows results do not establish Linux or other database-version compatibility.
+No live API response, real-road import, real-world route accuracy, traffic matching, polygon isochrone, large-network performance, or hosted deployment was validated. Hosted Python results do not establish Linux database compatibility or compatibility with other database versions.
 
 The temporary cluster was stopped after validation; it and local logs are excluded from publication. No original operational dataset was modified. The credential-pattern check is limited to common key formats and is not a comprehensive secret detector.

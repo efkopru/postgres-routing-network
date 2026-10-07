@@ -99,7 +99,7 @@ Use a database role restricted to the required tables for collection. `DB_SSLMOD
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Python tests mock HTTP and database access. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database. The GitHub workflow covers Python on Windows and Linux; database validation is separate. Hosted results are not claimed before publication and an actual workflow run.
+Python tests mock HTTP and database access. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database. The GitHub workflow covers Python on Windows and Linux; database validation is separate. Passed hosted checks are recorded in [VALIDATION.md](VALIDATION.md#hosted-python-checks).
 
 For the additional real-database ingestion and concurrent-reader checks, use a dedicated, unchanged synthetic fixture with empty observation tables. Standard PostgreSQL password handling applies:
 
