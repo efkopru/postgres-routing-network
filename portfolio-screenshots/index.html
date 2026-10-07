@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Road Network Building | Portfolio Screenshots</title>
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+  <a class="skip-link" href="#screenshots">Skip to screenshots</a>
+  <header class="masthead">
+    <div class="eyebrow">A NETWORK ATLAS / POSTGRESQL + POSTGIS + PGROUTING</div>
+    <h1>Road Network Building</h1>
+    <p class="intro">From road geometry to directed routes. Five views of network construction, reachability, traffic observations, and the local validation record.</p>
+    <div class="collection-meta" aria-label="Collection specifications">
+      <span class="badge">Synthetic demonstration</span>
+      <span>2400 × 1350 px</span>
+      <span>16:9 PNG</span>
+    </div>
+  </header>
+
+  <main id="screenshots" class="gallery" aria-label="Portfolio screenshot gallery">
+    <article class="card">
+      <button class="preview" type="button" data-index="0" aria-label="Enlarge screenshot 1: Network overview">
+        <img src="png/01-network-overview.png" width="2400" height="1350" alt="Synthetic road network showing graph connectivity, direction rules, and a disconnected component." fetchpriority="high">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">01 / NETWORK CONSTRUCTION</div>
+        <h2>Network overview</h2>
+        <p class="caption">Eight synthetic road segments become a directed graph with explicit direction permissions, geodesic lengths, and travel costs in seconds.</p>
+        <div class="card-links"><a href="png/01-network-overview.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Network overview</span></a><a href="png/01-network-overview.png" download>Download PNG <span class="sr-only">for Network overview</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="preview" type="button" data-index="1" aria-label="Enlarge screenshot 2: Directed route comparison">
+        <img src="png/02-directed-routes.png" width="2400" height="1350" alt="Forward and return routes on the synthetic graph, illustrating the effect of one-way travel on the selected path." loading="lazy">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">02 / DIRECTION AND COST</div>
+        <h2>Directed route comparison</h2>
+        <p class="caption">The A-to-C route uses edges 1 and 2 at 18.691 seconds. The return uses edges 3, 4, and 5 at 40.871 seconds under the fixture's modeled base costs.</p>
+        <div class="card-links"><a href="png/02-directed-routes.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Directed route comparison</span></a><a href="png/02-directed-routes.png" download>Download PNG <span class="sr-only">for Directed route comparison</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="preview" type="button" data-index="2" aria-label="Enlarge screenshot 3: Reachable vertices within a time budget">
+        <img src="png/03-time-budget.png" width="2400" height="1350" alt="Four synthetic graph vertices reachable within a 20-second budget using the current modeled base costs." loading="lazy">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">03 / NETWORK REACHABILITY</div>
+        <h2>Reachable vertices within a time budget</h2>
+        <p class="caption">A 20-second query returns four reachable vertices using current modeled base costs. This output represents network vertices, not an isochrone polygon.</p>
+        <div class="card-links"><a href="png/03-time-budget.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Reachable vertices</span></a><a href="png/03-time-budget.png" download>Download PNG <span class="sr-only">for Reachable vertices</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="preview" type="button" data-index="3" aria-label="Enlarge screenshot 4: Traffic observation workflow">
+        <img src="png/04-traffic-observations.png" width="2400" height="1350" alt="Traffic observation workflow covering bounded collection, validation, atomic storage, and freshness filtering, separate from routing costs." loading="lazy">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">04 / OBSERVATION HANDLING</div>
+        <h2>Traffic observation workflow</h2>
+        <p class="caption">The separate Python collector supports bounded requests, validated observations, atomic writes, and freshness filtering. Observations do not currently change route costs.</p>
+        <div class="card-links"><a href="png/04-traffic-observations.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Traffic observation workflow</span></a><a href="png/04-traffic-observations.png" download>Download PNG <span class="sr-only">for Traffic observation workflow</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="preview" type="button" data-index="4" aria-label="Enlarge screenshot 5: Validation evidence">
+        <img src="png/05-validation-evidence.png" width="2400" height="1350" alt="Recorded local validation: 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL, PostGIS, and pgRouting." loading="lazy">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">05 / EXECUTED CHECKS</div>
+        <h2>Validation evidence</h2>
+        <p class="caption">The October 6, 2026 local record includes 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL 18.4, PostGIS 3.6.2, and pgRouting 4.0.1.</p>
+        <div class="card-links"><a href="png/05-validation-evidence.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Validation evidence</span></a><a href="png/05-validation-evidence.png" download>Download PNG <span class="sr-only">for Validation evidence</span></a></div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="page-footer">Portfolio presentation images. Synthetic data and documented local checks; no operational dataset or live traffic feed is shown.</footer>
+
+  <dialog id="image-viewer" aria-labelledby="viewer-title" aria-describedby="viewer-caption">
+    <div class="viewer-header"><div><span id="viewer-position" class="viewer-position"></span><h2 id="viewer-title"></h2></div><button id="close-viewer" class="control" type="button" autofocus>Close</button></div>
+    <img id="viewer-image" width="2400" height="1350" alt="">
+    <div class="viewer-footer"><p id="viewer-caption"></p><nav class="viewer-controls" aria-label="Image navigation"><button id="previous-image" class="control" type="button">Previous</button><button id="next-image" class="control" type="button">Next</button></nav></div>
+    <p class="viewer-help">Use the left and right arrow keys to change images. Press Escape to close.</p>
+  </dialog>
+
+  <script>
+    (() => {
+      const cards = [...document.querySelectorAll('.card')];
+      const viewer = document.getElementById('image-viewer');
+      const image = document.getElementById('viewer-image');
+      let current = 0;
+      let lastTrigger = null;
+      function showImage(index) {
+        current = (index + cards.length) % cards.length;
+        const card = cards[current];
+        const thumbnail = card.querySelector('img');
+        image.src = thumbnail.getAttribute('src');
+        image.alt = thumbnail.alt;
+        document.getElementById('viewer-title').textContent = card.querySelector('h2').textContent;
+        document.getElementById('viewer-caption').textContent = card.querySelector('.caption').textContent;
+        document.getElementById('viewer-position').textContent = `${current + 1} / ${cards.length}`;
+      }
+      document.querySelectorAll('.preview').forEach(button => {
+        button.addEventListener('click', () => {
+          lastTrigger = button;
+          showImage(Number(button.dataset.index));
+          viewer.showModal();
+          document.body.classList.add('viewer-open');
+        });
+      });
+      document.getElementById('close-viewer').addEventListener('click', () => viewer.close());
+      document.getElementById('previous-image').addEventListener('click', () => showImage(current - 1));
+      document.getElementById('next-image').addEventListener('click', () => showImage(current + 1));
+      viewer.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          showImage(current + (event.key === 'ArrowLeft' ? -1 : 1));
+        }
+      });
+      viewer.addEventListener('click', event => {
+        if (event.target !== viewer) return;
+        const bounds = viewer.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) viewer.close();
+      });
+      viewer.addEventListener('close', () => {
+        document.body.classList.remove('viewer-open');
+        if (lastTrigger) lastTrigger.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Local credentials and machine configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+pgpass.conf
+
+# Python and editor output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+
+# Preserved originals, temporary test databases, and private data
+.local-original/
+.local-validation/
+portfolio-screenshots/versions/
+.codex/
+.agents/
+data/
+outputs/
+*.log
+*.dump
+*.backup
+*.gpkg
+*.gdb/
+*.shp
+*.shx
+*.dbf
+*.prj
+*.tif
+*.tiff
+*.sqlite
+*.sqlite3
+*.p12
+*.pfx
+.pgpass
+.DS_Store
+Thumbs.db

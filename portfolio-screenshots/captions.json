@@ -1,0 +1,40 @@
+{
+  "project": "Road Network Building with PostGIS and pgRouting",
+  "width": 2400,
+  "height": 1350,
+  "aspect_ratio": "16:9",
+  "format": "PNG",
+  "context": "Portfolio presentation of a synthetic demonstration and documented local validation. No operational dataset or live traffic feed is shown.",
+  "images": [
+    {
+      "file": "png/01-network-overview.png",
+      "title": "Network overview",
+      "caption": "Eight synthetic road segments become a directed graph with explicit direction permissions, geodesic lengths, and travel costs in seconds.",
+      "alt": "Synthetic road network showing graph connectivity, direction rules, and a disconnected component."
+    },
+    {
+      "file": "png/02-directed-routes.png",
+      "title": "Directed route comparison",
+      "caption": "The A-to-C route uses edges 1 and 2 at 18.691 seconds. The return uses edges 3, 4, and 5 at 40.871 seconds under the fixture's modeled base costs.",
+      "alt": "Forward and return routes on the synthetic graph, illustrating the effect of one-way travel on the selected path."
+    },
+    {
+      "file": "png/03-time-budget.png",
+      "title": "Reachable vertices within a time budget",
+      "caption": "A 20-second query returns four reachable vertices using current modeled base costs. This output represents network vertices, not an isochrone polygon.",
+      "alt": "Four synthetic graph vertices reachable within a 20-second budget using the current modeled base costs."
+    },
+    {
+      "file": "png/04-traffic-observations.png",
+      "title": "Traffic observation workflow",
+      "caption": "The separate Python collector supports bounded requests, validated observations, atomic writes, and freshness filtering. Observations do not currently change route costs.",
+      "alt": "Traffic observation workflow covering bounded collection, validation, atomic storage, and freshness filtering, separate from routing costs."
+    },
+    {
+      "file": "png/05-validation-evidence.png",
+      "title": "Validation evidence",
+      "caption": "The October 6, 2026 local record includes 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL 18.4, PostGIS 3.6.2, and pgRouting 4.0.1.",
+      "alt": "Recorded local validation: 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL, PostGIS, and pgRouting."
+    }
+  ]
+}
