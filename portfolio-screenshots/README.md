@@ -52,7 +52,7 @@ To rebuild from the included data export, run from the project root:
 node tools/render_portfolio_screenshots.cjs
 ```
 
-Rendering requires Playwright available to Node.js and an installed Chrome browser. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use another compatible Chromium executable. No external fonts, map tiles, or image-generation service is used. The browser renders at 1600 × 900 with a 1.5 device scale, producing true 2400 × 1350 PNGs.
+Rendering requires Playwright available to Node.js and an installed Chrome browser. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use another compatible Chromium executable. No external fonts or map tiles are used. The browser renders at 1600 × 900 with a 1.5 device scale, producing true 2400 × 1350 PNGs.
 
 To refresh the data, use a dedicated database with the unchanged synthetic fixture, set `ROUTING_TEST_DSN` through the environment, and run `tools/export_portfolio_data.py` before rebuilding pages. Do not point the exporter at an operational database.
 

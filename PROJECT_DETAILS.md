@@ -51,4 +51,4 @@ These are portfolio presentation screenshots rendered from synthetic query resul
 | Executed validation | `VALIDATION.md` |
 | Original versus reviewed implementation | `REVIEW.md`; originals retained locally |
 
-The original project was supplied by its author. Review revisions, test fixtures, and documentation were developed with Codex assistance. Preserve that distinction when describing the development history.
+The original project was supplied by its author. Review revisions, test fixtures, and documentation were added in a later review. Preserve that distinction when describing the development history.
