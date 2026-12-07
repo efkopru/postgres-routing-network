@@ -4,90 +4,103 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Road Network Building | Portfolio Screenshots</title>
+  <title>Road Network Building | Portfolio Figures</title>
   <link rel="stylesheet" href="gallery.css">
 </head>
 <body>
-  <a class="skip-link" href="#screenshots">Skip to screenshots</a>
+  <a class="skip-link" href="#screenshots">Skip to figures</a>
   <header class="masthead">
-    <div class="eyebrow">A NETWORK ATLAS / POSTGRESQL + POSTGIS + PGROUTING</div>
+    <div class="eyebrow">DALLAS, TEXAS / POSTGRESQL + POSTGIS + PGROUTING</div>
     <h1>Road Network Building</h1>
-    <p class="intro">From road geometry to directed routes. Five views of network construction, reachability, traffic observations, and the local validation record.</p>
+    <p class="intro">Six figures computed from the Dallas, Texas street network in OpenStreetMap: how roads become a directed, costed graph, and what routing and drive-time reach show on it. Lengths in miles (feet at block scale), speeds in mph; all times are modeled free-flow times.</p>
     <div class="collection-meta" aria-label="Collection specifications">
-      <span class="badge">Synthetic demonstration</span>
+      <span class="badge">OpenStreetMap roads</span>
       <span>2400 × 1350 px</span>
       <span>16:9 PNG</span>
     </div>
   </header>
 
-  <main id="screenshots" class="gallery" aria-label="Portfolio screenshot gallery">
+  <main id="screenshots" class="gallery" aria-label="Portfolio figure gallery">
     <article class="card">
-      <button class="preview" type="button" data-index="0" aria-label="Enlarge screenshot 1: Network overview">
-        <img src="png/01-network-overview.png" width="2400" height="1350" alt="Synthetic road network showing graph connectivity, direction rules, and a disconnected component." fetchpriority="high">
+      <button class="preview" type="button" data-index="0" aria-label="Enlarge figure 1: Junctions only where OpenStreetMap nodes are shared">
+        <img src="png/01-graph-building.png" width="2400" height="1350" alt="Two same-scale maps beside Dallas City Hall: OpenStreetMap ways with their nodes, and the routable graph, where one blue Cadiz St way becomes 5 edges and 13 ringed crossings of street bridges over I-30 and freeway ramps stay unconnected." fetchpriority="high">
         <span class="preview-label" aria-hidden="true">View image</span>
       </button>
       <div class="card-copy">
-        <div class="card-number">01 / NETWORK CONSTRUCTION</div>
-        <h2>Network overview</h2>
-        <p class="caption">Eight synthetic road segments become a directed graph with explicit direction permissions, geodesic lengths, and travel costs in seconds.</p>
-        <div class="card-links"><a href="png/01-network-overview.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Network overview</span></a><a href="png/01-network-overview.png" download>Download PNG <span class="sr-only">for Network overview</span></a></div>
+        <div class="card-number">01 / NETWORK BUILDING</div>
+        <h2>Junctions only where OpenStreetMap nodes are shared</h2>
+        <p class="caption">Blocks beside Dallas City Hall: OpenStreetMap way 10011403 (Cadiz St) is cut into 5 routable edges where it shares nodes with cross streets. Street bridges cross I-30 and freeway ramps 13 times with no shared node: 0 junctions.</p>
+        <div class="card-links"><a href="png/01-graph-building.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Junctions only where OpenStreetMap nodes are shared</span></a><a href="png/01-graph-building.png" download>Download PNG <span class="sr-only">for Junctions only where OpenStreetMap nodes are shared</span></a></div>
       </div>
     </article>
 
     <article class="card">
-      <button class="preview" type="button" data-index="1" aria-label="Enlarge screenshot 2: Directed route comparison">
-        <img src="png/02-directed-routes.png" width="2400" height="1350" alt="Forward and return routes on the synthetic graph, illustrating the effect of one-way travel on the selected path." loading="lazy">
+      <button class="preview" type="button" data-index="1" aria-label="Enlarge figure 2: The Dallas network and where its costs come from">
+        <img src="png/02-dallas-network.png" width="2400" height="1350" alt="Map of the City of Dallas with roads colored in four blue shades by modeled speed, freeways darkest; side panel shows graph size, speed sources and connectivity checks." loading="lazy">
         <span class="preview-label" aria-hidden="true">View image</span>
       </button>
       <div class="card-copy">
-        <div class="card-number">02 / DIRECTION AND COST</div>
-        <h2>Directed route comparison</h2>
-        <p class="caption">The A-to-C route uses edges 1 and 2 at 18.691 seconds. The return uses edges 3, 4, and 5 at 40.871 seconds under the fixture's modeled base costs.</p>
-        <div class="card-links"><a href="png/02-directed-routes.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Directed route comparison</span></a><a href="png/02-directed-routes.png" download>Download PNG <span class="sr-only">for Directed route comparison</span></a></div>
+        <div class="card-number">02 / TRAVEL-TIME COSTS</div>
+        <h2>The Dallas network and where its costs come from</h2>
+        <p class="caption">5,229.8 miles of OpenStreetMap roads inside the City of Dallas, colored by modeled free-flow speed. Each edge costs length ÷ speed per open direction; 99.6% of in-city road length lies in the largest strongly connected component.</p>
+        <div class="card-links"><a href="png/02-dallas-network.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: The Dallas network and where its costs come from</span></a><a href="png/02-dallas-network.png" download>Download PNG <span class="sr-only">for The Dallas network and where its costs come from</span></a></div>
       </div>
     </article>
 
     <article class="card">
-      <button class="preview" type="button" data-index="2" aria-label="Enlarge screenshot 3: Reachable vertices within a time budget">
-        <img src="png/03-time-budget.png" width="2400" height="1350" alt="Four synthetic graph vertices reachable within a 20-second budget using the current modeled base costs." loading="lazy">
+      <button class="preview" type="button" data-index="2" aria-label="Enlarge figure 3: One-way streets and the trip back">
+        <img src="png/03-one-way-return.png" width="2400" height="1350" alt="Dallas map across the Trinity River. Modeled drives: blue outbound over the one-way Houston Street Viaduct, 1.27 miles in 1:58 min; longer orange return via North Beckley Avenue and Commerce Street, 2.22 miles in 3:38 min." loading="lazy">
         <span class="preview-label" aria-hidden="true">View image</span>
       </button>
       <div class="card-copy">
-        <div class="card-number">03 / NETWORK REACHABILITY</div>
-        <h2>Reachable vertices within a time budget</h2>
-        <p class="caption">A 20-second query returns four reachable vertices using current modeled base costs. This output represents network vertices, not an isochrone polygon.</p>
-        <div class="card-links"><a href="png/03-time-budget.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Reachable vertices</span></a><a href="png/03-time-budget.png" download>Download PNG <span class="sr-only">for Reachable vertices</span></a></div>
+        <div class="card-number">03 / DIRECTED ROUTING</div>
+        <h2>One-way streets and the trip back</h2>
+        <p class="caption">Fastest modeled routes both ways between two Dallas street corners on the directed OSM graph: 1:58 min out over the one-way Houston Street Viaduct, 3:38 min back via Commerce Street. One-way rules account for the whole gap.</p>
+        <div class="card-links"><a href="png/03-one-way-return.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: One-way streets and the trip back</span></a><a href="png/03-one-way-return.png" download>Download PNG <span class="sr-only">for One-way streets and the trip back</span></a></div>
       </div>
     </article>
 
     <article class="card">
-      <button class="preview" type="button" data-index="3" aria-label="Enlarge screenshot 4: Traffic observation workflow">
-        <img src="png/04-traffic-observations.png" width="2400" height="1350" alt="Traffic observation workflow covering bounded collection, validation, atomic storage, and freshness filtering, separate from routing costs." loading="lazy">
+      <button class="preview" type="button" data-index="3" aria-label="Enlarge figure 4: Drive-time reach from City Hall, partial blocks included">
+        <img src="png/04-drive-time.png" width="2400" height="1350" alt="Map of Dallas streets colored by modeled drive time from City Hall in four 2-minute bands, freeway arms reaching up to 8.0 miles; bars show 1,671.2 miles of road within 8 minutes, 84.8 of them outside the city limits; an inset shows a block cut at 4 minutes." loading="lazy">
         <span class="preview-label" aria-hidden="true">View image</span>
       </button>
       <div class="card-copy">
-        <div class="card-number">04 / OBSERVATION HANDLING</div>
-        <h2>Traffic observation workflow</h2>
-        <p class="caption">The separate Python collector supports bounded requests, validated observations, atomic writes, and freshness filtering. Observations do not currently change route costs.</p>
-        <div class="card-links"><a href="png/04-traffic-observations.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Traffic observation workflow</span></a><a href="png/04-traffic-observations.png" download>Download PNG <span class="sr-only">for Traffic observation workflow</span></a></div>
+        <div class="card-number">04 / DRIVE-TIME REACH</div>
+        <h2>Drive-time reach from City Hall, partial blocks included</h2>
+        <p class="caption">From Dallas City Hall, routing.reachable_edges finds 1,671.2 miles of OpenStreetMap road within 8 modeled free-flow minutes (84.8 miles outside the Dallas city limits), partial blocks included, colored in 2-minute bands.</p>
+        <div class="card-links"><a href="png/04-drive-time.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Drive-time reach from City Hall, partial blocks included</span></a><a href="png/04-drive-time.png" download>Download PNG <span class="sr-only">for Drive-time reach from City Hall, partial blocks included</span></a></div>
       </div>
     </article>
 
     <article class="card">
-      <button class="preview" type="button" data-index="4" aria-label="Enlarge screenshot 5: Validation evidence">
-        <img src="png/05-validation-evidence.png" width="2400" height="1350" alt="Recorded local validation: 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL, PostGIS, and pgRouting." loading="lazy">
+      <button class="preview" type="button" data-index="4" aria-label="Enlarge figure 5: Road within 4 modeled minutes of a fire station">
+        <img src="png/05-fire-station-reach.png" width="2400" height="1350" alt="Map of Dallas streets, blue within 4 modeled minutes of the nearest of 59 fire stations, orange beyond; dashed areas on the city limits along Mountain Creek Parkway and along Dowdy Ferry Road hold 66.7 and 28.6 miles beyond; bars give road length per minute." loading="lazy">
         <span class="preview-label" aria-hidden="true">View image</span>
       </button>
       <div class="card-copy">
-        <div class="card-number">05 / EXECUTED CHECKS</div>
-        <h2>Validation evidence</h2>
-        <p class="caption">The October 6, 2026 local record includes 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL 18.4, PostGIS 3.6.2, and pgRouting 4.0.1.</p>
-        <div class="card-links"><a href="png/05-validation-evidence.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Validation evidence</span></a><a href="png/05-validation-evidence.png" download>Download PNG <span class="sr-only">for Validation evidence</span></a></div>
+        <div class="card-number">05 / MULTI-ORIGIN REACH</div>
+        <h2>Road within 4 modeled minutes of a fire station</h2>
+        <p class="caption">One routing call from 59 City of Dallas fire stations: 92.5% of the city&#x27;s 5,229.8 miles of road lies within 4 modeled minutes of the nearest station; the largest areas beyond lie along Mountain Creek Parkway and Dowdy Ferry Road.</p>
+        <div class="card-links"><a href="png/05-fire-station-reach.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: Road within 4 modeled minutes of a fire station</span></a><a href="png/05-fire-station-reach.png" download>Download PNG <span class="sr-only">for Road within 4 modeled minutes of a fire station</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="preview" type="button" data-index="5" aria-label="Enlarge figure 6: What closing I-35E&#x27;s Trinity River bridges changes">
+        <img src="png/06-bridge-closure.png" width="2400" height="1350" alt="Two Dallas maps: closed I-35E Trinity bridges (red) turn the blue City Hall–Tenth Street route into an orange detour via the Corinth Street Viaduct; orange streets, almost all south of the river, mark the 159.4 miles lost from the dark gray 8-minute reach." loading="lazy">
+        <span class="preview-label" aria-hidden="true">View image</span>
+      </button>
+      <div class="card-copy">
+        <div class="card-number">06 / CLOSURE SCENARIO</div>
+        <h2>What closing I-35E&#x27;s Trinity River bridges changes</h2>
+        <p class="caption">A rolled-back what-if on the real Dallas network: closing the five open segments of I-35E&#x27;s Trinity River bridges adds 54.7 seconds to the modeled City Hall–Tenth Street trip and cuts City Hall&#x27;s 8-minute reach by 159.4 miles.</p>
+        <div class="card-links"><a href="png/06-bridge-closure.png" target="_blank" rel="noopener">Open full size <span class="sr-only">in a new tab: What closing I-35E&#x27;s Trinity River bridges changes</span></a><a href="png/06-bridge-closure.png" download>Download PNG <span class="sr-only">for What closing I-35E&#x27;s Trinity River bridges changes</span></a></div>
       </div>
     </article>
   </main>
 
-  <footer class="page-footer">Portfolio presentation images. Synthetic data and documented local checks; no operational dataset or live traffic feed is shown.</footer>
+  <footer class="page-footer">Road data © OpenStreetMap contributors (ODbL), Geofabrik Texas extract of Dec. 6, 2026; fire stations from City of Dallas Open Data. Modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays. Local review gallery; not deployed.</footer>
 
   <dialog id="image-viewer" aria-labelledby="viewer-title" aria-describedby="viewer-caption">
     <div class="viewer-header"><div><span id="viewer-position" class="viewer-position"></span><h2 id="viewer-title"></h2></div><button id="close-viewer" class="control" type="button" autofocus>Close</button></div>

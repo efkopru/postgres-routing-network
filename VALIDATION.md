@@ -1,8 +1,79 @@
 # Validation record
 
+Two local runs are recorded here. The December 7, 2026 run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 run validated the synthetic fixture and the collector. Both used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+
+## December 7, 2026: Dallas OpenStreetMap network
+
+### Environment
+
+| Component | Version |
+| --- | --- |
+| Python | 3.11.6 |
+| PostgreSQL | 18.4 |
+| PostGIS | 3.6.2 |
+| pgRouting | 4.0.1 |
+| osmium (pyosmium) | 4.3.2 |
+| psycopg2-binary | 2.9.13 |
+| Google Chrome (figure rendering) | 158.0.8127.108 |
+| Hardware | Intel Core i9-13905H (14 cores, 20 threads), 32 GB RAM, NVMe SSD, Windows 11 |
+
+The cluster ran on port 5441 with local trust authentication, separate from any other PostgreSQL server on the machine, and was used only for the synthetic fixture (`routing_demo`) and the Dallas network (`routing_dallas`).
+
+### Data
+
+| Item | Record |
+| --- | --- |
+| Source | OpenStreetMap data, © OpenStreetMap contributors, Open Database License 1.0: Geofabrik `texas-261206.osm.pbf`, 730,276,575 bytes, downloaded over HTTPS; MD5 matched Geofabrik's published checksum |
+| OSM snapshot | 2026-12-06T21:21:20Z |
+| Extract | Bounding box of the City of Dallas boundary (Wikidata Q16557) plus about 1.2 miles (`--margin-m 2000`): S 32.59525, W -97.02186, N 33.0419, E -96.44225 |
+| Fire stations (figure 05 only) | City of Dallas Open Data "Fire Stations" (dataset `aiuh-nfe2`, updated December 6, 2026): 60 points; 59 numbered stations used, the training academy left out |
+
+The public Overpass servers were unavailable during this run (all requests rejected or failing), so `tools/fetch_osm.py` was not exercised end to end; `tools/extract_osm_pbf.py` produced the same file layout from the PBF.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `python -m unittest discover -s tests -p "test_*.py" -v` | 36 tests passed: 21 collector tests and 15 importer tests |
+| `tests/test_network.sql` | All assertions passed, including the new partial-edge block (two branches of 492 feet (exactly 150 m) at 22.4 mph (10 m/s), one-way and closed edges, multiple starts, edges reached from both ends, a degenerate piece shorter than 0.04 inch (1 mm)) |
+| `tests/check_database_integration.py` | Passed on the synthetic fixture after the schema change |
+| `python flow.py` | Dry run passed without database or API access |
+| PBF extraction | 2 passes in 231 s: 114,100 road ways and 567,144 nodes kept; 0 ways without node locations |
+| Import | 112,519 ways included (1,581 excluded for no car access) became 184,020 segments in 4.1 s; `routing.rebuild_network()` took 15.9 s; 32.2 s in total |
+| Junction integrity | 133,497 vertices; 0 endpoint coordinates shared by different OSM nodes |
+| Direction rules | 72,198 ways with a `oneway` tag, 90 roundabouts one-way by convention, 40,231 untagged two-way; 121 segments of reversible express lanes closed |
+| Speed rules | 133 unit-less limits read as mph; 2 ways (0.7 miles of Greenville Avenue) with an implausible 5 mph tag replaced; 20 unparseable tags; untagged ramps 45 mph |
+
+### Figures
+
+All six figures were rendered on December 7, 2026, one after another on the otherwise idle cluster, from fresh queries (figures 05 and 06 reran their cached routing steps with `--refresh`). Every PNG is 2400 × 1350 pixels. Lengths are shown in miles (feet at block scale) and speeds in mph; each shown value is stored with its unrounded meters in `portfolio-screenshots/figure-data/`, and all 82 were recomputed after the final render.
+
+| Figure | Recorded result |
+| --- | --- |
+| 01 Graph building | Beside Dallas City Hall, 87 OSM ways become 120 edges and 69 vertices; 13 crossings without a shared node, 5 of them with the I-30 main lanes, create 0 junctions. Edge 10011403002 (Cadiz St): 455 ft, 40 mph class default, 7.8 s, reverse cost −1; the trip back around the block is 1,133 ft and 21.2 s |
+| 02 Network and costs | 5,229.8 miles of drivable road inside the city limits on 73,377 edges, counting each side of a divided road; speed source by length: posted 29.0%, class median 66.8%, ramp default 3.7%, Texas prima facie 0.5%; 99.6% of in-city length in the largest strongly connected component; 3,034 in-city crossings without a shared vertex, each with a bridge or tunnel tag |
+| 03 One-way return | 1:58 and 1.27 miles out, 3:38 and 2.22 miles back (+99 s from unrounded times, +84%); 98% of the outbound on one-way streets; the two routes share no road |
+| 04 Drive-time reach | 78.8, 354.7, 904.8 and 1,671.2 miles within 2, 4, 6 and 8 minutes of the node 403 ft from City Hall, 84.8 miles of it outside the city limits; counting whole edges only gives 1,633.9 miles at 8 minutes (2.2% less; 6.2% less at 2 minutes) |
+| 05 Fire stations | 59 numbered stations snapped (median 143 ft; the farthest, station 51, 653 ft); one `routing.reachable_edges` call over 480 s took 155.9 s; 4,838.2 of 5,229.8 in-city miles (92.5%) lie within 4 minutes; 391.6 miles lie beyond, including 118.8 miles of freeway lanes, 14.1 of them reversible express lanes that stay closed |
+| 06 Closure | The five open segments of I-35E's Trinity River bridges closed in a rolled-back transaction (the reversible express lanes are closed in both runs); `routing.rebuild_network()` took 15.0 s for 184,020 edges; City Hall to Tenth Street 3:41 → 4:35 (+54.7 s), 2.57 → 2.93 miles; return +36.8 s; 8-minute reach 1,671.2 → 1,511.8 miles (−159.4 miles, −9.5%), 98% of the loss south of the river; after the rollback the network state was current and the six direction codes unchanged |
+
+`sql/dallas_examples.sql`, run read-only after the final render, reproduces the figure 03, 04 and 05 numbers: 118.4 s over 1.27 miles and 217.8 s over 2.22 miles; 78.8, 354.7, 904.8 and 1,671.2 miles; 4,838.2 of 5,229.8 miles, 92.5%.
+
+Each figure's numbers were re-derived by an independent reviewer with separate SQL, and a design review checked readability, collisions, legends, scale bars and attribution. A second round re-verified figure 05 from its own routing call, reviewed the six figures as a set and audited every published claim; [design-qa.md](design-qa.md) records the findings and what changed.
+
+### Defect found and fixed
+
+On the full network, a budget that ran out a hair past a junction produced a cut piece so short that `ST_LineSubstring` returned a point, and `routing.reachable_edges` failed on its typed `LineString` result. Pieces shorter than 0.04 inch (1 mm) are now omitted, and `tests/test_network.sql` reproduces the case on the synthetic fixture.
+
+### Limits of this evidence
+
+The Dallas results come from modeled free-flow costs on OpenStreetMap data. They were not compared with measured travel times, and the OSM tags were not audited against an authoritative road inventory. No hosted database checks were run.
+
+## October 6, 2026: synthetic fixture and collector
+
 Executed October 6, 2026 on Windows using an isolated temporary PostgreSQL cluster and wholly synthetic data. No existing operational database or TomTom account was used.
 
-## Observed environment
+### Observed environment
 
 | Component | Version |
 | --- | --- |
@@ -16,7 +87,7 @@ Executed October 6, 2026 on Windows using an isolated temporary PostgreSQL clust
 
 Dependency ranges are in `requirements.txt`; this record identifies the versions used for this run, not a cross-platform lockfile. pgRouting 3.8 API compatibility is intended but that runtime was not executed.
 
-## Results
+### Results
 
 | Check | Result |
 | --- | --- |
@@ -35,17 +106,17 @@ The SQL checks cover cost units, forward/reverse permissions, closures, unreacha
 
 The real-database Python check verifies the sampling query, SQL parameter compatibility, incident geometry and delay fields, protection against older observations, and rollback of both observation types after an invalid incident. It also opens two sessions to test a repeatable-read route across a concurrent rebuild.
 
-## Demonstration results
+### Demonstration results
 
 On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approximately **186.906 meters**, and costs **18.691 seconds** at 36 km/h. The reverse trip uses `[3, 4, 5]` and costs approximately **40.871 seconds** because edge 2 permits travel only in its forward direction. These are fixture expectations, not real-world travel-time estimates.
 
-## Hosted Python checks
+### Hosted Python checks
 
 [GitHub Actions run 37569014071](https://github.com/efkopru/postgres-routing-network/actions/runs/37569014071) passed on October 7, 2026 (UTC) for commit `646bc73eb5e698ae05521a9be85cb82eb53b1144`. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 21 mocked Python tests and the default collector dry run.
 
 These hosted jobs do not connect to a database or call TomTom. Database integration evidence remains limited to the local Windows environment recorded above.
 
-## Limits of the evidence
+### Limits of the evidence
 
 No live API response, real-road import, real-world route accuracy, traffic matching, polygon isochrone, large-network performance, or hosted deployment was validated. Hosted Python results do not establish Linux database compatibility or compatibility with other database versions.
 

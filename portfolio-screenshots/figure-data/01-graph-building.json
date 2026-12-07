@@ -1,0 +1,537 @@
+{
+  "figure": "01-graph-building",
+  "bbox_wsen_deg": [
+    -96.7972,
+    32.7722,
+    -96.791,
+    32.7781
+  ],
+  "area_rule": "geometry intersecting the lon/lat box; panels clip exactly to the box",
+  "parameters": {
+    "focus_osm_way_id": 10011403,
+    "card_edge_id": 10011403002,
+    "edge_id_rule": "osm way id * 1000 + sequence (stable for this extract)",
+    "place": "Dallas City Hall",
+    "city_wikidata": "Q16557",
+    "inset_streets": [
+      "South Ervay Street",
+      "Griffin Street West"
+    ],
+    "inset_zoom": 2.5
+  },
+  "numbers": {
+    "ways_in_box": {
+      "value": 87,
+      "sql": "SELECT count(*), count(*) FILTER (WHERE included) FROM osm.ways WHERE ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))",
+      "note": "raw OSM ways intersecting the box (87 in osm.ways, all included)"
+    },
+    "osm_nodes_in_box": {
+      "value": 289,
+      "sql": "SELECT count(*) FROM (SELECT DISTINCT (ST_DumpPoints(geom)).geom AS geom FROM osm.ways WHERE ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))) p WHERE ST_Intersects(p.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))",
+      "note": "distinct OSM node positions inside the box (dots in the left panel)"
+    },
+    "edges_in_box": {
+      "value": 120,
+      "sql": "SELECT count(*) FROM routing.edges WHERE ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))"
+    },
+    "vertices_in_box": {
+      "value": 69,
+      "sql": "SELECT count(*) FROM routing.vertices WHERE ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))"
+    },
+    "one_way_edges_in_box": {
+      "value": 90,
+      "sql": "SELECT count(*) FROM routing.edges WHERE ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) AND (cost < 0) <> (reverse_cost < 0)",
+      "note": "edges open in exactly one direction (cost or reverse_cost = -1)"
+    },
+    "junction_vertices_not_on_bridge_decks_in_box": {
+      "value": 38,
+      "sql": "WITH v AS (SELECT v.id, (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) AS degree, NOT EXISTS (SELECT 1 FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target) AND coalesce(s.bridge, '') <> 'yes') AS on_deck FROM routing.vertices v WHERE ST_Intersects(v.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))) SELECT count(*) FILTER (WHERE degree >= 3), count(*) FILTER (WHERE degree >= 3 AND NOT on_deck), count(*) FILTER (WHERE degree < 3) FROM v",
+      "note": "junctions with at least one edge that is not bridge=yes (filled dots)"
+    },
+    "vertices_with_1_or_2_edges_in_box": {
+      "value": 29,
+      "sql": "WITH v AS (SELECT v.id, (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) AS degree, NOT EXISTS (SELECT 1 FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target) AND coalesce(s.bridge, '') <> 'yes') AS on_deck FROM routing.vertices v WHERE ST_Intersects(v.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))) SELECT count(*) FILTER (WHERE degree >= 3), count(*) FILTER (WHERE degree >= 3 AND NOT on_deck), count(*) FILTER (WHERE degree < 3) FROM v",
+      "note": "way boundaries (2 edges) and dead ends (1 edge)"
+    },
+    "extract_included_ways": {
+      "value": 112519,
+      "sql": "SELECT value FROM osm.import_stats WHERE item = 'included ways'",
+      "note": "whole extract: ways crossing the City of Dallas bounding box widened by about 1.2 miles (margin_m = 2000), kept whole, so it includes neighboring cities"
+    },
+    "extract_endpoint_coordinates_shared_by_distinct_nodes": {
+      "value": 0,
+      "sql": "SELECT value FROM osm.import_stats WHERE item = 'endpoint coordinates shared by distinct OSM nodes'",
+      "note": "0 means joining segment endpoints by coordinate (pgr_extractVertices) gives exactly the shared-node junctions"
+    },
+    "extract_edges": {
+      "value": 184020,
+      "sql": "SELECT count(*) FROM routing.edges",
+      "note": "whole extract"
+    },
+    "extract_vertices": {
+      "value": 133497,
+      "sql": "SELECT count(*) FROM routing.vertices",
+      "note": "whole extract"
+    },
+    "crossings_without_shared_vertex": {
+      "value": 13,
+      "sql": "WITH e AS ( SELECT e.id, e.source, e.target, e.geom, s.way_id, s.name, s.ref, s.highway, s.bridge FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE ST_Intersects(e.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))), pairs AS ( SELECT a.id AS a_id, b.id AS b_id, a.geom AS a_geom, b.geom AS b_geom, a.highway AS a_hw, b.highway AS b_hw, a.ref AS a_ref, b.ref AS b_ref, a.name AS a_name, b.name AS b_name, a.bridge AS a_bridge, b.bridge AS b_bridge FROM e a JOIN e b ON a.id < b.id AND a.way_id <> b.way_id AND ST_Intersects(a.geom, b.geom) WHERE NOT (a.source IN (b.source, b.target) OR a.target IN (b.source, b.target))), pts AS ( SELECT p.*, (ST_Dump(ST_Intersection(p.a_geom, p.b_geom))).geom AS pt FROM pairs p) SELECT a_id, b_id, a_hw, b_hw, a_ref, b_ref, a_name, b_name, a_bridge, b_bridge, ST_X(pt), ST_Y(pt), EXISTS (SELECT 1 FROM routing.vertices v WHERE ST_DWithin(v.geom::geography, pt::geography, 0.01)) AS vertex_at_point, pt FROM pts WHERE GeometryType(pt) = 'POINT' AND ST_Intersects(pt,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) ORDER BY ST_X(pt)",
+      "note": "intersections between edges of different OSM ways in the box that share no vertex"
+    },
+    "crossings_with_i30_main_lanes": {
+      "value": 5,
+      "sql": "same query; one of the two edges is highway=motorway with ref I 30"
+    },
+    "vertices_at_crossing_points": {
+      "value": 0,
+      "sql": "same query; routing.vertices within 1 cm (0.4 in) of a crossing point",
+      "note": "junctions created by the crossings"
+    },
+    "junctions_on_bridge_decks": {
+      "value": 2,
+      "sql": "SELECT v.id, v.id, (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) AS degree, (SELECT array_agg(DISTINCT coalesce(s.name, s.highway) ORDER BY coalesce(s.name, s.highway)) FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target)) AS roads FROM routing.vertices v WHERE ST_Intersects(v.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) AND (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) >= 3 AND NOT EXISTS (SELECT 1 FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target) AND coalesce(s.bridge, '') <> 'yes') ORDER BY 2",
+      "note": "junctions whose every edge is bridge=yes, drawn as diamonds above the crossing rings: Griffin Street West, South Ervay Street; Griffin Street East, South Saint Paul Street, motorway_link"
+    },
+    "focus_way_nodes": {
+      "value": 19,
+      "sql": "SELECT name, highway, oneway_tag, maxspeed_tag, node_count, ST_Length(geom::geography), ST_CoveredBy(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) FROM osm.ways WHERE way_id = 10011403 AND included"
+    },
+    "focus_way_length_m": {
+      "value": 637.9110673790627,
+      "sql": "SELECT name, highway, oneway_tag, maxspeed_tag, node_count, ST_Length(geom::geography), ST_CoveredBy(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) FROM osm.ways WHERE way_id = 10011403 AND included",
+      "note": "geodesic length of the way, meters (shown in miles)"
+    },
+    "focus_way_edges": {
+      "value": 5,
+      "sql": "SELECT count(*) FROM osm.road_segments s JOIN routing.edges e USING (id) WHERE s.way_id = 10011403"
+    },
+    "focus_way_cut_nodes": {
+      "value": 4,
+      "sql": "target vertex of every edge of the way except the last; street names of the other edges there",
+      "note": "Browder Street; South Ervay Street; South Saint Paul Street; Park Avenue"
+    },
+    "focus_way_continues_as_way": {
+      "value": 601405802,
+      "sql": "SELECT array_agg(DISTINCT s.way_id ORDER BY s.way_id) FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE <last vertex of the way> IN (e.source, e.target) AND s.way_id <> 10011403 AND s.name = 'Cadiz Street'",
+      "note": "the way runs from South Akard Street to South Harwood Street; past South Harwood Street the street continues as this way (last vertex taken from the way's last edge at render time)"
+    },
+    "card_edge_sequence": {
+      "value": 2,
+      "sql": "SELECT sequence FROM osm.road_segments WHERE id = 10011403002",
+      "note": "number in the blue chip"
+    },
+    "card_edge_length_m": {
+      "value": 138.666474390457,
+      "sql": "SELECT e.id, e.source, e.target, e.length_m, e.cost, e.reverse_cost, s.speed_kph, s.speed_source, s.highway, s.maxspeed_tag, s.one_way, d.mph, d.tagged_ways, d.source FROM routing.edges e JOIN osm.road_segments s USING (id) LEFT JOIN osm.speed_defaults d ON d.highway = s.highway WHERE e.id = 10011403002",
+      "note": "routing.edges.length_m, meters (shown in feet)"
+    },
+    "card_edge_speed_mph": {
+      "value": 40.0,
+      "sql": "SELECT e.id, e.source, e.target, e.length_m, e.cost, e.reverse_cost, s.speed_kph, s.speed_source, s.highway, s.maxspeed_tag, s.one_way, d.mph, d.tagged_ways, d.source FROM routing.edges e JOIN osm.road_segments s USING (id) LEFT JOIN osm.speed_defaults d ON d.highway = s.highway WHERE e.id = 10011403002",
+      "note": "speed_source = class median; maxspeed tag = None; speed_kph = 64.37376"
+    },
+    "card_edge_cost_s": {
+      "value": 7.8,
+      "sql": "SELECT e.id, e.source, e.target, e.length_m, e.cost, e.reverse_cost, s.speed_kph, s.speed_source, s.highway, s.maxspeed_tag, s.one_way, d.mph, d.tagged_ways, d.source FROM routing.edges e JOIN osm.road_segments s USING (id) LEFT JOIN osm.speed_defaults d ON d.highway = s.highway WHERE e.id = 10011403002",
+      "note": "cost = length_m * 3.6 / speed_kph (modeled free-flow seconds)"
+    },
+    "card_edge_reverse_cost": {
+      "value": -1.0,
+      "sql": "SELECT e.id, e.source, e.target, e.length_m, e.cost, e.reverse_cost, s.speed_kph, s.speed_source, s.highway, s.maxspeed_tag, s.one_way, d.mph, d.tagged_ways, d.source FROM routing.edges e JOIN osm.road_segments s USING (id) LEFT JOIN osm.speed_defaults d ON d.highway = s.highway WHERE e.id = 10011403002",
+      "note": "one_way = FT"
+    },
+    "secondary_class_median_mph": {
+      "value": 40.0,
+      "sql": "SELECT e.id, e.source, e.target, e.length_m, e.cost, e.reverse_cost, s.speed_kph, s.speed_source, s.highway, s.maxspeed_tag, s.one_way, d.mph, d.tagged_ways, d.source FROM routing.edges e JOIN osm.road_segments s USING (id) LEFT JOIN osm.speed_defaults d ON d.highway = s.highway WHERE e.id = 10011403002",
+      "note": "osm.speed_defaults: class median of 25256 tagged secondary ways across the whole extract (ways crossing the City of Dallas bounding box widened by about 1.2 miles, so it includes neighboring cities); the card says 'across the Dallas-area extract'. Recomputed below for the extract and for the city limits only."
+    },
+    "card_edge_trip_back_m": {
+      "value": 345.4510479167823,
+      "sql": "SELECT status, total_seconds, total_meters, edge_ids FROM routing.route_summary( (SELECT target FROM routing.edges WHERE id = 10011403002), (SELECT source FROM routing.edges WHERE id = 10011403002))",
+      "note": "meters (shown in feet); edge ids 9984089003, 9973792006, 9973792007, 10008379001"
+    },
+    "card_edge_trip_back_s": {
+      "value": 21.2,
+      "sql": "SELECT status, total_seconds, total_meters, edge_ids FROM routing.route_summary( (SELECT target FROM routing.edges WHERE id = 10011403002), (SELECT source FROM routing.edges WHERE id = 10011403002))",
+      "note": "modeled free-flow seconds; via South Ervay Street, Canton Street, Browder Street"
+    },
+    "inset_crossings_shown": {
+      "value": 4,
+      "sql": "SELECT count(*) FROM ( WITH e AS ( SELECT e.id, e.source, e.target, e.geom, s.way_id, s.name, s.ref, s.highway, s.bridge FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE ST_Intersects(e.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))), pairs AS ( SELECT a.id AS a_id, b.id AS b_id, a.geom AS a_geom, b.geom AS b_geom, a.highway AS a_hw, b.highway AS b_hw, a.ref AS a_ref, b.ref AS b_ref, a.name AS a_name, b.name AS b_name, a.bridge AS a_bridge, b.bridge AS b_bridge FROM e a JOIN e b ON a.id < b.id AND a.way_id <> b.way_id AND ST_Intersects(a.geom, b.geom) WHERE NOT (a.source IN (b.source, b.target) OR a.target IN (b.source, b.target))), pts AS ( SELECT p.*, (ST_Dump(ST_Intersection(p.a_geom, p.b_geom))).geom AS pt FROM pairs p) SELECT a_id, b_id, a_hw, b_hw, a_ref, b_ref, a_name, b_name, a_bridge, b_bridge, ST_X(pt), ST_Y(pt), EXISTS (SELECT 1 FROM routing.vertices v WHERE ST_DWithin(v.geom::geography, pt::geography, 0.01)) AS vertex_at_point, pt FROM pts WHERE GeometryType(pt) = 'POINT' AND ST_Intersects(pt,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) ORDER BY ST_X(pt)) c WHERE ST_Intersects(ST_SetSRID(ST_Point(c.st_x, c.st_y), 4326), ST_Transform(ST_GeomFromText('POLYGON((706674.9899289854 3628422.98188758,706796.4745724184 3628425.5153188813,706797.4738142467 3628377.599065097,706675.9891708136 3628375.065633795,706674.9899289854 3628422.98188758))',32614),4326))",
+      "note": "rings in the inset, shown as '4 of the 13 crossings'; edge pairs 419045309001/491170744001; 124862555001/419045309001; 25848081001/848396208001; 25848088001/848396208001"
+    },
+    "one_way_edges_without_arrowhead": {
+      "value": 10,
+      "sql": "WITH t AS (SELECT ST_Length(ST_Intersection(e.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))::geography) AS len, (s.way_id = 10011403 OR ST_Length(ST_Intersection(e.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))::geography) >= 15) AS arrow FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE ST_Intersects(e.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) AND (e.cost < 0) <> (e.reverse_cost < 0)) SELECT count(*) FILTER (WHERE NOT arrow), count(*) FILTER (WHERE arrow), max(len) FILTER (WHERE NOT arrow), min(len) FILTER (WHERE arrow) FROM t",
+      "note": "one-way edges whose piece inside the box is shorter than 15 m (49 ft): the shortest one-way pieces on the map (longest 14.5 m; shortest piece with an arrowhead 16.1 m); the legend says '10 too short for one'"
+    }
+  },
+  "checks": {
+    "junction_vertices_in_box": {
+      "value": 40,
+      "sql": "WITH v AS (SELECT v.id, (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) AS degree, NOT EXISTS (SELECT 1 FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target) AND coalesce(s.bridge, '') <> 'yes') AS on_deck FROM routing.vertices v WHERE ST_Intersects(v.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))) SELECT count(*) FILTER (WHERE degree >= 3), count(*) FILTER (WHERE degree >= 3 AND NOT on_deck), count(*) FILTER (WHERE degree < 3) FROM v",
+      "note": "vertices with 3 or more incident edges (whole graph); the legend shows its two parts, junctions off bridge decks (dots) and on bridge decks (diamonds)"
+    },
+    "crossings_with_ramps": {
+      "value": 8,
+      "sql": "same query; the lower road is a motorway_link"
+    },
+    "crossings_bridge_over_freeway_or_ramp": {
+      "value": 13,
+      "sql": "same query; one edge bridge=yes, the other a motorway or motorway_link not on a bridge",
+      "note": "every crossing is a street bridge over I-30 or one of its ramps; the title and key numbers rely on it"
+    },
+    "streets_bridging_i30_main_lanes": {
+      "value": 3,
+      "sql": "same query; distinct names of bridge=yes edges crossing the I-30 main lanes",
+      "note": "Griffin Street West, South Ervay Street, South Saint Paul Street"
+    },
+    "inset_deck_junction_degree": {
+      "value": 4,
+      "sql": "SELECT v.id, v.id, (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) AS degree, (SELECT array_agg(DISTINCT coalesce(s.name, s.highway) ORDER BY coalesce(s.name, s.highway)) FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target)) AS roads FROM routing.vertices v WHERE ST_Intersects(v.geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) AND (SELECT count(*) FROM routing.edges e WHERE e.source = v.id) + (SELECT count(*) FROM routing.edges e WHERE e.target = v.id) >= 3 AND NOT EXISTS (SELECT 1 FROM routing.edges e JOIN osm.road_segments s USING (id) WHERE v.id IN (e.source, e.target) AND coalesce(s.bridge, '') <> 'yes') ORDER BY 2",
+      "note": "South Ervay Street and Griffin Street West meet here, every edge bridge=yes (vertex id resolved at render time)"
+    },
+    "focus_way_entirely_inside_box": {
+      "value": true,
+      "sql": "SELECT name, highway, oneway_tag, maxspeed_tag, node_count, ST_Length(geom::geography), ST_CoveredBy(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326)) FROM osm.ways WHERE way_id = 10011403 AND included"
+    },
+    "ways_named_like_focus_street_in_box": {
+      "value": 2,
+      "sql": "SELECT count(*), array_agg(way_id ORDER BY way_id) FROM osm.ways WHERE name = 'Cadiz Street' AND ST_Intersects(geom,ST_MakeEnvelope(-96.7972,32.7722,-96.791,32.7781,4326))",
+      "note": "way ids 10011403, 601405802; only way 10011403 is drawn blue, so the labels, legend and cards speak of that way, not of the whole street"
+    },
+    "secondary_median_posted_mph_whole_extract": {
+      "value": 40.0,
+      "sql": "WITH t AS (SELECT ST_Length(w.geom::geography) AS len, m[1]::numeric AS num, lower(coalesce(m[2], 'mph')) AS unit FROM osm.ways w CROSS JOIN LATERAL regexp_match(w.maxspeed_tag, '^\\s*(\\d+(?:\\.\\d+)?)\\s*(mph|km/h|kmh|kph)?\\s*$', 'i') m WHERE w.included AND w.highway = 'secondary'), q AS (SELECT len, mph FROM (SELECT len, CASE WHEN unit = 'mph' THEN num ELSE num / 1.609344 END AS mph FROM t WHERE num > 0 AND num <= 200) p WHERE true AND mph >= 10), r AS (SELECT mph, sum(len) OVER (ORDER BY mph ROWS UNBOUNDED PRECEDING) AS run, sum(len) OVER () AS total FROM q) SELECT 5 * round(min(mph) FILTER (WHERE run >= total / 2) / 5), (SELECT count(*) FROM q) FROM r",
+      "note": "25256 tagged ways; must equal osm.speed_defaults"
+    },
+    "secondary_median_posted_mph_city_of_dallas_only": {
+      "value": 35.0,
+      "sql": "WITH t AS (SELECT ST_Length(w.geom::geography) AS len, m[1]::numeric AS num, lower(coalesce(m[2], 'mph')) AS unit FROM osm.ways w CROSS JOIN LATERAL regexp_match(w.maxspeed_tag, '^\\s*(\\d+(?:\\.\\d+)?)\\s*(mph|km/h|kmh|kph)?\\s*$', 'i') m WHERE w.included AND w.highway = 'secondary' AND ST_Intersects(w.geom, (SELECT ST_Union(geom) FROM osm.boundaries WHERE wikidata = 'Q16557'))), q AS (SELECT len, mph FROM (SELECT len, CASE WHEN unit = 'mph' THEN num ELSE num / 1.609344 END AS mph FROM t WHERE num > 0 AND num <= 200) p WHERE true AND mph >= 10), r AS (SELECT mph, sum(len) OVER (ORDER BY mph ROWS UNBOUNDED PRECEDING) AS run, sum(len) OVER () AS total FROM q) SELECT 5 * round(min(mph) FILTER (WHERE run >= total / 2) / 5), (SELECT count(*) FROM q) FROM r",
+      "note": "9577 tagged ways intersecting the City of Dallas polygon; differs from the extract-wide default, so the card must not call the default the median of Dallas roads"
+    },
+    "arrowheads_drawn": {
+      "value": 80,
+      "sql": "one per one-way edge with at least 15 m (49 ft) inside the box, and one on every edge of way 10011403"
+    }
+  },
+  "labels": {
+    "S Akard St": {
+      "osm_name": "South Akard Street",
+      "where": "map label (both panels), way card and legend"
+    },
+    "S Harwood St": {
+      "osm_name": "South Harwood Street",
+      "where": "way card and legend (no map label: the street crosses only the panel corner)"
+    },
+    "Canton St": {
+      "osm_name": "Canton Street"
+    },
+    "S Ervay St": {
+      "osm_name": "South Ervay Street"
+    },
+    "Browder St": {
+      "osm_name": "Browder Street"
+    },
+    "S Saint Paul St": {
+      "osm_name": "South Saint Paul Street"
+    },
+    "I-30": {
+      "osm_ref": "I 30;US 67"
+    },
+    "Dallas City Hall": {
+      "osm_places_name": "Dallas City Hall"
+    },
+    "I-30 (inset)": {
+      "osm_ref": "I 30;US 67"
+    }
+  },
+  "display_units": [
+    {
+      "what": "scale bar, both map panels (same scale)",
+      "meters": 152.4,
+      "shown": "500 ft"
+    },
+    {
+      "what": "length of OSM way 10011403 (Cadiz St), way card note",
+      "meters": 637.9110673790627,
+      "shown": "0.40 miles"
+    },
+    {
+      "what": "length of edge 10011403002, edge card field",
+      "meters": 138.666474390457,
+      "shown": "455 ft"
+    },
+    {
+      "what": "speed of edge 10011403002, edge card field",
+      "kph": 64.37376,
+      "shown": "40 mph"
+    },
+    {
+      "what": "default speed of secondary roads (class median), edge card note",
+      "kph": 64.37376,
+      "shown": "40 mph"
+    },
+    {
+      "what": "modeled trip back around the block, end of edge 10011403002 to its start, edge card note",
+      "meters": 345.4510479167823,
+      "shown": "1,133 feet"
+    }
+  ],
+  "frame": {
+    "width_px": 480,
+    "height_px": 540,
+    "px_per_m": 0.8262622583459378,
+    "rotation_from_utm_grid_deg": 1.1946685665622108
+  },
+  "crossings": [
+    {
+      "edges": [
+        25848081001,
+        938851099001
+      ],
+      "lon": -96.79321163336903,
+      "lat": 32.773679515848215,
+      "x": 308.7795065275859,
+      "y": 405.1162771945819,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "Griffin Street West"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        9980032001,
+        419045309001
+      ],
+      "lon": -96.7930821656512,
+      "lat": 32.77438536297138,
+      "x": 318.8028403064236,
+      "y": 340.42922095768154,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Ervay Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        419045309001,
+        491170744001
+      ],
+      "lon": -96.79291633981545,
+      "lat": 32.774243843333345,
+      "x": 331.64162767480593,
+      "y": 353.3986091162078,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Ervay Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        124862555001,
+        419045309001
+      ],
+      "lon": -96.79287417470884,
+      "lat": 32.77420785864739,
+      "x": 334.90619685850106,
+      "y": 356.69637720286846,
+      "with_i30_main_lanes": true,
+      "bridge_streets": [
+        "South Ervay Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        25848081001,
+        848396208001
+      ],
+      "lon": -96.79282195942496,
+      "lat": 32.77395453736551,
+      "x": 338.9490769363474,
+      "y": 379.9118378357962,
+      "with_i30_main_lanes": true,
+      "bridge_streets": [
+        "Griffin Street West"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        25848088001,
+        848396208001
+      ],
+      "lon": -96.79260590422591,
+      "lat": 32.77397862999174,
+      "x": 355.67669244413264,
+      "y": 377.7037010998465,
+      "with_i30_main_lanes": true,
+      "bridge_streets": [
+        "South Ervay Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        25848088001,
+        938851099001
+      ],
+      "lon": -96.79239953636744,
+      "lat": 32.77380173658295,
+      "x": 371.65453049819916,
+      "y": 393.9148059245199,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Ervay Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        9965590001,
+        1049511659001
+      ],
+      "lon": -96.79163253802226,
+      "lat": 32.77482396011838,
+      "x": 431.03597849362995,
+      "y": 300.23256898950785,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Saint Paul Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        9965590001,
+        850704573001
+      ],
+      "lon": -96.79159648460983,
+      "lat": 32.774761893078306,
+      "x": 433.8274401780218,
+      "y": 305.920614680741,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Saint Paul Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        9965590001,
+        681854638001
+      ],
+      "lon": -96.79148278590263,
+      "lat": 32.774566157314574,
+      "x": 442.6306697066175,
+      "y": 323.8585353163071,
+      "with_i30_main_lanes": true,
+      "bridge_streets": [
+        "South Saint Paul Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        28017149001,
+        911246703001
+      ],
+      "lon": -96.79123401839955,
+      "lat": 32.77413290529544,
+      "x": 461.8918686816469,
+      "y": 363.56326624937356,
+      "with_i30_main_lanes": true,
+      "bridge_streets": [
+        "South Saint Paul Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        938851099001,
+        940446218001
+      ],
+      "lon": -96.79111438702282,
+      "lat": 32.77390313559572,
+      "x": 471.1546230542008,
+      "y": 384.62017456348985,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "Griffin Street East"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    },
+    {
+      "edges": [
+        419042090001,
+        938851099001
+      ],
+      "lon": -96.79110497459345,
+      "lat": 32.77390317176575,
+      "x": 471.8833624594845,
+      "y": 384.616840894334,
+      "with_i30_main_lanes": false,
+      "bridge_streets": [
+        "South Saint Paul Street"
+      ],
+      "freeway_or_ramp_below_bridge": true,
+      "vertex_at_point": false
+    }
+  ],
+  "deck_junctions": [
+    {
+      "vertex_id": 62021,
+      "x": 350.4044548228849,
+      "y": 372.3544716848992,
+      "degree": 4,
+      "roads": [
+        "Griffin Street West",
+        "South Ervay Street"
+      ]
+    },
+    {
+      "vertex_id": 62546,
+      "x": 471.7652545023011,
+      "y": 384.37598058162257,
+      "degree": 4,
+      "roads": [
+        "Griffin Street East",
+        "South Saint Paul Street",
+        "motorway_link"
+      ]
+    }
+  ],
+  "scale_bar": {
+    "label": "500 ft",
+    "length_m": 152.4,
+    "bar_px": 125.9,
+    "px_per_m": 0.8262622583459378
+  },
+  "inset_window_panel_px": [
+    296.4591600594693,
+    349.855223476002,
+    390.85916005946933,
+    383.455223476002
+  ],
+  "title": "Junctions come only from shared OSM nodes, so I-30 never meets its bridges",
+  "subtitle": "Same blocks beside Dallas City Hall, same scale: OpenStreetMap ways as mapped (left), and the graph after splitting ways at shared nodes (right).",
+  "caption": "Blocks beside Dallas City Hall: OpenStreetMap way 10011403 (Cadiz St) is cut into 5 routable edges where it shares nodes with cross streets. Street bridges cross I-30 and freeway ramps 13 times with no shared node: 0 junctions.",
+  "alt": "Two same-scale maps beside Dallas City Hall: OpenStreetMap ways with their nodes, and the routable graph, where one blue Cadiz St way becomes 5 edges and 13 ringed crossings of street bridges over I-30 and freeway ramps stay unconnected.",
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+}

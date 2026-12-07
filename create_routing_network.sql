@@ -211,4 +211,99 @@ BEGIN
     JOIN routing.vertices v ON v.id = r.node ORDER BY r.agg_cost,r.node;
 END;
 $function$;
+
+-- Drive-time reach along the network, including partial edges, from one or
+-- more start vertices (the nearest start wins). Every returned row is a
+-- directed piece of one edge whose geometry runs in travel direction:
+-- seconds_from applies at its first point and seconds_to (<= budget) at its
+-- last; time grows linearly with geodesic distance along the piece. When both
+-- ends of a two-way edge are reached, the edge is divided where arrivals from
+-- either end take equally long, so each point belongs to its fastest piece.
+-- One-way and closed edges are traversed only in permitted directions.
+-- Fractions refer to the stored geometry (source to target). The result is
+-- reachable road length, not an area polygon, and uses modeled base costs.
+CREATE OR REPLACE FUNCTION routing.reachable_edges(start_vertices bigint[],budget_seconds double precision)
+RETURNS TABLE (
+    edge_id bigint,travel_direction text,nearest_start bigint,
+    start_fraction double precision,end_fraction double precision,
+    seconds_from double precision,seconds_to double precision,
+    meters double precision,geom geometry(LineString,4326)
+)
+LANGUAGE plpgsql STABLE AS $function$
+BEGIN
+    PERFORM routing.require_current_network();
+    IF start_vertices IS NULL OR cardinality(start_vertices) = 0
+       OR array_position(start_vertices,NULL) IS NOT NULL
+       OR EXISTS (SELECT 1 FROM unnest(start_vertices) s(id)
+                  WHERE NOT EXISTS (SELECT 1 FROM routing.vertices v WHERE v.id = s.id)) THEN
+        RAISE EXCEPTION 'Start vertices must be a nonempty array of vertices in the current routing network';
+    END IF;
+    IF budget_seconds IS NULL OR budget_seconds < 0 OR NOT (budget_seconds < 'Infinity'::float8) THEN
+        RAISE EXCEPTION 'Budget must be finite, nonnegative seconds';
+    END IF;
+    RETURN QUERY
+    WITH starts AS (
+        SELECT DISTINCT s.id FROM unnest(start_vertices) s(id)
+    ),
+    reached AS (
+        -- Earliest arrival per vertex; ties go to the lowest start ID.
+        SELECT DISTINCT ON (r.node) r.node,r.start_vid,r.agg_cost
+        FROM (
+            SELECT d.node,d.start_vid,d.agg_cost FROM pgr_drivingDistance(
+                'SELECT id,source,target,cost,reverse_cost FROM routing.edges ORDER BY id',
+                (SELECT array_agg(id ORDER BY id) FROM starts),budget_seconds,directed := true) d
+            UNION ALL SELECT id,id,0::float8 FROM starts
+        ) r
+        ORDER BY r.node,r.agg_cost,r.start_vid
+    ),
+    candidate AS (
+        SELECT e.id,e.geom,e.length_m,e.cost,e.reverse_cost,
+               rs.agg_cost AS a_source,rs.start_vid AS source_start,
+               rt.agg_cost AS a_target,rt.start_vid AS target_start
+        FROM routing.edges e
+        LEFT JOIN reached rs ON rs.node = e.source
+        LEFT JOIN reached rt ON rt.node = e.target
+        WHERE (rs.node IS NOT NULL AND e.cost > 0) OR (rt.node IS NOT NULL AND e.reverse_cost > 0)
+    ),
+    split AS (
+        -- Fraction where forward and reverse arrivals meet (both directions usable).
+        SELECT c.*,CASE
+            WHEN c.a_source IS NOT NULL AND c.cost > 0 AND c.a_target IS NOT NULL AND c.reverse_cost > 0
+            THEN least(1::float8,greatest(0::float8,
+                 (c.a_target + c.reverse_cost - c.a_source) / (c.cost + c.reverse_cost)))
+        END AS meet
+        FROM candidate c
+    ),
+    pieces AS (
+        SELECT s.id,'forward'::text AS direction,s.source_start AS nearest,
+               0::float8 AS f0,
+               least(1::float8,(budget_seconds - s.a_source) / s.cost,coalesce(s.meet,1::float8)) AS f1,
+               s.a_source AS t0,s.cost AS piece_cost,s.geom AS edge_geom,s.length_m AS edge_m
+        FROM split s WHERE s.a_source IS NOT NULL AND s.cost > 0
+        UNION ALL
+        SELECT s.id,'reverse',s.target_start,
+               greatest(0::float8,1 - (budget_seconds - s.a_target) / s.reverse_cost,coalesce(s.meet,0::float8)),
+               1::float8,
+               s.a_target,s.reverse_cost,s.geom,s.length_m
+        FROM split s WHERE s.a_target IS NOT NULL AND s.reverse_cost > 0
+    )
+    -- A budget that runs out a hair past a vertex leaves a piece so short that
+    -- the substring collapses to a point; such sub-millimeter pieces are omitted.
+    SELECT p.id,p.direction,p.nearest,p.f0,p.f1,p.t0,
+           CASE WHEN p.direction = 'forward' THEN p.t0 + p.f1 * p.piece_cost
+                ELSE p.t0 + (1 - p.f0) * p.piece_cost END,
+           p.edge_m * (p.f1 - p.f0),
+           g.piece::geometry(LineString,4326)
+    FROM pieces p
+    CROSS JOIN LATERAL (
+        SELECT CASE WHEN p.direction = 'forward'
+                    THEN ST_LineSubstring(p.edge_geom::geography,p.f0,p.f1)::geometry
+                    ELSE ST_Reverse(ST_LineSubstring(p.edge_geom::geography,p.f0,p.f1)::geometry)
+               END AS piece
+    ) g
+    WHERE p.f1 > p.f0 AND p.edge_m * (p.f1 - p.f0) >= 0.001
+      AND GeometryType(g.piece) = 'LINESTRING'
+    ORDER BY p.id,p.direction;
+END;
+$function$;
 COMMIT;

@@ -4,37 +4,50 @@
   "height": 1350,
   "aspect_ratio": "16:9",
   "format": "PNG",
-  "context": "Portfolio presentation of a synthetic demonstration and documented local validation. No operational dataset or live traffic feed is shown.",
+  "intro": "Six figures computed from the Dallas, Texas street network in OpenStreetMap: how roads become a directed, costed graph, and what routing and drive-time reach show on it. Lengths in miles (feet at block scale), speeds in mph; all times are modeled free-flow times.",
+  "context": "Road data © OpenStreetMap contributors (ODbL), Geofabrik Texas extract of Dec. 6, 2026; fire stations from City of Dallas Open Data. Modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays. Local review gallery; not deployed.",
   "images": [
     {
-      "file": "png/01-network-overview.png",
-      "title": "Network overview",
-      "caption": "Eight synthetic road segments become a directed graph with explicit direction permissions, geodesic lengths, and travel costs in seconds.",
-      "alt": "Synthetic road network showing graph connectivity, direction rules, and a disconnected component."
+      "file": "png/01-graph-building.png",
+      "step": "Network building",
+      "title": "Junctions only where OpenStreetMap nodes are shared",
+      "caption": "Blocks beside Dallas City Hall: OpenStreetMap way 10011403 (Cadiz St) is cut into 5 routable edges where it shares nodes with cross streets. Street bridges cross I-30 and freeway ramps 13 times with no shared node: 0 junctions.",
+      "alt": "Two same-scale maps beside Dallas City Hall: OpenStreetMap ways with their nodes, and the routable graph, where one blue Cadiz St way becomes 5 edges and 13 ringed crossings of street bridges over I-30 and freeway ramps stay unconnected."
     },
     {
-      "file": "png/02-directed-routes.png",
-      "title": "Directed route comparison",
-      "caption": "The A-to-C route uses edges 1 and 2 at 18.691 seconds. The return uses edges 3, 4, and 5 at 40.871 seconds under the fixture's modeled base costs.",
-      "alt": "Forward and return routes on the synthetic graph, illustrating the effect of one-way travel on the selected path."
+      "file": "png/02-dallas-network.png",
+      "step": "Travel-time costs",
+      "title": "The Dallas network and where its costs come from",
+      "caption": "5,229.8 miles of OpenStreetMap roads inside the City of Dallas, colored by modeled free-flow speed. Each edge costs length ÷ speed per open direction; 99.6% of in-city road length lies in the largest strongly connected component.",
+      "alt": "Map of the City of Dallas with roads colored in four blue shades by modeled speed, freeways darkest; side panel shows graph size, speed sources and connectivity checks."
     },
     {
-      "file": "png/03-time-budget.png",
-      "title": "Reachable vertices within a time budget",
-      "caption": "A 20-second query returns four reachable vertices using current modeled base costs. This output represents network vertices, not an isochrone polygon.",
-      "alt": "Four synthetic graph vertices reachable within a 20-second budget using the current modeled base costs."
+      "file": "png/03-one-way-return.png",
+      "step": "Directed routing",
+      "title": "One-way streets and the trip back",
+      "caption": "Fastest modeled routes both ways between two Dallas street corners on the directed OSM graph: 1:58 min out over the one-way Houston Street Viaduct, 3:38 min back via Commerce Street. One-way rules account for the whole gap.",
+      "alt": "Dallas map across the Trinity River. Modeled drives: blue outbound over the one-way Houston Street Viaduct, 1.27 miles in 1:58 min; longer orange return via North Beckley Avenue and Commerce Street, 2.22 miles in 3:38 min."
     },
     {
-      "file": "png/04-traffic-observations.png",
-      "title": "Traffic observation workflow",
-      "caption": "The separate Python collector supports bounded requests, validated observations, atomic writes, and freshness filtering. Observations do not currently change route costs.",
-      "alt": "Traffic observation workflow covering bounded collection, validation, atomic storage, and freshness filtering, separate from routing costs."
+      "file": "png/04-drive-time.png",
+      "step": "Drive-time reach",
+      "title": "Drive-time reach from City Hall, partial blocks included",
+      "caption": "From Dallas City Hall, routing.reachable_edges finds 1,671.2 miles of OpenStreetMap road within 8 modeled free-flow minutes (84.8 miles outside the Dallas city limits), partial blocks included, colored in 2-minute bands.",
+      "alt": "Map of Dallas streets colored by modeled drive time from City Hall in four 2-minute bands, freeway arms reaching up to 8.0 miles; bars show 1,671.2 miles of road within 8 minutes, 84.8 of them outside the city limits; an inset shows a block cut at 4 minutes."
     },
     {
-      "file": "png/05-validation-evidence.png",
-      "title": "Validation evidence",
-      "caption": "The October 6, 2026 local record includes 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL 18.4, PostGIS 3.6.2, and pgRouting 4.0.1.",
-      "alt": "Recorded local validation: 21 mocked Python tests, synthetic SQL assertions, and database integration checks on PostgreSQL, PostGIS, and pgRouting."
+      "file": "png/05-fire-station-reach.png",
+      "step": "Multi-origin reach",
+      "title": "Road within 4 modeled minutes of a fire station",
+      "caption": "One routing call from 59 City of Dallas fire stations: 92.5% of the city's 5,229.8 miles of road lies within 4 modeled minutes of the nearest station; the largest areas beyond lie along Mountain Creek Parkway and Dowdy Ferry Road.",
+      "alt": "Map of Dallas streets, blue within 4 modeled minutes of the nearest of 59 fire stations, orange beyond; dashed areas on the city limits along Mountain Creek Parkway and along Dowdy Ferry Road hold 66.7 and 28.6 miles beyond; bars give road length per minute."
+    },
+    {
+      "file": "png/06-bridge-closure.png",
+      "step": "Closure scenario",
+      "title": "What closing I-35E's Trinity River bridges changes",
+      "caption": "A rolled-back what-if on the real Dallas network: closing the five open segments of I-35E's Trinity River bridges adds 54.7 seconds to the modeled City Hall–Tenth Street trip and cuts City Hall's 8-minute reach by 159.4 miles.",
+      "alt": "Two Dallas maps: closed I-35E Trinity bridges (red) turn the blue City Hall–Tenth Street route into an orange detour via the Corinth Street Viaduct; orange streets, almost all south of the river, mark the 159.4 miles lost from the dark gray 8-minute reach."
     }
   ]
 }

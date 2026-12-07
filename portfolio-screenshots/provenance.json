@@ -1,88 +1,99 @@
 {
-  "title": "Road network portfolio screenshots",
-  "dataset": "Synthetic demo; base travel-time costs",
-  "width": 2400,
-  "height": 1350,
-  "aspect_ratio": "16:9",
-  "data_sha256": "7eceedb69518d7f36ffcb147cb44e4061b62626a1e071c0795290be20efc47af",
-  "css_sha256": "af3039bd4c3bcf91fc83faef5e9df224c11ff0de4796ef1afece1fdfeaa19653",
-  "source_sha256": {
-    "create_routing_network.sql": "b6c4a9cbce4fbe2ecf6891f92cad6f56580c000eedb9e8726a29d220017a358a",
-    "flow.py": "d87feddb31b2182e818fe9edc88d10da4d46b67c6ca8c08fec8b5d72b5589809",
-    "sql/demo_roads.sql": "023e5f93df47627ebfead8f28bee1752fb087279addf17f62c601abd0a4fc672",
-    "sql/traffic_schema.sql": "66ef2b6848c9d5a1a77046ea28c5e82bd392a9d57cfff8bc4682a37513d77c1e",
-    "VALIDATION.md": "57e60c412ef24a7f2f2eee4f339e974b700d2a8451b6c79d07215deddbe374fc",
-    "tools/export_portfolio_data.py": "38145c3529e7b339e0fd71388a89c41317fab79e01928a6cd6aca5056d0466ff",
-    "tools/build_portfolio_pages.py": "9ffa5a7673a11fa0e6b720259f059d810f4da67bcf30fd0ec829a4911d559ec8",
-    "tools/render_portfolio_screenshots.cjs": "5693905327bcab619baa5e48b9b17309bbbf8e2813ee3d2820d8689c2afe1b50",
-    "portfolio-screenshots/palette.json": "4ed2de9b740b4dc839055c61c002218ce3569415c0934629e400e315227c917c",
-    "portfolio-screenshots/palette.css": "7ce9df45ff0b8fe74f8bb2fc9bec9a5a0dbb8a53e1011f36525b07bd6dfcd007"
+  "title": "Road network portfolio figures, Dallas, Texas",
+  "generated_at_utc": "2026-12-07T22:06:00+00:00",
+  "render": {
+    "css_viewport": [
+      1600,
+      900
+    ],
+    "device_scale_factor": 1.5,
+    "browser": "headless Google Chrome",
+    "fonts": "Segoe UI (system)",
+    "network_requests": "none"
   },
-  "files": [
+  "data": {
+    "roads": {
+      "source": "OpenStreetMap via Geofabrik extract texas-261206.osm.pbf",
+      "license": "ODbL 1.0; (c) OpenStreetMap contributors",
+      "osm_base": "2026-12-06T21:21:20Z",
+      "pbf_sha256": "e3e72bc38820e9d8499fb9e33b69e3880feff18d4fcccf217e030190e29c8fb5",
+      "extract_bbox_s_w_n_e": [
+        32.59525,
+        -97.02186,
+        33.0419,
+        -96.44225
+      ],
+      "routing_roads": 184020
+    },
+    "fire_stations": {
+      "source_and_download": "City of Dallas Open Data, Fire Stations (dataset aiuh-nfe2), downloaded 2026-12-07",
+      "sha256": "e7d3d33309b12783828fdd7d8edc2ed8b414adc9293415fb6badaec717f3f29d",
+      "used": "59 numbered stations; the training academy (TR) excluded"
+    }
+  },
+  "software": {
+    "PostgreSQL": "18.4",
+    "PostGIS": "3.6.2",
+    "pgRouting": "4.0.1"
+  },
+  "kit": {
+    "tools/figures/kit.py": "c0b931b8c83d48045a367a5a36a03835d8f84d0f65c2ca52369a43a44355b05f",
+    "tools/figures/style.css": "5f1636ec239661bfe88eba09d29e2e300785e4fde08278e28405406315a2d405"
+  },
+  "figures": [
     {
-      "name": "01-network-overview",
+      "file": "png/01-graph-building.png",
       "width": 2400,
       "height": 1350,
-      "sha256": "cd41cb66be5c568df5c15e44e341f728e9e6e6b3245c3f97a782bdbe7b1738c9",
-      "html_sha256": "be40e88f1cb91587245952864662afd85da06fcc0e669f92b7388dbccbde7738",
-      "layout": {
-        "width": 1600,
-        "height": 900,
-        "footerTop": 843.203125,
-        "issues": []
-      }
+      "png_sha256": "c16942ce207391b1284893728d7467182b2b16cbba0fc2bbb82a37ac13f5bd09",
+      "figure_data_sha256": "5ea8b48656d6f9ea051eecbdaff0a3f8201dc699b21b7cbdbc78f9867febcfda",
+      "script": "tools/figures/01-graph-building.py",
+      "script_sha256": "28260f21ac589e59199922e5192b6aad56c55917fd5fcbd9324c42aa63d01d65"
     },
     {
-      "name": "02-directed-routes",
+      "file": "png/02-dallas-network.png",
       "width": 2400,
       "height": 1350,
-      "sha256": "ae308555fab3a14cb1db47be2c913486cec525285aeb9c2e640e541b22e5e401",
-      "html_sha256": "c521fa33cc0664ba1d7aed6566791bbf51e58c6b0920eec606e811c886602d72",
-      "layout": {
-        "width": 1600,
-        "height": 900,
-        "footerTop": 843.203125,
-        "issues": []
-      }
+      "png_sha256": "baadc410b998d187b2c1c3f1ba9c380d1068a5c9a9a30d93db76b6d3e51da6e7",
+      "figure_data_sha256": "0349a894c6a1ca805b7065c4209321e5f0a366dbffa3b65e7737bd279d22f218",
+      "script": "tools/figures/02-dallas-network.py",
+      "script_sha256": "8dcb267f5c61bee12ef0ee5e42a3cf4edb6c963cfc056c2d6c14f8df5dcef7e9"
     },
     {
-      "name": "03-time-budget",
+      "file": "png/03-one-way-return.png",
       "width": 2400,
       "height": 1350,
-      "sha256": "0b90faa456b0786548cdbe8fdc7be1b9ba6eda35b16e067fc5ce16ef64f1c7cf",
-      "html_sha256": "1ed597847c5ede50bb4c87614e189e5a6e92b9b2389b3c058dfec5271b46c25e",
-      "layout": {
-        "width": 1600,
-        "height": 900,
-        "footerTop": 843.203125,
-        "issues": []
-      }
+      "png_sha256": "7896c275b15b46a14de2f836c589ed70aa7a2073b38408fc09b02c4aba86b879",
+      "figure_data_sha256": "baf12c624dd901f0d01bb290f49b326d5ddf0d6950b5cbca45586b78577d5056",
+      "script": "tools/figures/03-one-way-return.py",
+      "script_sha256": "fb6b9a1699a23687d416c0f90ec877ecd576dc1c4de93748c012993ee8fcf7c6"
     },
     {
-      "name": "04-traffic-observations",
+      "file": "png/04-drive-time.png",
       "width": 2400,
       "height": 1350,
-      "sha256": "3760d46cae7e4cf265cadd27ba21e4083d42c24df7165992cacfdeac141ff0af",
-      "html_sha256": "a6b542a9f54c4e3e3427e6a7d603e3c4610d5e7319febac79e4a88814615b820",
-      "layout": {
-        "width": 1600,
-        "height": 900,
-        "footerTop": 843.203125,
-        "issues": []
-      }
+      "png_sha256": "4aa82a73ca06ef442d46226bae91a02f7a31f3110859c1de7e1a55b8b2ab96a5",
+      "figure_data_sha256": "f7b744b47d9322b5e35d01aaf8a7b69e6d60a755dada2741d68abee1b09d1cfe",
+      "script": "tools/figures/04-drive-time.py",
+      "script_sha256": "052c03dfcef3a24340d7f336212b9bf070a0c9cb9f37141dac21930ecff2eb29"
     },
     {
-      "name": "05-validation-evidence",
+      "file": "png/05-fire-station-reach.png",
       "width": 2400,
       "height": 1350,
-      "sha256": "fd088378af391103f6a39fdc38f6007eaae94b08497735bfffb96ff0d8744ebe",
-      "html_sha256": "6ee9cebf36d2f0bf8de43d252f2cbe4504c814138b16c3651cc8ea080c69393f",
-      "layout": {
-        "width": 1600,
-        "height": 900,
-        "footerTop": 843.203125,
-        "issues": []
-      }
+      "png_sha256": "1b5616b7fbf94708b0b71dfa2b0f97c9f822c39735180b15c210796b383ad625",
+      "figure_data_sha256": "dcc3c2ec40b3d1abfed7f997d7a825f4123a08757677588730ba9cb9876cc204",
+      "script": "tools/figures/05-fire-station-reach.py",
+      "script_sha256": "85cbbd69f91a72e45148fb5983cb7098442dcea8465192043da40e26148978da"
+    },
+    {
+      "file": "png/06-bridge-closure.png",
+      "width": 2400,
+      "height": 1350,
+      "png_sha256": "7ddd9eb3a42f15ca1acbb01f5d4d59ef59529c4236c9a83d57d3581f52278539",
+      "figure_data_sha256": "d591c1bfb911331b5b612538c5b0eb89abeb3ae7cf086729770d8297458d2414",
+      "script": "tools/figures/06-bridge-closure.py",
+      "script_sha256": "5139e4c55bc8c889ccbc0dc4669f0da54facd759d83f537d381baaa3994eccac"
     }
   ]
 }

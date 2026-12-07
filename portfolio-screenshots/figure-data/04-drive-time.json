@@ -1,0 +1,829 @@
+{
+  "figure": "04-drive-time",
+  "title": "From Dallas City Hall, 8 modeled minutes reach 1,671.2 miles of road",
+  "subtitle": "Roads reachable from the network node nearest City Hall, colored by modeled free-flow drive time in 2-minute bands, partial blocks included.",
+  "caption": "From Dallas City Hall, routing.reachable_edges finds 1,671.2 miles of OpenStreetMap road within 8 modeled free-flow minutes (84.8 miles outside the Dallas city limits), partial blocks included, colored in 2-minute bands.",
+  "alt": "Map of Dallas streets colored by modeled drive time from City Hall in four 2-minute bands, freeway arms reaching up to 8.0 miles; bars show 1,671.2 miles of road within 8 minutes, 84.8 of them outside the city limits; an inset shows a block cut at 4 minutes.",
+  "display_units": [
+    {
+      "what": "map callout, US 67 · Marvin D Love Freeway: straight-line distance from the start",
+      "meters": 12912.17700656,
+      "shown": "8.0 mi"
+    },
+    {
+      "what": "map callout, US 75 · North Central Expressway: straight-line distance from the start",
+      "meters": 12147.99540739,
+      "shown": "7.5 mi"
+    },
+    {
+      "what": "map scale bar",
+      "meters": 3218.688,
+      "shown": "2 mi"
+    },
+    {
+      "what": "inset scale bar",
+      "meters": 76.2,
+      "shown": "250 ft"
+    },
+    {
+      "what": "title: road reached within 8 min",
+      "meters": 2689541.843258682,
+      "shown": "1,671.2 miles"
+    },
+    {
+      "what": "key: start node's distance from Dallas City Hall",
+      "meters": 122.85613509,
+      "shown": "403 ft"
+    },
+    {
+      "what": "chart: road reached within 2 min",
+      "meters": 126755.94607058838,
+      "shown": "78.8 mi"
+    },
+    {
+      "what": "chart: road reached within 4 min",
+      "meters": 570787.1074461185,
+      "shown": "354.7 mi"
+    },
+    {
+      "what": "chart: road reached within 6 min",
+      "meters": 1456078.9380174908,
+      "shown": "904.8 mi"
+    },
+    {
+      "what": "chart: road reached within 8 min",
+      "meters": 2689541.843258682,
+      "shown": "1,671.2 mi"
+    },
+    {
+      "what": "chart note under the 8-minute bar: road reached within 8 min outside the City of Dallas limits",
+      "meters": 136471.77680242853,
+      "shown": "84.8 miles"
+    },
+    {
+      "what": "side panel: farthest point reached, straight line, on US 67 · Marvin D Love Freeway",
+      "meters": 12912.17700656,
+      "shown": "8.0 mi"
+    },
+    {
+      "what": "inset note: length of the block reached at 4:00",
+      "meters": 165.0546227164436,
+      "shown": "542 feet"
+    },
+    {
+      "what": "inset note: block length",
+      "meters": 316.20062550451405,
+      "shown": "1,037 feet"
+    },
+    {
+      "what": "inset note: whole edges with both ends reached, 8 min",
+      "meters": 2629541.8304091543,
+      "shown": "1,633.9 miles"
+    }
+  ],
+  "numbers": {
+    "origin_snap_m": {
+      "value": 122.85613509,
+      "display": "403 ft",
+      "sql": "SELECT ST_Distance(v.geom::geography,p.geom::geography), (SELECT array_agg(DISTINCT rs.name ORDER BY rs.name) FROM routing.edges e JOIN osm.road_segments rs ON rs.id = e.id WHERE (e.source = v.id OR e.target = v.id) AND rs.name IS NOT NULL) FROM routing.vertices v, osm.places p WHERE v.id = %s AND p.name = %s AND p.kind = 'townhall'",
+      "params": [
+        60018,
+        "Dallas City Hall"
+      ]
+    },
+    "total_8min_m": {
+      "value": 2689541.8432586803,
+      "display": "1,671.2 mi",
+      "sql": "SELECT sum(meters),count(*),count(*) FILTER (WHERE start_fraction > 0 OR end_fraction < 1) FROM reach",
+      "params": []
+    },
+    "band_0_2_min_m": {
+      "value": 126755.94607058838,
+      "display": "78.8 mi",
+      "sql": "CREATE TEMP TABLE band_pieces AS WITH b(band,lo,hi) AS (VALUES (1,0,120),(2,120,240),(3,240,360),(4,360,480)), f AS ( SELECT r.edge_id,r.travel_direction,r.highway,r.name,b.band,r.meters,r.geom, greatest(0::float8,least(1::float8,(b.lo - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS a, greatest(0::float8,least(1::float8,(b.hi - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS z FROM reach r CROSS JOIN b WHERE r.seconds_to > r.seconds_from) SELECT edge_id,travel_direction,highway,name,band,a,z,meters * (z - a) AS meters, ST_LineSubstring(geom::geography,a,z)::geometry AS geom FROM f WHERE z > a; SELECT band,sum(meters),count(*) FROM band_pieces GROUP BY band ORDER BY band",
+      "params": []
+    },
+    "cumulative_2_min_m": {
+      "value": 126755.94607058838,
+      "display": "78.8 mi",
+      "sql": "running sum of band meters (band_*), cross-checked against SELECT coalesce(sum(meters),0) FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s)",
+      "params": [
+        60018,
+        120
+      ]
+    },
+    "band_2_4_min_m": {
+      "value": 444031.16137553006,
+      "display": "275.9 mi",
+      "sql": "CREATE TEMP TABLE band_pieces AS WITH b(band,lo,hi) AS (VALUES (1,0,120),(2,120,240),(3,240,360),(4,360,480)), f AS ( SELECT r.edge_id,r.travel_direction,r.highway,r.name,b.band,r.meters,r.geom, greatest(0::float8,least(1::float8,(b.lo - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS a, greatest(0::float8,least(1::float8,(b.hi - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS z FROM reach r CROSS JOIN b WHERE r.seconds_to > r.seconds_from) SELECT edge_id,travel_direction,highway,name,band,a,z,meters * (z - a) AS meters, ST_LineSubstring(geom::geography,a,z)::geometry AS geom FROM f WHERE z > a; SELECT band,sum(meters),count(*) FROM band_pieces GROUP BY band ORDER BY band",
+      "params": []
+    },
+    "cumulative_4_min_m": {
+      "value": 570787.1074461185,
+      "display": "354.7 mi",
+      "sql": "running sum of band meters (band_*), cross-checked against SELECT coalesce(sum(meters),0) FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s)",
+      "params": [
+        60018,
+        240
+      ]
+    },
+    "band_4_6_min_m": {
+      "value": 885291.8305713723,
+      "display": "550.1 mi",
+      "sql": "CREATE TEMP TABLE band_pieces AS WITH b(band,lo,hi) AS (VALUES (1,0,120),(2,120,240),(3,240,360),(4,360,480)), f AS ( SELECT r.edge_id,r.travel_direction,r.highway,r.name,b.band,r.meters,r.geom, greatest(0::float8,least(1::float8,(b.lo - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS a, greatest(0::float8,least(1::float8,(b.hi - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS z FROM reach r CROSS JOIN b WHERE r.seconds_to > r.seconds_from) SELECT edge_id,travel_direction,highway,name,band,a,z,meters * (z - a) AS meters, ST_LineSubstring(geom::geography,a,z)::geometry AS geom FROM f WHERE z > a; SELECT band,sum(meters),count(*) FROM band_pieces GROUP BY band ORDER BY band",
+      "params": []
+    },
+    "cumulative_6_min_m": {
+      "value": 1456078.9380174908,
+      "display": "904.8 mi",
+      "sql": "running sum of band meters (band_*), cross-checked against SELECT coalesce(sum(meters),0) FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s)",
+      "params": [
+        60018,
+        360
+      ]
+    },
+    "band_6_8_min_m": {
+      "value": 1233462.9052411914,
+      "display": "766.4 mi",
+      "sql": "CREATE TEMP TABLE band_pieces AS WITH b(band,lo,hi) AS (VALUES (1,0,120),(2,120,240),(3,240,360),(4,360,480)), f AS ( SELECT r.edge_id,r.travel_direction,r.highway,r.name,b.band,r.meters,r.geom, greatest(0::float8,least(1::float8,(b.lo - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS a, greatest(0::float8,least(1::float8,(b.hi - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS z FROM reach r CROSS JOIN b WHERE r.seconds_to > r.seconds_from) SELECT edge_id,travel_direction,highway,name,band,a,z,meters * (z - a) AS meters, ST_LineSubstring(geom::geography,a,z)::geometry AS geom FROM f WHERE z > a; SELECT band,sum(meters),count(*) FROM band_pieces GROUP BY band ORDER BY band",
+      "params": []
+    },
+    "cumulative_8_min_m": {
+      "value": 2689541.843258682,
+      "display": "1,671.2 mi",
+      "sql": "running sum of band meters (band_*), cross-checked against SELECT coalesce(sum(meters),0) FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s)",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "whole_edges_2_min_m": {
+      "value": 118939.0708345138,
+      "display": "73.9 mi",
+      "sql": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)) SELECT coalesce(sum(e.length_m),0),count(*) FROM routing.edges e WHERE e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)",
+      "params": [
+        60018,
+        120
+      ]
+    },
+    "whole_edges_shortfall_2_min_pct": {
+      "value": 6.16687065056616,
+      "display": "6.2%",
+      "sql": "100 * (partial-edge total - whole-edge total) / partial-edge total; totals as above",
+      "params": [
+        60018,
+        120
+      ]
+    },
+    "whole_edges_4_min_m": {
+      "value": 552299.0737340647,
+      "display": "343.2 mi",
+      "sql": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)) SELECT coalesce(sum(e.length_m),0),count(*) FROM routing.edges e WHERE e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)",
+      "params": [
+        60018,
+        240
+      ]
+    },
+    "whole_edges_shortfall_4_min_pct": {
+      "value": 3.2390419248912403,
+      "display": "3.2%",
+      "sql": "100 * (partial-edge total - whole-edge total) / partial-edge total; totals as above",
+      "params": [
+        60018,
+        240
+      ]
+    },
+    "whole_edges_6_min_m": {
+      "value": 1419309.5688063975,
+      "display": "881.9 mi",
+      "sql": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)) SELECT coalesce(sum(e.length_m),0),count(*) FROM routing.edges e WHERE e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)",
+      "params": [
+        60018,
+        360
+      ]
+    },
+    "whole_edges_shortfall_6_min_pct": {
+      "value": 2.5252318573576953,
+      "display": "2.5%",
+      "sql": "100 * (partial-edge total - whole-edge total) / partial-edge total; totals as above",
+      "params": [
+        60018,
+        360
+      ]
+    },
+    "whole_edges_8_min_m": {
+      "value": 2629541.8304091543,
+      "display": "1,633.9 miles",
+      "sql": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)) SELECT coalesce(sum(e.length_m),0),count(*) FROM routing.edges e WHERE e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "whole_edges_shortfall_8_min_pct": {
+      "value": 2.230863706393618,
+      "display": "2.2%",
+      "sql": "100 * (partial-edge total - whole-edge total) / partial-edge total; totals as above",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "outside_city_8min_m": {
+      "value": 136471.77680242853,
+      "display": "84.8 miles",
+      "sql": "WITH c AS (SELECT geom FROM osm.boundaries WHERE wikidata = %s), p AS (SELECT r.meters,r.geom,c.geom AS cg,ST_CoveredBy(r.geom,c.geom) AS covered, ST_Intersects(r.geom,c.geom) AS touches FROM reach r CROSS JOIN c) SELECT sum(meters), sum(CASE WHEN covered THEN meters WHEN touches THEN ST_Length(ST_CollectionExtract(ST_Intersection(geom,cg),2)::geography) ELSE 0 END), count(*) FILTER (WHERE touches AND NOT covered),count(*) FILTER (WHERE NOT touches), (SELECT count(*) FROM c) FROM p",
+      "params": [
+        "Q16557"
+      ]
+    },
+    "inside_city_8min_m": {
+      "value": 2553070.066456252,
+      "display": null,
+      "sql": "WITH c AS (SELECT geom FROM osm.boundaries WHERE wikidata = %s), p AS (SELECT r.meters,r.geom,c.geom AS cg,ST_CoveredBy(r.geom,c.geom) AS covered, ST_Intersects(r.geom,c.geom) AS touches FROM reach r CROSS JOIN c) SELECT sum(meters), sum(CASE WHEN covered THEN meters WHEN touches THEN ST_Length(ST_CollectionExtract(ST_Intersection(geom,cg),2)::geography) ELSE 0 END), count(*) FILTER (WHERE touches AND NOT covered),count(*) FILTER (WHERE NOT touches), (SELECT count(*) FROM c) FROM p",
+      "params": [
+        "Q16557"
+      ]
+    },
+    "farthest_m": {
+      "value": 12912.17700656,
+      "display": "8.0 mi",
+      "sql": "WITH o AS (SELECT geom AS g,ST_Transform(geom,32614) AS gu FROM routing.vertices WHERE id = %s), f AS (SELECT r.edge_id,r.highway,r.name,r.ref,r.seconds_to, ST_Transform(ST_EndPoint(ST_LongestLine(o.gu,ST_Transform(r.geom,32614))),4326) AS pt FROM reach r, o ), d AS (SELECT f.edge_id,f.highway,f.name,f.ref,f.seconds_to, ST_Distance(f.pt::geography,o.g::geography) AS d, degrees(ST_Azimuth(o.g::geography,f.pt::geography)) AS az, ST_X(f.pt) AS lon,ST_Y(f.pt) AS lat FROM f, o) SELECT * FROM d ORDER BY d DESC,edge_id LIMIT 1",
+      "params": [
+        60018
+      ]
+    },
+    "callout_tip1_m": {
+      "value": 12912.17700656,
+      "display": "8.0 mi",
+      "sql": "WITH o AS (SELECT geom AS g,ST_Transform(geom,32614) AS gu FROM routing.vertices WHERE id = %s), f AS (SELECT r.edge_id,r.highway,r.name,r.ref,r.seconds_to, ST_Transform(ST_EndPoint(ST_LongestLine(o.gu,ST_Transform(r.geom,32614))),4326) AS pt FROM reach r, o WHERE r.highway IN ('motorway', 'trunk')), d AS (SELECT f.edge_id,f.highway,f.name,f.ref,f.seconds_to, ST_Distance(f.pt::geography,o.g::geography) AS d, degrees(ST_Azimuth(o.g::geography,f.pt::geography)) AS az, ST_X(f.pt) AS lon,ST_Y(f.pt) AS lat FROM f, o) SELECT DISTINCT ON (coalesce(ref,name)) * FROM d ORDER BY coalesce(ref,name),d DESC,edge_id -- callout 1 = farthest freeway tip; callout 2 = farthest tip at least 90 deg away",
+      "params": [
+        60018
+      ]
+    },
+    "callout_tip2_m": {
+      "value": 12147.99540739,
+      "display": "7.5 mi",
+      "sql": "WITH o AS (SELECT geom AS g,ST_Transform(geom,32614) AS gu FROM routing.vertices WHERE id = %s), f AS (SELECT r.edge_id,r.highway,r.name,r.ref,r.seconds_to, ST_Transform(ST_EndPoint(ST_LongestLine(o.gu,ST_Transform(r.geom,32614))),4326) AS pt FROM reach r, o WHERE r.highway IN ('motorway', 'trunk')), d AS (SELECT f.edge_id,f.highway,f.name,f.ref,f.seconds_to, ST_Distance(f.pt::geography,o.g::geography) AS d, degrees(ST_Azimuth(o.g::geography,f.pt::geography)) AS az, ST_X(f.pt) AS lon,ST_Y(f.pt) AS lat FROM f, o) SELECT DISTINCT ON (coalesce(ref,name)) * FROM d ORDER BY coalesce(ref,name),d DESC,edge_id -- callout 1 = farthest freeway tip; callout 2 = farthest tip at least 90 deg away",
+      "params": [
+        60018
+      ]
+    },
+    "inset_block_m": {
+      "value": 316.20062550451405,
+      "display": "1,037 feet",
+      "sql": "CREATE TEMP TABLE cut AS SELECT r.* FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s) r; WITH single AS (SELECT edge_id FROM cut GROUP BY edge_id HAVING count(*) = 1), c AS ( SELECT k.edge_id,k.travel_direction,k.seconds_from,k.seconds_to,k.meters,e.length_m, k.meters / e.length_m AS frac,rs.name,rs.highway,rs.speed_kph,rs.speed_source,e.geom FROM cut k JOIN single s ON s.edge_id = k.edge_id JOIN routing.edges e ON e.id = k.edge_id JOIN osm.road_segments rs ON rs.id = k.edge_id WHERE rs.highway IN ('residential','tertiary') AND rs.name IS NOT NULL AND rs.one_way = 'B' AND e.length_m BETWEEN 250 AND 800 AND k.meters / e.length_m BETWEEN 0.25 AND 0.75), t AS (SELECT r.edge_id,min(r.seconds_from) AS tmin,max(r.seconds_to) AS tmax,count(*) AS pieces FROM reach r JOIN c ON c.edge_id = r.edge_id GROUP BY r.edge_id) SELECT c.edge_id,c.name,c.highway,c.length_m,c.meters,c.frac,c.travel_direction,c.seconds_from, t.tmin,t.tmax,t.pieces,c.speed_kph,c.speed_source, (SELECT count(DISTINCT r2.edge_id) FROM reach r2 WHERE r2.edge_id <> c.edge_id AND r2.geom && ST_Expand(c.geom,0.004) AND ST_DWithin(r2.geom::geography,c.geom::geography,150)) AS near_reached, ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography,ST_EndPoint(c.geom)::geography) AS sinuosity FROM c JOIN t ON t.edge_id = c.edge_id WHERE t.tmin >= %s AND t.tmax <= %s ORDER BY (t.pieces <> 1),(ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography, ST_EndPoint(c.geom)::geography) > 1.05),abs(c.frac - 0.5),near_reached,c.edge_id",
+      "params": [
+        60018,
+        240,
+        120,
+        360
+      ]
+    },
+    "inset_reached_m": {
+      "value": 165.0546227164436,
+      "display": "542 feet",
+      "sql": "CREATE TEMP TABLE cut AS SELECT r.* FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s) r; WITH single AS (SELECT edge_id FROM cut GROUP BY edge_id HAVING count(*) = 1), c AS ( SELECT k.edge_id,k.travel_direction,k.seconds_from,k.seconds_to,k.meters,e.length_m, k.meters / e.length_m AS frac,rs.name,rs.highway,rs.speed_kph,rs.speed_source,e.geom FROM cut k JOIN single s ON s.edge_id = k.edge_id JOIN routing.edges e ON e.id = k.edge_id JOIN osm.road_segments rs ON rs.id = k.edge_id WHERE rs.highway IN ('residential','tertiary') AND rs.name IS NOT NULL AND rs.one_way = 'B' AND e.length_m BETWEEN 250 AND 800 AND k.meters / e.length_m BETWEEN 0.25 AND 0.75), t AS (SELECT r.edge_id,min(r.seconds_from) AS tmin,max(r.seconds_to) AS tmax,count(*) AS pieces FROM reach r JOIN c ON c.edge_id = r.edge_id GROUP BY r.edge_id) SELECT c.edge_id,c.name,c.highway,c.length_m,c.meters,c.frac,c.travel_direction,c.seconds_from, t.tmin,t.tmax,t.pieces,c.speed_kph,c.speed_source, (SELECT count(DISTINCT r2.edge_id) FROM reach r2 WHERE r2.edge_id <> c.edge_id AND r2.geom && ST_Expand(c.geom,0.004) AND ST_DWithin(r2.geom::geography,c.geom::geography,150)) AS near_reached, ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography,ST_EndPoint(c.geom)::geography) AS sinuosity FROM c JOIN t ON t.edge_id = c.edge_id WHERE t.tmin >= %s AND t.tmax <= %s ORDER BY (t.pieces <> 1),(ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography, ST_EndPoint(c.geom)::geography) > 1.05),abs(c.frac - 0.5),near_reached,c.edge_id",
+      "params": [
+        60018,
+        240,
+        120,
+        360
+      ]
+    },
+    "inset_enter_s": {
+      "value": 227.69277747580801,
+      "display": "3:48",
+      "sql": "SELECT min(seconds_from) FROM reach WHERE edge_id = %s",
+      "params": [
+        505658304001
+      ]
+    },
+    "inset_cut_s": {
+      "value": 240,
+      "display": "4:00",
+      "sql": "budget of the 4-minute run (CREATE TEMP TABLE cut AS SELECT r.* FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s) r)",
+      "params": [
+        60018,
+        240
+      ]
+    },
+    "inset_exit_s": {
+      "value": 251.27013263451968,
+      "display": "4:11",
+      "sql": "SELECT max(seconds_to) FROM reach WHERE edge_id = %s",
+      "params": [
+        505658304001
+      ]
+    },
+    "inset_rest_m": {
+      "value": 151.14600278807043,
+      "display": null,
+      "sql": "SELECT b.band,{xy_start},{xy_end},b.meters FROM band_pieces b WHERE b.edge_id = %s AND b.band IN (2,3) ORDER BY b.band",
+      "params": [
+        505658304001
+      ]
+    }
+  },
+  "names": {
+    "origin": {
+      "place": "Dallas City Hall",
+      "vertex_id_this_build": 60018,
+      "streets_at_vertex": [
+        "Marilla Street",
+        "South Akard Street"
+      ],
+      "sql": "SELECT routing.nearest_vertex(p.geom,%s) FROM osm.places p WHERE p.name = %s AND p.kind = 'townhall' ORDER BY p.osm_id LIMIT 1",
+      "params": [
+        150,
+        "Dallas City Hall"
+      ]
+    },
+    "farthest": {
+      "edge_id": 923360855002,
+      "highway": "motorway",
+      "name": "Marvin D Love Freeway",
+      "ref": "US 67",
+      "bearing_deg": 206.9871583484149,
+      "lon": -96.86069693176323,
+      "lat": 32.67262745888222,
+      "seconds_at_piece_end": 480.0
+    },
+    "callout_tip1": {
+      "edge_id": 923360855002,
+      "name": "Marvin D Love Freeway",
+      "ref": "US 67",
+      "bearing_deg": 206.9871583484149
+    },
+    "callout_tip2": {
+      "edge_id": 39762233001,
+      "name": "North Central Expressway",
+      "ref": "US 75",
+      "bearing_deg": 12.556067815205175
+    },
+    "inset_edge": {
+      "edge_id": 505658304001,
+      "name": "Knott Place",
+      "highway": "residential",
+      "travel_direction": "forward",
+      "speed_kph": 48.28032,
+      "speed_source": "class median",
+      "cut_fraction": 0.521993346638991,
+      "pieces_in_8min_run": 1,
+      "reached_edges_within_150m": 35,
+      "streets_at_source_end": "Sylvan Avenue",
+      "streets_at_target_end": "Turner Avenue"
+    },
+    "place_labels": [
+      "White Rock Lake",
+      "Trinity River",
+      "Oak Cliff",
+      "Lakewood",
+      "Las Colinas"
+    ]
+  },
+  "checks": {
+    "pieces": {
+      "pieces": 31473,
+      "partial_pieces": 12575
+    },
+    "budget_120s": {
+      "band_split_cumulative_m": 126755.94607058838,
+      "separate_reachable_edges_m": 126755.94607058838,
+      "difference_m": 0.0,
+      "whole_edges_both_ends_m": 118939.0708345138,
+      "whole_edges_count": 1751,
+      "whole_edges_shortfall_pct": 6.16687065056616
+    },
+    "budget_240s": {
+      "band_split_cumulative_m": 570787.1074461185,
+      "separate_reachable_edges_m": 570787.1074461174,
+      "difference_m": 1.0477378964424133e-09,
+      "whole_edges_both_ends_m": 552299.0737340647,
+      "whole_edges_count": 6655,
+      "whole_edges_shortfall_pct": 3.2390419248912403
+    },
+    "budget_360s": {
+      "band_split_cumulative_m": 1456078.9380174908,
+      "separate_reachable_edges_m": 1456078.938017496,
+      "difference_m": -5.122274160385132e-09,
+      "whole_edges_both_ends_m": 1419309.5688063975,
+      "whole_edges_count": 15426,
+      "whole_edges_shortfall_pct": 2.5252318573576953
+    },
+    "budget_480s": {
+      "band_split_cumulative_m": 2689541.843258682,
+      "separate_reachable_edges_m": 2689541.8432586803,
+      "difference_m": 1.862645149230957e-09,
+      "whole_edges_both_ends_m": 2629541.8304091543,
+      "whole_edges_count": 26391,
+      "whole_edges_shortfall_pct": 2.230863706393618
+    },
+    "whole_vs_partial_8min": {
+      "edges_one_end_reached": 702,
+      "their_partial_pieces_m": 68442.77573308295,
+      "edges_both_ends_reached": 26391,
+      "partial_m_on_those": 2621099.067525596,
+      "unreached_middles_counted_by_whole_edges_m": 8442.762883546666,
+      "sql": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)), r AS (SELECT edge_id,sum(meters) AS m FROM reach GROUP BY edge_id), e AS (SELECT e.id,e.length_m,(e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)) AS both_ends FROM routing.edges e) SELECT e.both_ends,count(*),coalesce(sum(r.m),0), coalesce(sum(e.length_m - coalesce(r.m,0)) FILTER (WHERE e.both_ends),0) FROM e LEFT JOIN r ON r.edge_id = e.id WHERE r.edge_id IS NOT NULL OR e.both_ends GROUP BY e.both_ends",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "city_limits_8min": {
+      "total_m": 2689541.8432586803,
+      "inside_m": 2553070.066456252,
+      "outside_m": 136471.77680242853,
+      "pieces_crossing_limit": 119,
+      "pieces_entirely_outside": 1365,
+      "rule": "inside = stored meters of pieces covered by the city polygon + geodesic length of the in-city part of pieces crossing the limit (figures 02 and 05 measure in-city road the same way); outside = total - inside"
+    },
+    "freeway_tips": [
+      {
+        "edge_id": 923360855002,
+        "name": "Marvin D Love Freeway",
+        "ref": "US 67",
+        "distance_m": 12912.17700656,
+        "bearing_deg": 206.9871583484149
+      },
+      {
+        "edge_id": 938693010001,
+        "name": "Tom Landry Freeway",
+        "ref": "I 30",
+        "distance_m": 12794.96625951,
+        "bearing_deg": 264.2878063822788
+      },
+      {
+        "edge_id": 848444401001,
+        "name": "South R L Thornton Freeway",
+        "ref": "I 35E",
+        "distance_m": 12608.51951424,
+        "bearing_deg": 190.65646457772925
+      },
+      {
+        "edge_id": 39762233001,
+        "name": "North Central Expressway",
+        "ref": "US 75",
+        "distance_m": 12147.99540739,
+        "bearing_deg": 12.556067815205175
+      },
+      {
+        "edge_id": 27091486001,
+        "name": null,
+        "ref": "US 80",
+        "distance_m": 11510.0932806,
+        "bearing_deg": 77.55649415582836
+      },
+      {
+        "edge_id": 513174636001,
+        "name": "East R L Thornton Freeway",
+        "ref": "I 30;US 67",
+        "distance_m": 11508.57947315,
+        "bearing_deg": 77.36216974336777
+      },
+      {
+        "edge_id": 815560007001,
+        "name": "SH 183 TEXpress",
+        "ref": "TX 183 TEXpress",
+        "distance_m": 11199.03433534,
+        "bearing_deg": 304.7658793454269
+      },
+      {
+        "edge_id": 509504437001,
+        "name": "Julius Schepps Freeway",
+        "ref": "I 45",
+        "distance_m": 11066.65930765,
+        "bearing_deg": 154.6041380775236
+      },
+      {
+        "edge_id": 847516045001,
+        "name": "East John W Carpenter Freeway",
+        "ref": "TX 183",
+        "distance_m": 11048.76357008,
+        "bearing_deg": 305.02206198463847
+      },
+      {
+        "edge_id": 100721757001,
+        "name": "Dallas North Tollway",
+        "ref": "DNT",
+        "distance_m": 10711.56014755,
+        "bearing_deg": 353.81210558204003
+      },
+      {
+        "edge_id": 9970700001,
+        "name": "C F Hawn Freeway",
+        "ref": "US 175",
+        "distance_m": 10361.6377381,
+        "bearing_deg": 121.7834540326658
+      },
+      {
+        "edge_id": 128674804001,
+        "name": "Woodall Rodgers Freeway",
+        "ref": "Spur 366",
+        "distance_m": 2587.34224555,
+        "bearing_deg": 276.1682609857822
+      }
+    ],
+    "inset_candidates": [
+      {
+        "edge_id": 505658304001,
+        "name": "Knott Place",
+        "length_m": 316.20062550451405,
+        "reached_by_4min_m": 165.0546227164436,
+        "fraction": 0.521993346638991,
+        "pieces_8min": 1,
+        "reached_edges_within_150m": 35,
+        "sinuosity": 1.000000000014276
+      },
+      {
+        "edge_id": 10014606001,
+        "name": "Rio Vista Drive",
+        "length_m": 286.5829623409999,
+        "reached_by_4min_m": 84.47333691852418,
+        "fraction": 0.2947604987696752,
+        "pieces_8min": 1,
+        "reached_edges_within_150m": 28,
+        "sinuosity": 1.2428186316057108
+      },
+      {
+        "edge_id": 197635312006,
+        "name": "North Madison Avenue",
+        "length_m": 285.642757098477,
+        "reached_by_4min_m": 134.4617842064265,
+        "fraction": 0.4707340930758137,
+        "pieces_8min": 2,
+        "reached_edges_within_150m": 28,
+        "sinuosity": 1.017496852824972
+      },
+      {
+        "edge_id": 9969589004,
+        "name": "Herbert Street",
+        "length_m": 271.1980305226941,
+        "reached_by_4min_m": 122.32423450154488,
+        "fraction": 0.4510513378942428,
+        "pieces_8min": 2,
+        "reached_edges_within_150m": 31,
+        "sinuosity": 1.000001568829098
+      },
+      {
+        "edge_id": 10008394002,
+        "name": "Oak Knoll Street",
+        "length_m": 250.90281640019037,
+        "reached_by_4min_m": 179.98504885524338,
+        "fraction": 0.717349655287117,
+        "pieces_8min": 2,
+        "reached_edges_within_150m": 26,
+        "sinuosity": 1.0056294193968813
+      }
+    ],
+    "label_placement": {
+      "origin": {
+        "box": [
+          467.3,
+          380.8,
+          537.7,
+          426.8
+        ],
+        "shape": "two lines",
+        "gap_px": 40.0,
+        "colored_px_covered": 717.8,
+        "candidates": 901,
+        "least_covered_by_shape": {
+          "one line": 1172.5,
+          "two lines": 717.8
+        },
+        "rule": "white chip 14-40 px from the marker, least colored road covered"
+      },
+      "White Rock Lake": {
+        "box": [
+          625.6,
+          150.5,
+          740.0,
+          168.5
+        ],
+        "colored_px_covered": 0.0
+      },
+      "Trinity River": {
+        "box": [
+          609.7,
+          490.4,
+          702.2,
+          508.4
+        ],
+        "colored_px_covered": 0.0
+      },
+      "Oak Cliff": {
+        "box": [
+          266.4,
+          482.6,
+          335.4,
+          500.6
+        ],
+        "colored_px_covered": 1.7
+      },
+      "Lakewood": {
+        "box": [
+          587.2,
+          176.1,
+          658.9,
+          194.1
+        ],
+        "colored_px_covered": 0.7
+      },
+      "Las Colinas": {
+        "box": [
+          30.6,
+          6.3,
+          114.6,
+          24.3
+        ],
+        "colored_px_covered": 0.0
+      },
+      "Dallas Executive Airport": {
+        "dropped": true,
+        "colored_px_covered": 62.4
+      },
+      "Dallas VA Medical Center": {
+        "dropped": true,
+        "colored_px_covered": 14.8
+      },
+      "Uptown": {
+        "dropped": true,
+        "colored_px_covered": 672.8
+      },
+      "Fair Park": {
+        "dropped": true,
+        "colored_px_covered": 628.2
+      },
+      "Deep Ellum": {
+        "dropped": true,
+        "colored_px_covered": 1047.7
+      },
+      "tip1": {
+        "box": [
+          78.6,
+          552.5,
+          309.2,
+          602.5
+        ],
+        "colored_px_covered": 0.0
+      },
+      "tip2": {
+        "box": [
+          588.4,
+          32.8,
+          822.3,
+          82.8
+        ],
+        "colored_px_covered": 0.0
+      }
+    },
+    "inset_layout": {
+      "cut": {
+        "box": [
+          261.8,
+          96.1,
+          288.3,
+          110.1
+        ],
+        "candidate": 0,
+        "street_px_within_3px": 0.0
+      },
+      "enter": {
+        "box": [
+          365.7,
+          93.3,
+          421.6,
+          107.3
+        ],
+        "candidate": 0,
+        "street_px_within_3px": 0.0,
+        "px_inside_block_end": 6
+      },
+      "leave": {
+        "box": [
+          141.4,
+          98.6,
+          204.2,
+          112.6
+        ],
+        "candidate": 0,
+        "street_px_within_3px": 0.0,
+        "px_inside_block_end": 6
+      },
+      "name": {
+        "box": [
+          164.7,
+          59.8,
+          243.9,
+          73.8
+        ],
+        "candidate": 0,
+        "street_px_within_3px": 0.0
+      },
+      "scale_bar": {
+        "box": [
+          325,
+          131,
+          403.4,
+          158
+        ],
+        "street_px_within_2px": 0.0,
+        "candidates": 34
+      },
+      "attribution": {
+        "box": [
+          239,
+          6,
+          420,
+          24
+        ],
+        "street_px_within_4px": 0.0,
+        "row": "top",
+        "candidates": 239
+      }
+    },
+    "runtime_s": 106.1,
+    "step_seconds": {
+      "origin": 0.1,
+      "reachable_edges_480s": 4.0,
+      "band_split": 0.4,
+      "cross_checks_and_whole_edges": 36.1,
+      "city_limits": 9.4,
+      "farthest_points": 0.5,
+      "inset_search": 1.5,
+      "map_layers": 0.7,
+      "label_placement": 53.3,
+      "inset_and_copy": 0.1
+    }
+  },
+  "queries": {
+    "origin": "SELECT routing.nearest_vertex(p.geom,%s) FROM osm.places p WHERE p.name = %s AND p.kind = 'townhall' ORDER BY p.osm_id LIMIT 1",
+    "reach": "CREATE TEMP TABLE reach AS SELECT r.edge_id,r.travel_direction,r.start_fraction,r.end_fraction, r.seconds_from,r.seconds_to,r.meters,r.geom,rs.highway,rs.name,rs.ref FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s) r JOIN osm.road_segments rs ON rs.id = r.edge_id",
+    "bands": "CREATE TEMP TABLE band_pieces AS WITH b(band,lo,hi) AS (VALUES (1,0,120),(2,120,240),(3,240,360),(4,360,480)), f AS ( SELECT r.edge_id,r.travel_direction,r.highway,r.name,b.band,r.meters,r.geom, greatest(0::float8,least(1::float8,(b.lo - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS a, greatest(0::float8,least(1::float8,(b.hi - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS z FROM reach r CROSS JOIN b WHERE r.seconds_to > r.seconds_from) SELECT edge_id,travel_direction,highway,name,band,a,z,meters * (z - a) AS meters, ST_LineSubstring(geom::geography,a,z)::geometry AS geom FROM f WHERE z > a",
+    "whole_edges": "WITH n AS (SELECT vertex_id FROM routing.reachable_nodes(%s,%s)) SELECT coalesce(sum(e.length_m),0),count(*) FROM routing.edges e WHERE e.source IN (SELECT vertex_id FROM n) AND e.target IN (SELECT vertex_id FROM n)",
+    "farthest": "WITH o AS (SELECT geom AS g,ST_Transform(geom,32614) AS gu FROM routing.vertices WHERE id = %s), f AS (SELECT r.edge_id,r.highway,r.name,r.ref,r.seconds_to, ST_Transform(ST_EndPoint(ST_LongestLine(o.gu,ST_Transform(r.geom,32614))),4326) AS pt FROM reach r, o ), d AS (SELECT f.edge_id,f.highway,f.name,f.ref,f.seconds_to, ST_Distance(f.pt::geography,o.g::geography) AS d, degrees(ST_Azimuth(o.g::geography,f.pt::geography)) AS az, ST_X(f.pt) AS lon,ST_Y(f.pt) AS lat FROM f, o) SELECT * FROM d ORDER BY d DESC,edge_id LIMIT 1",
+    "freeway_tips": "WITH o AS (SELECT geom AS g,ST_Transform(geom,32614) AS gu FROM routing.vertices WHERE id = %s), f AS (SELECT r.edge_id,r.highway,r.name,r.ref,r.seconds_to, ST_Transform(ST_EndPoint(ST_LongestLine(o.gu,ST_Transform(r.geom,32614))),4326) AS pt FROM reach r, o WHERE r.highway IN ('motorway', 'trunk')), d AS (SELECT f.edge_id,f.highway,f.name,f.ref,f.seconds_to, ST_Distance(f.pt::geography,o.g::geography) AS d, degrees(ST_Azimuth(o.g::geography,f.pt::geography)) AS az, ST_X(f.pt) AS lon,ST_Y(f.pt) AS lat FROM f, o) SELECT DISTINCT ON (coalesce(ref,name)) * FROM d ORDER BY coalesce(ref,name),d DESC,edge_id",
+    "inset": "CREATE TEMP TABLE cut AS SELECT r.* FROM routing.reachable_edges(ARRAY[%s]::bigint[],%s) r; WITH single AS (SELECT edge_id FROM cut GROUP BY edge_id HAVING count(*) = 1), c AS ( SELECT k.edge_id,k.travel_direction,k.seconds_from,k.seconds_to,k.meters,e.length_m, k.meters / e.length_m AS frac,rs.name,rs.highway,rs.speed_kph,rs.speed_source,e.geom FROM cut k JOIN single s ON s.edge_id = k.edge_id JOIN routing.edges e ON e.id = k.edge_id JOIN osm.road_segments rs ON rs.id = k.edge_id WHERE rs.highway IN ('residential','tertiary') AND rs.name IS NOT NULL AND rs.one_way = 'B' AND e.length_m BETWEEN 250 AND 800 AND k.meters / e.length_m BETWEEN 0.25 AND 0.75), t AS (SELECT r.edge_id,min(r.seconds_from) AS tmin,max(r.seconds_to) AS tmax,count(*) AS pieces FROM reach r JOIN c ON c.edge_id = r.edge_id GROUP BY r.edge_id) SELECT c.edge_id,c.name,c.highway,c.length_m,c.meters,c.frac,c.travel_direction,c.seconds_from, t.tmin,t.tmax,t.pieces,c.speed_kph,c.speed_source, (SELECT count(DISTINCT r2.edge_id) FROM reach r2 WHERE r2.edge_id <> c.edge_id AND r2.geom && ST_Expand(c.geom,0.004) AND ST_DWithin(r2.geom::geography,c.geom::geography,150)) AS near_reached, ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography,ST_EndPoint(c.geom)::geography) AS sinuosity FROM c JOIN t ON t.edge_id = c.edge_id WHERE t.tmin >= %s AND t.tmax <= %s ORDER BY (t.pieces <> 1),(ST_Length(c.geom::geography) / ST_Distance(ST_StartPoint(c.geom)::geography, ST_EndPoint(c.geom)::geography) > 1.05),abs(c.frac - 0.5),near_reached,c.edge_id"
+  },
+  "parameters": {
+    "origin_place": "Dallas City Hall",
+    "snap_radius_m": 150,
+    "budget_s": 480,
+    "bands_s": [
+      [
+        0,
+        120
+      ],
+      [
+        120,
+        240
+      ],
+      [
+        240,
+        360
+      ],
+      [
+        360,
+        480
+      ]
+    ],
+    "inset_cut_s": 240,
+    "frame_margin_m": 600,
+    "freeway_classes_drawn_wider": [
+      "motorway",
+      "trunk"
+    ],
+    "city_boundary_wikidata": "Q16557",
+    "map_px": [
+      930,
+      696
+    ],
+    "map_scale_px_per_m": 0.027240922417239334,
+    "map_frame_utm": [
+      692915.4619189071,
+      3615605.9820615132,
+      718009.9277830395,
+      3641155.7776719416
+    ],
+    "map_scale_bar": {
+      "label": "2 mi",
+      "length_m": 3218.688,
+      "px": 87.7,
+      "rule": "kit.scale_bar(frame): one US bar, miles, or feet when a quarter mile does not fit"
+    },
+    "inset_px": [
+      562,
+      164
+    ],
+    "inset_scale_px_per_m": 0.924394924691223,
+    "inset_scale_bar_m": 76.2,
+    "inset_scale_bar": {
+      "label": "250 ft",
+      "px": 70.4388932614712,
+      "rule": "longest of 1,000, 500, 250, 200, 100, 50 ft under 130 px"
+    }
+  },
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+}

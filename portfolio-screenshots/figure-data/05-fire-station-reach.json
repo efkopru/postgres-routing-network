@@ -1,0 +1,1086 @@
+{
+  "figure": "05-fire-station-reach",
+  "folio": "05 / 06",
+  "eyebrow": "Dallas, Texas · Multi-origin reach",
+  "title": "92.5% of Dallas road length lies within 4 modeled minutes of a fire station",
+  "subtitle": "One routing call from all 59 City of Dallas fire stations gives each road inside the city limits its modeled drive time from the nearest station.",
+  "caption": "One routing call from 59 City of Dallas fire stations: 92.5% of the city's 5,229.8 miles of road lies within 4 modeled minutes of the nearest station; the largest areas beyond lie along Mountain Creek Parkway and Dowdy Ferry Road.",
+  "alt": "Map of Dallas streets, blue within 4 modeled minutes of the nearest of 59 fire stations, orange beyond; dashed areas on the city limits along Mountain Creek Parkway and along Dowdy Ferry Road hold 66.7 and 28.6 miles beyond; bars give road length per minute.",
+  "footer_note": "Road data © OpenStreetMap contributors (ODbL), Geofabrik Texas extract of Dec. 6, 2026 · Modeled free-flow speeds; no traffic, signals or turn delays · PostgreSQL 18, PostGIS 3.6, pgRouting 4.0 · Fire stations: City of Dallas Open Data",
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0; fire stations: City of Dallas Open Data, Fire Stations (dataset aiuh-nfe2)",
+  "generated_utc": "2026-12-07T22:04:42+00:00",
+  "units": "lengths measured in meters (value_m); shown in miles with one decimal (kit.miles, 1 mi = 1,609.344 m) and the snap distance in whole feet (kit.feet)",
+  "display_units": [
+    {
+      "what": "map scale bar",
+      "meters": 8046.72,
+      "shown": "5 mi"
+    },
+    {
+      "what": "map callout, Shaded area along Mountain Creek Parkway and Duncanville Road: road beyond 4 modeled min inside the shaded area",
+      "meters": 107378.93758739532,
+      "shown": "66.7 mi"
+    },
+    {
+      "what": "map callout, Shaded area along Dowdy Ferry Road and Teagarden Road: road beyond 4 modeled min inside the shaded area",
+      "meters": 46020.48839745308,
+      "shown": "28.6 mi"
+    },
+    {
+      "what": "side panel KPI 2: road within 4 min",
+      "meters": 7786365.1291083,
+      "shown": "4,838.2 mi"
+    },
+    {
+      "what": "side panel KPI 2: road inside the city limits",
+      "meters": 8416513.027129283,
+      "shown": "5,229.8 mi"
+    },
+    {
+      "what": "side panel KPI 3: road beyond 4 min, shown city total minus shown within",
+      "meters": 630147.8980209827,
+      "shown": "391.6 mi",
+      "from_shown": [
+        "5,229.8 mi",
+        "4,838.2 mi"
+      ]
+    },
+    {
+      "what": "side panel KPI 3: freeway lanes (highway = motorway) beyond 4 min, incl. the closed express lanes",
+      "meters": 191254.8779860462,
+      "shown": "118.8 mi"
+    },
+    {
+      "what": "side panel KPI 3: closed reversible express lanes (all highway = motorway), never reached",
+      "meters": 22731.16346764902,
+      "shown": "14.1 mi"
+    },
+    {
+      "what": "bar chart label, 0–1 modeled min (unit mi in the chart heading)",
+      "meters": 964029.6758466287,
+      "shown": "599.0"
+    },
+    {
+      "what": "bar chart label, 1–2 modeled min (unit mi in the chart heading)",
+      "meters": 2854894.9509369843,
+      "shown": "1,773.9"
+    },
+    {
+      "what": "bar chart label, 2–3 modeled min (unit mi in the chart heading)",
+      "meters": 2879880.9948562793,
+      "shown": "1,789.5"
+    },
+    {
+      "what": "bar chart label, 3–4 modeled min (unit mi in the chart heading)",
+      "meters": 1087559.507468408,
+      "shown": "675.8"
+    },
+    {
+      "what": "bar chart label, 4–5 modeled min (unit mi in the chart heading)",
+      "meters": 307942.2849521943,
+      "shown": "191.3"
+    },
+    {
+      "what": "bar chart label, 5–6 modeled min (unit mi in the chart heading)",
+      "meters": 135928.58968445586,
+      "shown": "84.5"
+    },
+    {
+      "what": "bar chart label, 6–7 modeled min (unit mi in the chart heading)",
+      "meters": 51609.01924489971,
+      "shown": "32.1"
+    },
+    {
+      "what": "bar chart label, 7–8 modeled min (unit mi in the chart heading)",
+      "meters": 26945.036385987438,
+      "shown": "16.7"
+    },
+    {
+      "what": "bar chart label, > 8 modeled min: city total minus road reached; shown as shown city total minus shown within minus the four other orange bars (unit mi in the chart heading)",
+      "meters": 107722.9677534448,
+      "shown": "67.0",
+      "from_shown": [
+        "5,229.8 mi",
+        "4,838.2 mi",
+        "191.3",
+        "84.5",
+        "32.1",
+        "16.7"
+      ]
+    },
+    {
+      "what": "method note: median snap distance, station to its network vertex",
+      "meters": 43.6078992,
+      "shown": "143 feet"
+    },
+    {
+      "what": "method note: side of the grid cells joined into shaded areas",
+      "meters": 804.672,
+      "shown": "half-mile"
+    },
+    {
+      "what": "fine print: straight-line distance from Duncanville Fire Station 1 (osm.places, in Duncanville) to the southwest shaded area (clipped to the city limits)",
+      "meters": 1245.58386897,
+      "shown": "0.8 miles"
+    },
+    {
+      "what": "fine print: road beyond 4 min drawn under blue (center line within half a stroke of a blue line); the unit 'miles' follows the second number",
+      "meters": 242476.5015528413,
+      "shown": "150.7 of the 391.6 miles"
+    },
+    {
+      "what": "fine print: road beyond 4 min (as KPI 3)",
+      "meters": 630147.8980209827,
+      "shown": "391.6 miles"
+    },
+    {
+      "what": "fine print: closed reversible express lanes, never reached",
+      "meters": 22731.16346764902,
+      "shown": "14.1 miles"
+    }
+  ],
+  "routing_rows": {
+    "source": "fresh",
+    "created_utc": "2026-12-07T22:03:32+00:00",
+    "seconds": 155.9
+  },
+  "step_seconds": {
+    "stations_and_pieces": 156.3,
+    "edges_in_city": 5.4,
+    "minute_bands_and_map_layers": 3.7,
+    "cells_and_areas": 27.3
+  },
+  "parameters": {
+    "origins": "ref.fire_stations WHERE station_num ~ '^[0-9]+$' (59 numbered stations; 'TR' training academy excluded)",
+    "budget_s": 480,
+    "threshold_s": 240,
+    "snap_max_m": 300,
+    "snap_flag_m": 150,
+    "city_polygon": "osm.boundaries WHERE wikidata = 'Q16557'",
+    "in_city_measure": "each edge's in-city stretches as fractions of its length (eci); every minute's stretch of a piece is measured against them, pieces are never clipped one by one",
+    "area_cell_m": 804.672,
+    "area_min_cell_road_m": 804.672,
+    "area_rule": "half-mile (804.672 m) UTM 14N cells (ST_SquareGrid) with at least half a mile of in-city road and more than half of it beyond the threshold, joined with the cells they share an edge with (ST_ClusterDBSCAN on cell centers, eps 1.001 cells); enclosed cells filled in; road measured inside that polygon",
+    "map_frame_bbox_lonlat": [
+      -97.000482,
+      32.548216,
+      -96.463632,
+      33.023937
+    ],
+    "map_px": [
+      661,
+      690
+    ],
+    "map_scale_px_per_m": 0.012297401943870228,
+    "map_min_piece_drawn_m": 1.0,
+    "road_stroke_px": 1.5,
+    "area_style": {
+      "fill": "#101126",
+      "fill_opacity": 0.1,
+      "outline": "#101126",
+      "outline_opacity": 0.5,
+      "outline_px": 1,
+      "outline_dash": "4 2.5"
+    },
+    "map_layer_order": "area fill, water, rivers, roads outside the city, area outline (dashed), beyond (orange), within (blue), city limit, leaders, stations; closed express lanes are not drawn",
+    "label_rules": {
+      "chip_gap_to_station_ring_px": 8,
+      "chip_gap_to_station_ring_in_line_with_text_px": 14,
+      "chip_gap_to_called_out_areas_px": 8,
+      "leader_gap_to_station_ring_px": 6,
+      "leader_ring_marker_r_px": 3.5,
+      "station_ring_r_px": 5.1,
+      "chips_avoid": "station dots, callouts and their leaders, scale bar, attribution, each other, and the city polygon's enclaves (except the one labeled)"
+    },
+    "layout": {
+      "south_strip_attempts": [
+        {
+          "south_strip_deg": 0.03,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.035,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.04,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.045,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.05,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.055,
+          "min_clearance_px": 0.0
+        },
+        {
+          "south_strip_deg": 0.06,
+          "min_clearance_px": 2.8
+        },
+        {
+          "south_strip_deg": 0.065,
+          "min_clearance_px": 8.8
+        }
+      ],
+      "callout_clear_px_required": 8,
+      "scale_bar": {
+        "shown": "5 mi",
+        "source": "kit.scale_bar(frame)"
+      }
+    }
+  },
+  "displayed": {
+    "share_within_4_min": {
+      "shown": "92.5%",
+      "value": 0.9251295761095121,
+      "formula": "sum(band.len_m where k < 4) / sum(ec.len_in)"
+    },
+    "within_4_min": {
+      "shown_mi": "4,838.2",
+      "value_m": 7786365.1291083,
+      "formula": "sum(band.len_m where k < 4), i.e. the four blue bars"
+    },
+    "total_in_city": {
+      "shown_mi": "5,229.8",
+      "value_m": 8416513.027129283,
+      "sql": "SELECT sum(len_in) FROM ec"
+    },
+    "beyond_4_min": {
+      "shown_mi": "391.6",
+      "value_m": 630147.8980209827,
+      "formula": "total_in_city - within_4_min"
+    },
+    "beyond_4_min_motorway": {
+      "shown_mi": "118.8",
+      "value_m": 191254.8779860462,
+      "note": "highway = 'motorway' (main carriageways incl. toll and express lanes); includes the closed reversible express lanes, all highway = motorway (closed_motorway_m); open main lanes: 104.7 mi (not shown)",
+      "closed_motorway_m": 22731.16346764902,
+      "sql": [
+        "SELECT ec.highway, sum(ec.len_in) AS city_m,\n                            coalesce((SELECT sum(b.len_m) FROM band b WHERE b.highway = ec.highway\n                                      AND b.k < %(kmax)s), 0) AS within_m\n                     FROM ec GROUP BY ec.highway ORDER BY city_m DESC",
+        "SELECT coalesce(sum(len_in), 0) FROM ec WHERE closed AND len_in > 0 AND highway = 'motorway'"
+      ]
+    },
+    "hidden_under_blue": {
+      "shown_mi": "150.7",
+      "value_m": 242476.5015528413,
+      "motorway_m": 126612.53649793314,
+      "motorway_and_links_m": 186337.7725066401,
+      "rule": "drawn orange (beyond, not closed, pieces >= 1 m) whose center line lies within half a stroke of a drawn blue line (within, pieces >= 1 m), so at least half of the orange stroke is covered; it includes the short stretches under blue cross streets as well as orange running beside blue",
+      "half_stroke_px": 0.75,
+      "half_stroke_m": 60.988491993940684,
+      "fine_print_claim": "'mostly freeway lanes and ramps': motorway + motorway_link > 50% of it (checked at render time)",
+      "sql": "SELECT coalesce(sum(m), 0), coalesce(sum(m) FILTER (WHERE highway = 'motorway'), 0),\n       coalesce(sum(m) FILTER (WHERE highway IN ('motorway', 'motorway_link')), 0)\nFROM (SELECT o.highway, ST_Length(ST_Transform(ST_Intersection(o.gu, x.u), 4326)::geography) AS m\n      FROM ou o\n      CROSS JOIN LATERAL (SELECT ST_Union(ST_Buffer(w.gu, %(r)s, 'quad_segs=32')) AS u FROM wu w WHERE ST_DWithin(w.gu, o.gu, %(r)s)) x\n      WHERE x.u IS NOT NULL) h"
+    },
+    "neighbor_station": {
+      "area_rank": 1,
+      "osm_name": "Duncanville Fire Station 1",
+      "osm_type": "way",
+      "osm_id": 467279129,
+      "municipality": "Duncanville",
+      "municipality_wikidata": "Q981394",
+      "distance_m": 1245.58386897,
+      "shown_mi": "0.8",
+      "rule": "nearest osm.places fire station outside the city polygon and more than 300 m from every listed City of Dallas station, measured to area 1 as shaded (clipped to the city limits); municipality from osm.boundaries (admin_level 8)",
+      "sql": "SELECT p.name, p.osm_type, p.osm_id, b.name AS municipality, b.wikidata,\n       ST_Distance(p.geom::geography, a.g_city::geography) AS m\nFROM areas a\nCROSS JOIN osm.places p\nLEFT JOIN LATERAL (SELECT name, wikidata FROM osm.boundaries x\n                   WHERE x.admin_level = '8' AND ST_Intersects(x.geom, p.geom) LIMIT 1) b ON true\nWHERE a.rank = %(rank)s AND p.kind = 'fire_station'\n  AND NOT ST_Intersects(p.geom, (SELECT geom FROM city))\n  AND NOT EXISTS (SELECT 1 FROM ref.fire_stations f\n                  WHERE ST_DWithin(f.geom::geography, p.geom::geography, 300))\nORDER BY m LIMIT 1"
+    },
+    "enclaves": {
+      "holes": [
+        {
+          "rank": 1,
+          "area_m2": 15379967.5,
+          "area_sq_mi": 5.94,
+          "municipalities": [
+            "Highland Park",
+            "University Park"
+          ]
+        },
+        {
+          "rank": 2,
+          "area_m2": 1510680.5,
+          "area_sq_mi": 0.58,
+          "municipalities": [
+            "Cockrell Hill"
+          ]
+        }
+      ],
+      "labeled": "rank 1 (largest hole)",
+      "sql": "CREATE TEMP TABLE enclaves AS\nWITH holes AS (\n    SELECT ST_MakePolygon(ST_InteriorRingN(p.geom, r)) AS h\n    FROM (SELECT (ST_Dump(geom)).geom FROM city) p\n    CROSS JOIN LATERAL generate_series(1, ST_NumInteriorRings(p.geom)) r\n)\nSELECT row_number() OVER (ORDER BY ST_Area(h::geography) DESC) AS rank, ST_Area(h::geography) AS area_m2,\n       (SELECT array_agg(b.name ORDER BY b.name) FROM osm.boundaries b\n        WHERE b.admin_level = '8' AND b.wikidata <> 'Q16557' AND ST_Intersects(b.geom, h)\n          AND ST_Area(ST_Intersection(b.geom, h)::geography) > 0.99 * ST_Area(b.geom::geography)) AS names,\n       (ST_MaximumInscribedCircle(h)).center AS anchor, h\nFROM holes"
+    },
+    "length_by_minute": {
+      "rows": [
+        {
+          "minutes": "0-1",
+          "shown_mi": "599.0",
+          "value_m": 964029.6758466287,
+          "class": "within"
+        },
+        {
+          "minutes": "1-2",
+          "shown_mi": "1,773.9",
+          "value_m": 2854894.9509369843,
+          "class": "within"
+        },
+        {
+          "minutes": "2-3",
+          "shown_mi": "1,789.5",
+          "value_m": 2879880.9948562793,
+          "class": "within"
+        },
+        {
+          "minutes": "3-4",
+          "shown_mi": "675.8",
+          "value_m": 1087559.507468408,
+          "class": "within"
+        },
+        {
+          "minutes": "4-5",
+          "shown_mi": "191.3",
+          "value_m": 307942.2849521943,
+          "class": "beyond"
+        },
+        {
+          "minutes": "5-6",
+          "shown_mi": "84.5",
+          "value_m": 135928.58968445586,
+          "class": "beyond"
+        },
+        {
+          "minutes": "6-7",
+          "shown_mi": "32.1",
+          "value_m": 51609.01924489971,
+          "class": "beyond"
+        },
+        {
+          "minutes": "7-8",
+          "shown_mi": "16.7",
+          "value_m": 26945.036385987438,
+          "class": "beyond"
+        },
+        {
+          "minutes": "more than 8 (city total minus reached length)",
+          "shown_mi": "67.0",
+          "value_m": 107722.9677534448,
+          "class": "beyond",
+          "shown_from": "shown city total minus shown within minus the four other orange bars (5,229.8 mi - 4,838.2 mi - 191.3 - 84.5 - 32.1 - 16.7), so the bars add up as shown"
+        }
+      ],
+      "sql": "SELECT k, sum(len_m) FROM band GROUP BY k ORDER BY k"
+    },
+    "stations": {
+      "listed": 59,
+      "snapped": 59,
+      "unsnapped": [],
+      "reaching_pieces": 59,
+      "snap_median": {
+        "shown_ft": "143",
+        "value_m": 43.6078992,
+        "sql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY snap_m) FROM st WHERE vid IS NOT NULL"
+      },
+      "snap_max": {
+        "station_num": "51",
+        "snap_m": 198.9
+      },
+      "snapped_over_150_m": [
+        {
+          "station_num": "51",
+          "snap_m": 198.9
+        }
+      ]
+    },
+    "closed_reversible_lanes": {
+      "shown_mi": "14.1",
+      "edges": 50,
+      "value_m": 22731.16346764902,
+      "sql": "SELECT count(*), coalesce(sum(len_in), 0) FROM ec WHERE closed AND len_in > 0",
+      "map": "not drawn; they lie within half a stroke of drawn carriageways"
+    },
+    "callouts": [
+      {
+        "rank": 1,
+        "label": "Shaded area along Mountain Creek Parkway and Duncanville Road",
+        "shown_mi": "66.7",
+        "beyond_m": 107378.93758739532,
+        "road_m_in_area": 120090.70207797342,
+        "cells": 43,
+        "top_streets_beyond_m": [
+          [
+            "Mountain Creek Parkway",
+            11825.3
+          ],
+          [
+            "Duncanville Road",
+            3944.0
+          ]
+        ],
+        "freeway_beyond_m": 25663.9,
+        "express_lane_beyond_m": 0,
+        "places_inside": [
+          "Sunset Acres"
+        ],
+        "centroid_lonlat": [
+          -96.9392,
+          32.68649
+        ],
+        "anchor_px": [
+          131,
+          494.2
+        ],
+        "box_px": [
+          8,
+          596,
+          301.6,
+          660
+        ],
+        "clearance_px": {
+          "roads": 20.0,
+          "city_limit": 8.8,
+          "areas": 40.0,
+          "stations": 40.0
+        },
+        "leader_drawn_road_px": 0.0,
+        "outline_on_city_limits_m": 8895.0,
+        "naming_rule": "the two non-freeway streets (OSM name) with the most road beyond the threshold inside the area; the label names the area, not a junction",
+        "sql": [
+          "CREATE TEMP TABLE areas AS\nWITH maj AS (\n    SELECT c.cell, ST_ClusterDBSCAN(ST_Centroid(c.cell), 805.4766719999999, 1) OVER () AS cid\n    FROM cells c\n    WHERE c.road_m >= 804.672 AND c.beyond_m > 0.5 * c.road_m\n), grp AS (\n    SELECT cid, count(*) AS cells, ST_Union(cell) AS u FROM maj GROUP BY cid\n), filled AS (\n    SELECT cid, cells, ST_NumGeometries(u) AS parts,\n           (SELECT ST_Union(ST_MakePolygon(ST_ExteriorRing(d.geom))) FROM ST_Dump(u) d) AS g\n    FROM grp\n), measured AS (\n    SELECT f.*,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(b.gu, f.g), 4326)::geography))\n                     FROM bu b WHERE ST_Intersects(b.gu, f.g)), 0) AS beyond_m,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(e.gu, f.g), 4326)::geography))\n                     FROM ecu e WHERE ST_Intersects(e.gu, f.g)), 0) AS road_m\n    FROM filled f\n)\nSELECT row_number() OVER (ORDER BY beyond_m DESC) AS rank, cells, parts, beyond_m, road_m, g,\n       ST_CollectionExtract(ST_Intersection(ST_Transform(g, 4326), (SELECT geom FROM city)), 3) AS g_city\nFROM measured",
+          "SELECT a.rank, b.highway, b.name, b.ref, b.closed,\n       sum(ST_Length(ST_Transform(ST_Intersection(b.gu, a.g), 4326)::geography)) AS m\nFROM areas a JOIN bu b ON ST_Intersects(b.gu, a.g)\nWHERE a.rank <= %(n)s\nGROUP BY 1, 2, 3, 4, 5",
+          "SELECT a.rank, ST_Length(ST_Intersection(ST_Boundary(ST_Transform(a.g_city, 32614)), ST_Buffer(l.gu, 1)))\nFROM areas a, limit_u l WHERE a.rank <= 2 ORDER BY a.rank"
+        ]
+      },
+      {
+        "rank": 2,
+        "label": "Shaded area along Dowdy Ferry Road and Teagarden Road",
+        "shown_mi": "28.6",
+        "beyond_m": 46020.48839745308,
+        "road_m_in_area": 50313.126834747534,
+        "cells": 20,
+        "top_streets_beyond_m": [
+          [
+            "Dowdy Ferry Road",
+            3989.9
+          ],
+          [
+            "Teagarden Road",
+            3372.4
+          ]
+        ],
+        "freeway_beyond_m": 8795.3,
+        "express_lane_beyond_m": 0,
+        "places_inside": [],
+        "centroid_lonlat": [
+          -96.66089,
+          32.67362
+        ],
+        "anchor_px": [
+          415,
+          517.2
+        ],
+        "box_px": [
+          313.6,
+          596,
+          565.8,
+          660
+        ],
+        "clearance_px": {
+          "roads": 22.1,
+          "city_limit": 22.1,
+          "areas": 40.0,
+          "stations": 40.0
+        },
+        "leader_drawn_road_px": 2.2,
+        "outline_on_city_limits_m": 1876.6,
+        "naming_rule": "the two non-freeway streets (OSM name) with the most road beyond the threshold inside the area; the label names the area, not a junction",
+        "sql": [
+          "CREATE TEMP TABLE areas AS\nWITH maj AS (\n    SELECT c.cell, ST_ClusterDBSCAN(ST_Centroid(c.cell), 805.4766719999999, 1) OVER () AS cid\n    FROM cells c\n    WHERE c.road_m >= 804.672 AND c.beyond_m > 0.5 * c.road_m\n), grp AS (\n    SELECT cid, count(*) AS cells, ST_Union(cell) AS u FROM maj GROUP BY cid\n), filled AS (\n    SELECT cid, cells, ST_NumGeometries(u) AS parts,\n           (SELECT ST_Union(ST_MakePolygon(ST_ExteriorRing(d.geom))) FROM ST_Dump(u) d) AS g\n    FROM grp\n), measured AS (\n    SELECT f.*,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(b.gu, f.g), 4326)::geography))\n                     FROM bu b WHERE ST_Intersects(b.gu, f.g)), 0) AS beyond_m,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(e.gu, f.g), 4326)::geography))\n                     FROM ecu e WHERE ST_Intersects(e.gu, f.g)), 0) AS road_m\n    FROM filled f\n)\nSELECT row_number() OVER (ORDER BY beyond_m DESC) AS rank, cells, parts, beyond_m, road_m, g,\n       ST_CollectionExtract(ST_Intersection(ST_Transform(g, 4326), (SELECT geom FROM city)), 3) AS g_city\nFROM measured",
+          "SELECT a.rank, b.highway, b.name, b.ref, b.closed,\n       sum(ST_Length(ST_Transform(ST_Intersection(b.gu, a.g), 4326)::geography)) AS m\nFROM areas a JOIN bu b ON ST_Intersects(b.gu, a.g)\nWHERE a.rank <= %(n)s\nGROUP BY 1, 2, 3, 4, 5",
+          "SELECT a.rank, ST_Length(ST_Intersection(ST_Boundary(ST_Transform(a.g_city, 32614)), ST_Buffer(l.gu, 1)))\nFROM areas a, limit_u l WHERE a.rank <= 2 ORDER BY a.rank"
+        ]
+      }
+    ],
+    "place_labels": [
+      {
+        "name": "Highland Park & University Park",
+        "kind": "enclave",
+        "table": "osm.boundaries",
+        "lines": [
+          "Enclave"
+        ],
+        "variants_rejected": [
+          {
+            "lines": [
+              "Highland Park &",
+              "University Park",
+              "(separate cities)"
+            ],
+            "chip_px": [
+              111.9,
+              48
+            ],
+            "reason": "no box within 10 px of the point clears the rules"
+          }
+        ],
+        "point_px": [
+          255.0,
+          266.0
+        ],
+        "box_px": [
+          234.4,
+          261.0,
+          291.7,
+          277.0
+        ],
+        "gap_to_point_px": 0.0,
+        "leader": false,
+        "min_gap_to_station_ring_px": 14.5,
+        "leader_min_gap_to_station_ring_px": null,
+        "colored_road_covered_px": 220.4,
+        "candidates": 322
+      },
+      {
+        "name": "Downtown",
+        "kind": "place",
+        "table": "osm.places",
+        "point_px": [
+          253.9,
+          355.6
+        ],
+        "dropped": true,
+        "variants_rejected": [
+          {
+            "lines": [
+              "Downtown"
+            ],
+            "chip_px": [
+              72.0,
+              16
+            ],
+            "reason": "no box within 40 px of the point clears the rules"
+          }
+        ],
+        "reason": "no chip within 20 px of the point keeps 8 px from every station ring, and a leader's ring marker at the point would come within 6 px of a station ring (nearest ring 2.7 px)"
+      },
+      {
+        "name": "Oak Cliff",
+        "kind": "place",
+        "table": "osm.places",
+        "lines": [
+          "Oak Cliff"
+        ],
+        "variants_rejected": [],
+        "point_px": [
+          187.8,
+          433.0
+        ],
+        "box_px": [
+          149.2,
+          455.0,
+          208.4,
+          471.0
+        ],
+        "gap_to_point_px": 22.0,
+        "leader": false,
+        "min_gap_to_station_ring_px": 8.0,
+        "leader_min_gap_to_station_ring_px": null,
+        "colored_road_covered_px": 785.6,
+        "candidates": 388
+      },
+      {
+        "name": "White Rock Lake",
+        "kind": "water",
+        "table": "osm.water",
+        "lines": [
+          "White Rock Lake"
+        ],
+        "variants_rejected": [],
+        "point_px": [
+          342.8,
+          278.4
+        ],
+        "box_px": [
+          379.2,
+          233.4,
+          490.3,
+          249.4
+        ],
+        "gap_to_point_px": 46.6,
+        "leader": true,
+        "min_gap_to_station_ring_px": 8.7,
+        "leader_min_gap_to_station_ring_px": 8.0,
+        "colored_road_covered_px": 408.8,
+        "candidates": 482
+      },
+      {
+        "name": "Lake Ray Hubbard",
+        "kind": "water",
+        "table": "osm.water",
+        "lines": [
+          "Lake Ray Hubbard"
+        ],
+        "variants_rejected": [],
+        "point_px": [
+          602.2,
+          179.7
+        ],
+        "box_px": [
+          484.1,
+          174.7,
+          602.4,
+          190.7
+        ],
+        "gap_to_point_px": 0.0,
+        "leader": false,
+        "min_gap_to_station_ring_px": 103.7,
+        "leader_min_gap_to_station_ring_px": null,
+        "colored_road_covered_px": 0.0,
+        "candidates": 4711
+      }
+    ]
+  },
+  "context": {
+    "share_without_motorway": {
+      "city_mi": "4,881.2",
+      "within_mi": "4,608.4",
+      "share_pct": 94.4
+    },
+    "share_without_motorway_and_links": {
+      "city_mi": "4,661.5",
+      "within_mi": "4,442.0",
+      "share_pct": 95.3
+    },
+    "by_highway_class": {
+      "residential": {
+        "city_m": 4102751.1,
+        "within_m": 3933645.0,
+        "beyond_m": 169106.1,
+        "city_mi": "2,549.3",
+        "within_mi": "2,444.3",
+        "beyond_mi": "105.1"
+      },
+      "secondary": {
+        "city_m": 1681853.0,
+        "within_m": 1617583.8,
+        "beyond_m": 64269.2,
+        "city_mi": "1,045.1",
+        "within_mi": "1,005.1",
+        "beyond_mi": "39.9"
+      },
+      "tertiary": {
+        "city_m": 1001602.6,
+        "within_m": 947881.4,
+        "beyond_m": 53721.2,
+        "city_mi": "622.4",
+        "within_mi": "589.0",
+        "beyond_mi": "33.4"
+      },
+      "motorway": {
+        "city_m": 561055.6,
+        "within_m": 369800.8,
+        "beyond_m": 191254.9,
+        "city_mi": "348.6",
+        "within_mi": "229.8",
+        "beyond_mi": "118.8"
+      },
+      "primary": {
+        "city_m": 357627.4,
+        "within_m": 322473.5,
+        "beyond_m": 35154.0,
+        "city_mi": "222.2",
+        "within_mi": "200.4",
+        "beyond_mi": "21.8"
+      },
+      "motorway_link": {
+        "city_m": 353544.8,
+        "within_m": 267819.5,
+        "beyond_m": 85725.4,
+        "city_mi": "219.7",
+        "within_mi": "166.4",
+        "beyond_mi": "53.3"
+      },
+      "unclassified": {
+        "city_m": 236250.0,
+        "within_m": 212686.9,
+        "beyond_m": 23563.1,
+        "city_mi": "146.8",
+        "within_mi": "132.2",
+        "beyond_mi": "14.6"
+      },
+      "secondary_link": {
+        "city_m": 80110.6,
+        "within_m": 76144.2,
+        "beyond_m": 3966.4,
+        "city_mi": "49.8",
+        "within_mi": "47.3",
+        "beyond_mi": "2.5"
+      },
+      "primary_link": {
+        "city_m": 36218.7,
+        "within_m": 33299.3,
+        "beyond_m": 2919.4,
+        "city_mi": "22.5",
+        "within_mi": "20.7",
+        "beyond_mi": "1.8"
+      },
+      "tertiary_link": {
+        "city_m": 5499.0,
+        "within_m": 5030.7,
+        "beyond_m": 468.3,
+        "city_mi": "3.4",
+        "within_mi": "3.1",
+        "beyond_mi": "0.3"
+      }
+    },
+    "areas_found": 36,
+    "majority_beyond_cells": 152
+  },
+  "checks": {
+    "in_city_intervals": {
+      "edges": 73377,
+      "max_edge_diff_m": 2.743177277864106e-05,
+      "total_from_fractions_m": 8416513.027204052,
+      "total_geodesic_m": 8416513.027129244,
+      "overlapping_intervals": 0
+    },
+    "map_layers_vs_statistics_m": {
+      "map_within_m": 7786365.1291081235,
+      "map_beyond_m": 630147.8980957698,
+      "map_within_minus_within_m": -1.7695128917694092e-07,
+      "map_beyond_minus_beyond_m": 7.478706538677216e-05,
+      "map_total_minus_total_m": 7.461011409759521e-05,
+      "tolerance_m": 5.0
+    }
+  },
+  "stations_snapped": [
+    {
+      "station_num": "01",
+      "vertex": 49159,
+      "snap_m": 32.3
+    },
+    {
+      "station_num": "02",
+      "vertex": 45728,
+      "snap_m": 48.1
+    },
+    {
+      "station_num": "03",
+      "vertex": 65458,
+      "snap_m": 56.9
+    },
+    {
+      "station_num": "04",
+      "vertex": 60619,
+      "snap_m": 26.4
+    },
+    {
+      "station_num": "05",
+      "vertex": 100077,
+      "snap_m": 40.5
+    },
+    {
+      "station_num": "06",
+      "vertex": 68996,
+      "snap_m": 62.1
+    },
+    {
+      "station_num": "07",
+      "vertex": 57931,
+      "snap_m": 39.7
+    },
+    {
+      "station_num": "08",
+      "vertex": 67381,
+      "snap_m": 50.5
+    },
+    {
+      "station_num": "09",
+      "vertex": 111783,
+      "snap_m": 60.7
+    },
+    {
+      "station_num": "10",
+      "vertex": 47350,
+      "snap_m": 52.2
+    },
+    {
+      "station_num": "11",
+      "vertex": 55376,
+      "snap_m": 33.2
+    },
+    {
+      "station_num": "12",
+      "vertex": 15528,
+      "snap_m": 53.6
+    },
+    {
+      "station_num": "13",
+      "vertex": 64977,
+      "snap_m": 36.3
+    },
+    {
+      "station_num": "14",
+      "vertex": 44859,
+      "snap_m": 29.5
+    },
+    {
+      "station_num": "15",
+      "vertex": 50736,
+      "snap_m": 50.8
+    },
+    {
+      "station_num": "16",
+      "vertex": 26011,
+      "snap_m": 30.5
+    },
+    {
+      "station_num": "17",
+      "vertex": 72670,
+      "snap_m": 43.3
+    },
+    {
+      "station_num": "18",
+      "vertex": 57659,
+      "snap_m": 35.5
+    },
+    {
+      "station_num": "19",
+      "vertex": 77270,
+      "snap_m": 30.3
+    },
+    {
+      "station_num": "20",
+      "vertex": 54972,
+      "snap_m": 37.8
+    },
+    {
+      "station_num": "21",
+      "vertex": 38584,
+      "snap_m": 82.9
+    },
+    {
+      "station_num": "22",
+      "vertex": 69933,
+      "snap_m": 40.2
+    },
+    {
+      "station_num": "23",
+      "vertex": 59613,
+      "snap_m": 56.2
+    },
+    {
+      "station_num": "24",
+      "vertex": 74035,
+      "snap_m": 47.7
+    },
+    {
+      "station_num": "25",
+      "vertex": 63447,
+      "snap_m": 71.9
+    },
+    {
+      "station_num": "26",
+      "vertex": 34389,
+      "snap_m": 59.4
+    },
+    {
+      "station_num": "27",
+      "vertex": 55706,
+      "snap_m": 29.6
+    },
+    {
+      "station_num": "28",
+      "vertex": 75773,
+      "snap_m": 42.0
+    },
+    {
+      "station_num": "29",
+      "vertex": 84188,
+      "snap_m": 50.6
+    },
+    {
+      "station_num": "30",
+      "vertex": 31958,
+      "snap_m": 44.9
+    },
+    {
+      "station_num": "31",
+      "vertex": 87766,
+      "snap_m": 38.8
+    },
+    {
+      "station_num": "32",
+      "vertex": 89136,
+      "snap_m": 24.3
+    },
+    {
+      "station_num": "33",
+      "vertex": 46045,
+      "snap_m": 37.1
+    },
+    {
+      "station_num": "34",
+      "vertex": 91400,
+      "snap_m": 65.2
+    },
+    {
+      "station_num": "35",
+      "vertex": 41252,
+      "snap_m": 43.6
+    },
+    {
+      "station_num": "36",
+      "vertex": 39616,
+      "snap_m": 43.6
+    },
+    {
+      "station_num": "37",
+      "vertex": 71028,
+      "snap_m": 50.7
+    },
+    {
+      "station_num": "38",
+      "vertex": 67577,
+      "snap_m": 62.3
+    },
+    {
+      "station_num": "39",
+      "vertex": 97820,
+      "snap_m": 88.5
+    },
+    {
+      "station_num": "40",
+      "vertex": 39111,
+      "snap_m": 61.0
+    },
+    {
+      "station_num": "41",
+      "vertex": 56536,
+      "snap_m": 33.8
+    },
+    {
+      "station_num": "42",
+      "vertex": 46458,
+      "snap_m": 33.0
+    },
+    {
+      "station_num": "43",
+      "vertex": 33615,
+      "snap_m": 88.4
+    },
+    {
+      "station_num": "44",
+      "vertex": 75993,
+      "snap_m": 47.0
+    },
+    {
+      "station_num": "45",
+      "vertex": 46493,
+      "snap_m": 46.2
+    },
+    {
+      "station_num": "46",
+      "vertex": 52430,
+      "snap_m": 27.1
+    },
+    {
+      "station_num": "47",
+      "vertex": 35741,
+      "snap_m": 62.0
+    },
+    {
+      "station_num": "48",
+      "vertex": 87808,
+      "snap_m": 37.4
+    },
+    {
+      "station_num": "49",
+      "vertex": 39207,
+      "snap_m": 39.0
+    },
+    {
+      "station_num": "50",
+      "vertex": 22157,
+      "snap_m": 56.0
+    },
+    {
+      "station_num": "51",
+      "vertex": 100221,
+      "snap_m": 198.9
+    },
+    {
+      "station_num": "52",
+      "vertex": 29737,
+      "snap_m": 34.1
+    },
+    {
+      "station_num": "53",
+      "vertex": 90927,
+      "snap_m": 38.5
+    },
+    {
+      "station_num": "54",
+      "vertex": 72929,
+      "snap_m": 33.4
+    },
+    {
+      "station_num": "55",
+      "vertex": 77463,
+      "snap_m": 105.0
+    },
+    {
+      "station_num": "56",
+      "vertex": 65535,
+      "snap_m": 67.4
+    },
+    {
+      "station_num": "57",
+      "vertex": 83828,
+      "snap_m": 36.3
+    },
+    {
+      "station_num": "58",
+      "vertex": 9138,
+      "snap_m": 29.5
+    },
+    {
+      "station_num": "59",
+      "vertex": 88936,
+      "snap_m": 27.4
+    }
+  ],
+  "sql": {
+    "stations": "SELECT station_num, address, vid, snap_m FROM st ORDER BY station_num",
+    "reachable_edges": "CREATE TEMP TABLE rp AS\nSELECT * FROM routing.reachable_edges(ARRAY(SELECT vid FROM st WHERE vid IS NOT NULL ORDER BY vid), 480)",
+    "city": "CREATE TEMP TABLE city AS\nSELECT geom FROM osm.boundaries WHERE wikidata = 'Q16557'",
+    "edges_in_city": "CREATE TEMP TABLE ec AS\nSELECT e.id, e.cost, e.reverse_cost, e.length_m, (e.cost < 0 AND e.reverse_cost < 0) AS closed,\n       rs.highway, nullif(rs.name, '') AS name, nullif(rs.ref, '') AS ref,\n       e.geom, x.inside,\n       CASE WHEN x.inside THEN e.length_m ELSE ST_Length(x.geom_in::geography) END AS len_in,\n       x.geom_in\nFROM routing.edges e\nJOIN osm.road_segments rs ON rs.id = e.id\nCROSS JOIN city c\nCROSS JOIN LATERAL (\n    SELECT ST_Covers(c.geom, e.geom) AS inside,\n           CASE WHEN ST_Covers(c.geom, e.geom) THEN e.geom\n                ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom_in\n) x\nWHERE ST_Intersects(e.geom, c.geom)",
+    "in_city_intervals": "CREATE TEMP TABLE eci AS\nSELECT id, 0::float8 AS fa, 1::float8 AS fb FROM ec WHERE inside\nUNION ALL\nSELECT ec.id, least(l.a, l.b), greatest(l.a, l.b)\nFROM ec\nCROSS JOIN LATERAL ST_Dump(ec.geom_in) d\nCROSS JOIN LATERAL (SELECT ST_LineLocatePoint(ec.geom::geography, ST_StartPoint(d.geom)::geography) AS a,\n                           ST_LineLocatePoint(ec.geom::geography, ST_EndPoint(d.geom)::geography) AS b) l\nWHERE NOT ec.inside AND NOT ST_IsEmpty(ec.geom_in)",
+    "interval_check": "WITH s AS (SELECT i.id, ec.length_m * sum(i.fb - i.fa) AS frac_m, ec.len_in\n           FROM eci i JOIN ec ON ec.id = i.id GROUP BY i.id, ec.length_m, ec.len_in)\nSELECT count(*), max(abs(frac_m - len_in)), sum(frac_m), sum(len_in),\n       (SELECT count(*) FROM eci a JOIN eci b ON a.id = b.id AND (a.fa, a.fb) < (b.fa, b.fb) AND a.fb > b.fa + 1e-9)\nFROM s",
+    "length_by_minute_pieces": "CREATE TEMP TABLE band AS\nWITH m AS (\n    SELECT r.edge_id, r.nearest_start, r.travel_direction, r.start_fraction AS sf, r.end_fraction AS ef, k,\n           greatest(0::float8, least(1::float8, (60.0 * k       - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS pa,\n           greatest(0::float8, least(1::float8, (60.0 * (k + 1) - r.seconds_from) / (r.seconds_to - r.seconds_from))) AS pb\n    FROM rp r\n    CROSS JOIN generate_series(0, 7) k\n    WHERE r.seconds_to > r.seconds_from AND r.seconds_from < 60 * (k + 1) AND r.seconds_to > 60 * k\n), g AS (\n    SELECT edge_id, nearest_start, k,\n           CASE WHEN travel_direction = 'forward' THEN sf + pa * (ef - sf) ELSE ef - pb * (ef - sf) END AS ga,\n           CASE WHEN travel_direction = 'forward' THEN sf + pb * (ef - sf) ELSE ef - pa * (ef - sf) END AS gb\n    FROM m WHERE pb > pa\n)\nSELECT g.edge_id, g.nearest_start, ec.highway, g.k,\n       ec.length_m * (least(g.gb, i.fb) - greatest(g.ga, i.fa)) AS len_m\nFROM g\nJOIN ec ON ec.id = g.edge_id\nJOIN eci i ON i.id = g.edge_id\nWHERE least(g.gb, i.fb) > greatest(g.ga, i.fa)",
+    "map_within": "CREATE TEMP TABLE within_t AS\nWITH g AS (\n    SELECT r.edge_id,\n           CASE WHEN r.travel_direction = 'forward' THEN r.start_fraction\n                ELSE r.end_fraction - (r.end_fraction - r.start_fraction) * x.p END AS ga,\n           CASE WHEN r.travel_direction = 'forward' THEN r.start_fraction + (r.end_fraction - r.start_fraction) * x.p\n                ELSE r.end_fraction END AS gb\n    FROM rp r\n    CROSS JOIN LATERAL (SELECT least(1::float8, (240 - r.seconds_from) / (r.seconds_to - r.seconds_from)) AS p) x\n    WHERE r.seconds_from < 240 AND r.seconds_to > r.seconds_from\n), o AS (\n    SELECT g.edge_id, greatest(g.ga, i.fa) AS lo, least(g.gb, i.fb) AS hi\n    FROM g JOIN eci i ON i.id = g.edge_id\n    WHERE least(g.gb, i.fb) > greatest(g.ga, i.fa)\n)\nSELECT o.edge_id, ec.highway, ec.length_m * (o.hi - o.lo) AS len_m,\n       CASE WHEN o.lo <= 0 AND o.hi >= 1 THEN ec.geom\n            ELSE ST_LineSubstring(ec.geom::geography, o.lo, o.hi)::geometry END AS geom\nFROM o JOIN ec ON ec.id = o.edge_id",
+    "map_beyond": "CREATE TEMP TABLE beyond_t AS\nWITH f AS (\n    SELECT ec.id,\n           coalesce(max(CASE WHEN r.travel_direction = 'forward' AND r.seconds_from < 240\n                             THEN r.start_fraction + (r.end_fraction - r.start_fraction)\n                                  * least(1::float8, (240 - r.seconds_from) / (r.seconds_to - r.seconds_from))\n                        END), 0) AS fw,\n           coalesce(min(CASE WHEN r.travel_direction = 'reverse' AND r.seconds_from < 240\n                             THEN r.end_fraction - (r.end_fraction - r.start_fraction)\n                                  * least(1::float8, (240 - r.seconds_from) / (r.seconds_to - r.seconds_from))\n                        END), 1) AS rv\n    FROM ec LEFT JOIN rp r ON r.edge_id = ec.id AND r.seconds_to > r.seconds_from\n    GROUP BY ec.id\n), o AS (\n    SELECT f.id, greatest(f.fw, i.fa) AS lo, least(f.rv, i.fb) AS hi\n    FROM f JOIN eci i ON i.id = f.id\n    WHERE least(f.rv, i.fb) > greatest(f.fw, i.fa)\n)\nSELECT o.id AS edge_id, ec.highway, ec.name, ec.ref, ec.closed, ec.length_m * (o.hi - o.lo) AS len_m,\n       CASE WHEN o.lo <= 0 AND o.hi >= 1 THEN ec.geom\n            ELSE ST_LineSubstring(ec.geom::geography, o.lo, o.hi)::geometry END AS geom\nFROM o JOIN ec ON ec.id = o.id",
+    "utm_copies": "CREATE TEMP TABLE ecu AS SELECT id, ST_Transform(geom_in, 32614) AS gu FROM ec WHERE len_in > 0;\nCREATE TEMP TABLE bu AS SELECT edge_id, highway, name, ref, closed, ST_Transform(geom, 32614) AS gu\n                        FROM beyond_t WHERE GeometryType(geom) = 'LINESTRING';\nCREATE TEMP TABLE occ AS\n    SELECT ST_Transform(geom, 32614) AS gu FROM within_t\n    WHERE GeometryType(geom) = 'LINESTRING' AND ST_Length(geom::geography) >= 1.0\n    UNION ALL\n    SELECT ST_Transform(geom, 32614) FROM beyond_t\n    WHERE NOT closed AND GeometryType(geom) = 'LINESTRING' AND ST_Length(geom::geography) >= 1.0;\nCREATE TEMP TABLE limit_u AS SELECT ST_Transform(ST_Boundary(geom), 32614) AS gu FROM city;\n-- the drawn blue and orange layers on their own, for the road hidden under blue (HIDDEN_SQL)\nCREATE TEMP TABLE wu AS SELECT ST_Transform(geom, 32614) AS gu FROM within_t\n    WHERE GeometryType(geom) = 'LINESTRING' AND ST_Length(geom::geography) >= 1.0;\nCREATE TEMP TABLE ou AS SELECT highway, geom, ST_Transform(geom, 32614) AS gu FROM beyond_t\n    WHERE NOT closed AND GeometryType(geom) = 'LINESTRING' AND ST_Length(geom::geography) >= 1.0;\nCREATE INDEX ON ecu USING gist (gu); CREATE INDEX ON bu USING gist (gu); CREATE INDEX ON occ USING gist (gu);\nCREATE INDEX ON wu USING gist (gu); CREATE INDEX ON ou USING gist (gu);\nANALYZE ecu; ANALYZE bu; ANALYZE occ; ANALYZE wu; ANALYZE ou",
+    "cells": "CREATE TEMP TABLE grid AS\nSELECT g.i, g.j, g.geom AS cell\nFROM city c, ST_SquareGrid(804.672, ST_Transform(c.geom, 32614)) g\nWHERE ST_Intersects(g.geom, ST_Transform(c.geom, 32614));\nCREATE INDEX ON grid USING gist (cell);\nANALYZE grid;\nCREATE TEMP TABLE cells AS\nWITH road AS (\n    SELECT g.i, g.j, sum(ST_Length(ST_Transform(ST_Intersection(e.gu, g.cell), 4326)::geography)) AS m\n    FROM ecu e JOIN grid g ON ST_Intersects(e.gu, g.cell) GROUP BY g.i, g.j\n), beyond AS (\n    SELECT g.i, g.j, sum(ST_Length(ST_Transform(ST_Intersection(b.gu, g.cell), 4326)::geography)) AS m\n    FROM bu b JOIN grid g ON ST_Intersects(b.gu, g.cell) GROUP BY g.i, g.j\n)\nSELECT g.i, g.j, g.cell, coalesce(road.m, 0) AS road_m, coalesce(beyond.m, 0) AS beyond_m\nFROM grid g LEFT JOIN road USING (i, j) LEFT JOIN beyond USING (i, j)",
+    "areas": "CREATE TEMP TABLE areas AS\nWITH maj AS (\n    SELECT c.cell, ST_ClusterDBSCAN(ST_Centroid(c.cell), 805.4766719999999, 1) OVER () AS cid\n    FROM cells c\n    WHERE c.road_m >= 804.672 AND c.beyond_m > 0.5 * c.road_m\n), grp AS (\n    SELECT cid, count(*) AS cells, ST_Union(cell) AS u FROM maj GROUP BY cid\n), filled AS (\n    SELECT cid, cells, ST_NumGeometries(u) AS parts,\n           (SELECT ST_Union(ST_MakePolygon(ST_ExteriorRing(d.geom))) FROM ST_Dump(u) d) AS g\n    FROM grp\n), measured AS (\n    SELECT f.*,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(b.gu, f.g), 4326)::geography))\n                     FROM bu b WHERE ST_Intersects(b.gu, f.g)), 0) AS beyond_m,\n           coalesce((SELECT sum(ST_Length(ST_Transform(ST_Intersection(e.gu, f.g), 4326)::geography))\n                     FROM ecu e WHERE ST_Intersects(e.gu, f.g)), 0) AS road_m\n    FROM filled f\n)\nSELECT row_number() OVER (ORDER BY beyond_m DESC) AS rank, cells, parts, beyond_m, road_m, g,\n       ST_CollectionExtract(ST_Intersection(ST_Transform(g, 4326), (SELECT geom FROM city)), 3) AS g_city\nFROM measured",
+    "area_streets": "SELECT a.rank, b.highway, b.name, b.ref, b.closed,\n       sum(ST_Length(ST_Transform(ST_Intersection(b.gu, a.g), 4326)::geography)) AS m\nFROM areas a JOIN bu b ON ST_Intersects(b.gu, a.g)\nWHERE a.rank <= %(n)s\nGROUP BY 1, 2, 3, 4, 5",
+    "areas_on_limit": "SELECT a.rank, ST_Length(ST_Intersection(ST_Boundary(ST_Transform(a.g_city, 32614)), ST_Buffer(l.gu, 1)))\nFROM areas a, limit_u l WHERE a.rank <= 2 ORDER BY a.rank",
+    "enclaves": "SELECT rank, area_m2, names FROM enclaves ORDER BY rank",
+    "hidden_under_blue": "SELECT coalesce(sum(m), 0), coalesce(sum(m) FILTER (WHERE highway = 'motorway'), 0),\n       coalesce(sum(m) FILTER (WHERE highway IN ('motorway', 'motorway_link')), 0)\nFROM (SELECT o.highway, ST_Length(ST_Transform(ST_Intersection(o.gu, x.u), 4326)::geography) AS m\n      FROM ou o\n      CROSS JOIN LATERAL (SELECT ST_Union(ST_Buffer(w.gu, %(r)s, 'quad_segs=32')) AS u FROM wu w WHERE ST_DWithin(w.gu, o.gu, %(r)s)) x\n      WHERE x.u IS NOT NULL) h",
+    "neighbor_station": "SELECT p.name, p.osm_type, p.osm_id, b.name AS municipality, b.wikidata,\n       ST_Distance(p.geom::geography, a.g_city::geography) AS m\nFROM areas a\nCROSS JOIN osm.places p\nLEFT JOIN LATERAL (SELECT name, wikidata FROM osm.boundaries x\n                   WHERE x.admin_level = '8' AND ST_Intersects(x.geom, p.geom) LIMIT 1) b ON true\nWHERE a.rank = %(rank)s AND p.kind = 'fire_station'\n  AND NOT ST_Intersects(p.geom, (SELECT geom FROM city))\n  AND NOT EXISTS (SELECT 1 FROM ref.fire_stations f\n                  WHERE ST_DWithin(f.geom::geography, p.geom::geography, 300))\nORDER BY m LIMIT 1",
+    "leader_columns": "WITH a AS (SELECT ST_Transform(g_city, 32614) AS g FROM areas WHERE rank = %(rank)s),\ncols AS (\n    SELECT c.px, c.ux,\n           ST_YMin(ST_Intersection(a.g, ST_SetSRID(ST_MakeLine(ST_MakePoint(c.ux, ST_YMin(a.g) - 1),\n                                                                ST_MakePoint(c.ux, ST_YMax(a.g) + 1)), 32614))) AS south\n    FROM a, LATERAL (SELECT px, (px - %(tx)s) / %(s)s AS ux\n                     FROM generate_series(%(x0)s::int, %(x1)s::int, 2) px) c\n), seg AS (\n    SELECT px, south, ST_SetSRID(ST_MakeLine(ST_MakePoint(ux, (%(ty)s - %(top)s) / %(s)s),\n                                             ST_MakePoint(ux, south + %(inset)s / %(s)s)), 32614) AS l\n    FROM cols WHERE south IS NOT NULL\n)\nSELECT seg.px, %(ty)s - %(s)s * seg.south,\n       coalesce((SELECT sum(ST_Length(ST_Intersection(o.gu, ST_Buffer(seg.l, 1.5 / %(s)s, 'endcap=flat'))))\n                 FROM occ o WHERE ST_DWithin(o.gu, seg.l, 1.5 / %(s)s)), 0) * %(s)s\nFROM seg ORDER BY seg.px",
+    "total_in_city_m": "SELECT sum(len_in) FROM ec",
+    "length_by_minute_m": "SELECT k, sum(len_m) FROM band GROUP BY k ORDER BY k",
+    "map_within_m": "SELECT sum(ST_Length(geom::geography)) FROM within_t",
+    "map_beyond_m": "SELECT sum(ST_Length(geom::geography)) FROM beyond_t",
+    "by_class_m": "SELECT ec.highway, sum(ec.len_in) AS city_m, coalesce((SELECT sum(b.len_m) FROM band b WHERE b.highway = ec.highway AND b.k < %(kmax)s), 0) AS within_m FROM ec GROUP BY ec.highway ORDER BY city_m DESC",
+    "closed_both_ways": "SELECT count(*), coalesce(sum(len_in), 0) FROM ec WHERE closed AND len_in > 0",
+    "closed_reached": "SELECT count(*) FROM rp r JOIN ec ON ec.id = r.edge_id WHERE ec.closed",
+    "closed_motorway": "SELECT coalesce(sum(len_in), 0) FROM ec WHERE closed AND len_in > 0 AND highway = 'motorway'",
+    "snap_median_m": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY snap_m) FROM st WHERE vid IS NOT NULL",
+    "starts_reaching": "SELECT count(DISTINCT nearest_start) FROM rp",
+    "areas_top": "SELECT rank, cells, parts, beyond_m, road_m, ST_X(ST_Transform(ST_Centroid(g), 4326)), ST_Y(ST_Transform(ST_Centroid(g), 4326)) FROM areas ORDER BY rank LIMIT 2",
+    "area_places": "SELECT p.kind, p.name FROM areas a JOIN osm.places p ON ST_Within(ST_Transform(p.geom, 32614), a.g) WHERE a.rank = %s AND p.kind IN ('neighbourhood', 'quarter', 'suburb') ORDER BY p.name",
+    "area_counts": "SELECT (SELECT count(*) FROM areas), (SELECT count(*) FROM cells WHERE road_m >= 804.672 AND beyond_m > 0.5 * road_m)"
+  }
+}

@@ -1,0 +1,378 @@
+{
+  "figure": "03-one-way-return",
+  "folio": "03 / 06",
+  "display_units": [
+    {
+      "what": "outbound trip length",
+      "meters": 2036.3552069013192,
+      "shown": "1.27 mi"
+    },
+    {
+      "what": "return trip length",
+      "meters": 3568.1408241192426,
+      "shown": "2.22 mi"
+    },
+    {
+      "what": "outbound length on one-way streets",
+      "meters": 1991.7304843537363,
+      "shown": "1.24 mi"
+    },
+    {
+      "what": "outbound trip length, total of the one-way share",
+      "meters": 2036.3552069013192,
+      "shown": "1.27 mi"
+    },
+    {
+      "what": "road shared by the two routes",
+      "meters": 0.0,
+      "shown": "0 feet"
+    },
+    {
+      "what": "scale bar",
+      "meters": 402.336,
+      "shown": "0.25 mi"
+    }
+  ],
+  "numbers": {
+    "outbound_seconds": {
+      "value": 118.36609326547442,
+      "display": "1:58 min",
+      "sql": "SELECT status,total_seconds,total_meters,edge_ids FROM routing.route_summary(%s,%s)",
+      "params": [
+        55950,
+        53212
+      ],
+      "shown_in": "side panel, caption, alt text"
+    },
+    "outbound_trip_m": {
+      "value": 2036.3552069013192,
+      "display": "1.27 mi",
+      "sql": "SELECT status,total_seconds,total_meters,edge_ids FROM routing.route_summary(%s,%s)",
+      "params": [
+        55950,
+        53212
+      ],
+      "shown_in": "side panel (alt text spells out 'miles')"
+    },
+    "return_seconds": {
+      "value": 217.8160300983909,
+      "display": "3:38 min",
+      "sql": "SELECT status,total_seconds,total_meters,edge_ids FROM routing.route_summary(%s,%s)",
+      "params": [
+        53212,
+        55950
+      ],
+      "shown_in": "side panel, caption, alt text"
+    },
+    "return_trip_m": {
+      "value": 3568.1408241192426,
+      "display": "2.22 mi",
+      "sql": "SELECT status,total_seconds,total_meters,edge_ids FROM routing.route_summary(%s,%s)",
+      "params": [
+        53212,
+        55950
+      ],
+      "shown_in": "side panel (alt text spells out 'miles')"
+    },
+    "gap_seconds": {
+      "value": 99.44993683291649,
+      "display": "99 s",
+      "derived": "return_seconds - outbound_seconds, unrounded",
+      "shown_in": "title, side panel"
+    },
+    "gap_percent": {
+      "value": 84.01893995932409,
+      "display": "+84%",
+      "derived": "100 * gap_seconds / outbound_seconds, unrounded",
+      "shown_in": "side panel"
+    },
+    "outbound_one_way_m": {
+      "value": 1991.7304843537363,
+      "display": "1.24 mi",
+      "sql": "SELECT sum(r.meters) FILTER (WHERE (e.cost < 0) <> (e.reverse_cost < 0)),sum(r.meters) FROM routing.route(%s,%s) r JOIN routing.edges e ON e.id = r.edge_id",
+      "params": [
+        55950,
+        53212
+      ],
+      "shown_in": "side panel"
+    },
+    "outbound_m": {
+      "value": 2036.3552069013192,
+      "display": "1.27 mi",
+      "sql": "SELECT sum(r.meters) FILTER (WHERE (e.cost < 0) <> (e.reverse_cost < 0)),sum(r.meters) FROM routing.route(%s,%s) r JOIN routing.edges e ON e.id = r.edge_id",
+      "params": [
+        55950,
+        53212
+      ],
+      "shown_in": "side panel"
+    },
+    "outbound_one_way_percent": {
+      "value": 97.80859830365806,
+      "display": "98%",
+      "derived": "100 * outbound_one_way_m / outbound_m, unrounded",
+      "shown_in": "side panel ('almost all' in the viaduct callout)"
+    },
+    "shared_road_m": {
+      "value": 0.0,
+      "display": "0 feet",
+      "sql": "SELECT count(*),coalesce(sum(e.length_m),0) FROM routing.edges e WHERE e.id IN (SELECT edge_id FROM routing.route(%s,%s)) AND e.id IN (SELECT edge_id FROM routing.route(%s,%s))",
+      "params": [
+        55950,
+        53212,
+        53212,
+        55950
+      ],
+      "shared_edges": 0,
+      "shown_in": "side panel"
+    },
+    "outbound_seconds_ignoring_one_way": {
+      "value": 118.36609326547442,
+      "display": "1:58 min",
+      "sql": "SELECT max(agg_cost) FROM pgr_dijkstra( 'SELECT id,source,target, CASE WHEN cost > 0 THEN cost ELSE reverse_cost END AS cost, CASE WHEN reverse_cost > 0 THEN reverse_cost ELSE cost END AS reverse_cost FROM routing.edges',%s,%s,directed := true)",
+      "params": [
+        55950,
+        53212
+      ],
+      "shown_in": "How it's computed"
+    },
+    "return_seconds_ignoring_one_way": {
+      "value": 118.36609326547442,
+      "display": "1:58 min",
+      "sql": "SELECT max(agg_cost) FROM pgr_dijkstra( 'SELECT id,source,target, CASE WHEN cost > 0 THEN cost ELSE reverse_cost END AS cost, CASE WHEN reverse_cost > 0 THEN reverse_cost ELSE cost END AS reverse_cost FROM routing.edges',%s,%s,directed := true)",
+      "params": [
+        53212,
+        55950
+      ],
+      "shown_in": "How it's computed"
+    },
+    "viaduct_bearing_deg": {
+      "value": 215.57558910053083,
+      "display": "southbound",
+      "sql": "WITH v AS ( SELECT ST_LineMerge(ST_Collect(r.geom ORDER BY r.step)) g, bool_and((e.cost < 0) <> (e.reverse_cost < 0)) one_way,sum(r.meters) m FROM routing.route(%s,%s) r JOIN routing.edges e ON e.id = r.edge_id JOIN osm.road_segments rs ON rs.id = r.edge_id WHERE rs.name = %s) SELECT one_way,m,degrees(ST_Azimuth(ST_StartPoint(g),ST_EndPoint(g))) FROM v",
+      "params": [
+        55950,
+        53212,
+        "Houston Street Viaduct"
+      ],
+      "viaduct_m": 1478.3306100964585,
+      "one_way": true,
+      "shown_in": "viaduct callout"
+    }
+  },
+  "names": {
+    "outbound_streets": [
+      "Reunion Boulevard",
+      "South Houston Street",
+      "Houston Street Viaduct",
+      "North Zang Boulevard",
+      "East Greenbriar Lane"
+    ],
+    "return_streets": [
+      "East Greenbriar Lane",
+      "North Beckley Avenue",
+      "Commerce Street",
+      "Reunion Boulevard"
+    ],
+    "steps_sql": "SELECT r.step,r.edge_id,r.seconds,r.meters,rs.name,rs.highway, (e.cost < 0) <> (e.reverse_cost < 0) AS one_way,rs.bridge FROM routing.route(%s,%s) r JOIN routing.edges e ON e.id = r.edge_id JOIN osm.road_segments rs ON rs.id = r.edge_id ORDER BY r.step",
+    "origin_corner": [
+      "Reunion Boulevard",
+      "Hotel Street"
+    ],
+    "destination_corner": [
+      "East Greenbriar Lane",
+      "Trinity River Circle"
+    ],
+    "origin_label": "Reunion Blvd & Hotel St",
+    "destination_label": "E Greenbriar Ln & Trinity River Cir",
+    "corner_sql": "SELECT DISTINCT rs.name FROM routing.edges e JOIN osm.road_segments rs ON rs.id = e.id WHERE %s IN (e.source,e.target) AND rs.name IS NOT NULL",
+    "outbound_river_crossing": "Houston Street Viaduct",
+    "return_river_crossing": "Commerce Street",
+    "return_crossing_bridge_tag": "viaduct",
+    "return_crossing_two_way": true,
+    "crossing_sql": "SELECT ST_Intersection(r.geom,w.geom),rs.name,rs.bridge, e.cost > 0 AND e.reverse_cost > 0 AS two_way FROM routing.route(%s,%s) r JOIN routing.edges e ON e.id = r.edge_id JOIN osm.road_segments rs ON rs.id = r.edge_id JOIN osm.water w ON w.kind = 'river' AND w.name = %s AND ST_Intersects(r.geom,w.geom)"
+  },
+  "checks": {
+    "two_way_edges_with_direction_dependent_cost": {
+      "value": 0,
+      "sql": "SELECT count(*) FROM routing.edges WHERE cost > 0 AND reverse_cost > 0 AND cost <> reverse_cost",
+      "meaning": "0 means one-way prohibitions are the only direction difference in the cost model"
+    },
+    "return_seconds_if_only_viaduct_two_way": {
+      "value": 217.8160300983909,
+      "sql": "SELECT max(agg_cost) FROM pgr_dijkstra( format('SELECT e.id,e.source,e.target,e.cost, CASE WHEN rs.name = %%L THEN e.cost ELSE e.reverse_cost END AS reverse_cost FROM routing.edges e JOIN osm.road_segments rs ON rs.id = e.id',%s::text),%s,%s,directed := true)",
+      "params": [
+        "Houston Street Viaduct",
+        53212,
+        55950
+      ],
+      "meaning": "equal to return_seconds: the viaduct alone does not cause the gap, so the copy does not say it does"
+    },
+    "return_seconds_forced_over_jefferson_boulevard_viaduct": {
+      "value": 223.45660947296372,
+      "via_vertex": 57242,
+      "sql": "WITH j AS ( SELECT e.target v FROM routing.edges e JOIN osm.road_segments rs ON rs.id = e.id WHERE rs.name = %s AND NOT EXISTS ( SELECT 1 FROM routing.edges e2 JOIN osm.road_segments r2 ON r2.id = e2.id WHERE r2.name = %s AND e2.source = e.target)) SELECT j.v,(SELECT total_seconds FROM routing.route_summary(%s,j.v)) + (SELECT total_seconds FROM routing.route_summary(j.v,%s)) FROM j",
+      "params": [
+        "Jefferson Boulevard Viaduct",
+        "Jefferson Boulevard Viaduct",
+        53212,
+        55950
+      ],
+      "meaning": "a near-equal alternative return: the exact return path is one of several close options"
+    }
+  },
+  "labels": {
+    "places": [
+      {
+        "name": "West End Historic District",
+        "kind": "neighbourhood",
+        "x": 762.8,
+        "y": 16.3
+      },
+      {
+        "name": "Methodist Dallas Medical Center",
+        "kind": "hospital",
+        "x": 250.6,
+        "y": 626.6
+      }
+    ],
+    "river": {
+      "name": "Trinity River",
+      "from_xy": [
+        712.6,
+        540.0
+      ],
+      "to_xy": [
+        784.8,
+        572.5
+      ]
+    },
+    "origin_xy": [
+      700.4,
+      179.2
+    ],
+    "destination_xy": [
+      491.4,
+      582.2
+    ],
+    "viaduct_anchor_xy": [
+      589.0,
+      488.1
+    ],
+    "commerce_anchor_xy": [
+      362.9,
+      153.7
+    ]
+  },
+  "inputs": {
+    "origin_point_lonlat": [
+      -96.808345,
+      32.774445
+    ],
+    "destination_point_lonlat": [
+      -96.816033,
+      32.762528
+    ],
+    "snap_m": 15,
+    "origin_vertex": 55950,
+    "destination_vertex": 53212,
+    "vertex_sql": "SELECT routing.nearest_vertex(ST_SetSRID(ST_MakePoint(%s,%s),4326),%s)",
+    "map_bbox_lonlat": [
+      -96.8262,
+      32.7599,
+      -96.8035,
+      32.7793
+    ],
+    "note": "Vertex ids are derived; they are resolved from the points at render time."
+  },
+  "routes": {
+    "outbound_edge_ids": [
+      866159882004,
+      31266512001,
+      31266508001,
+      484816764001,
+      656043232001,
+      1411239739001,
+      1411239739002,
+      9960123001,
+      25846403001,
+      613911878001,
+      484821713001,
+      9984890003,
+      9984890002
+    ],
+    "return_edge_ids": [
+      9984890001,
+      1426889691002,
+      1426889691001,
+      561263911001,
+      561263910002,
+      1030284165001,
+      419226876001,
+      419226876002,
+      419226876003,
+      449914934001,
+      1318085733001,
+      449914932001,
+      449914933001,
+      599564460001,
+      599937554001,
+      711879912001,
+      1036502853001,
+      1036502854001,
+      1036502855001,
+      180775019001,
+      711879911001,
+      1098896424001,
+      1376137913001,
+      1376137914001,
+      9974301001,
+      30918191001,
+      90307313001,
+      1098896423001,
+      1098896423002,
+      25854486001,
+      25854486002,
+      1098896422001,
+      1098896422002,
+      419228351001,
+      90962775001,
+      353628620001,
+      1352779248001,
+      9942229001,
+      353640272001,
+      1049507271001,
+      353640262001,
+      1049507272001,
+      1049507269001,
+      866159882001,
+      866159882002,
+      866159882003
+    ],
+    "note": "edge id = osm_way_id * 1000 + sequence; stable for this extract"
+  },
+  "title": "One-way streets make the modeled trip back across the Trinity 99 s longer",
+  "subtitle": "Blue is the fastest modeled route from Reunion Blvd to E Greenbriar Ln, orange the fastest route back; arrows show the direction of travel.",
+  "caption": "Fastest modeled routes both ways between two Dallas street corners on the directed OSM graph: 1:58 min out over the one-way Houston Street Viaduct, 3:38 min back via Commerce Street. One-way rules account for the whole gap.",
+  "alt": "Dallas map across the Trinity River. Modeled drives: blue outbound over the one-way Houston Street Viaduct, 1.27 miles in 1:58 min; longer orange return via North Beckley Avenue and Commerce Street, 2.22 miles in 3:38 min.",
+  "copy_lengths": {
+    "title_chars": 73,
+    "subtitle_chars": 139,
+    "caption_chars": 223,
+    "alt_chars": 222
+  },
+  "map": {
+    "px_per_m": 0.301569655371364,
+    "size_px": [
+      1040,
+      690
+    ],
+    "projection": "EPSG:32614",
+    "scale_bar": {
+      "shown": "0.25 mi",
+      "length_m": 402.336,
+      "width_px": 121.3,
+      "rule": "kit.scale_bar(frame): the longest of 0.25/0.5/1/2/5/10/20/50 mi within 170 px, or of 10 to 1,000 ft when a quarter mile does not fit"
+    }
+  },
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+}

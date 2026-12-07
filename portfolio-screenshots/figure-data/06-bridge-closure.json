@@ -1,0 +1,963 @@
+{
+  "figure": "06-bridge-closure",
+  "display_units": [
+    {
+      "what": "trip map scale bar",
+      "meters": 804.672,
+      "shown": "0.5 mi"
+    },
+    {
+      "what": "8-minute reach lost, shown open minus shown closed total (reach map callout)",
+      "meters": 256579.69357899996,
+      "shown": "159.4 miles",
+      "from_shown": [
+        "1,671.2 mi",
+        "1,511.8 mi"
+      ]
+    },
+    {
+      "what": "reach map scale bar",
+      "meters": 3218.688,
+      "shown": "2 mi"
+    },
+    {
+      "what": "trip length City Hall to Tenth Street, bridges open (side panel)",
+      "meters": 4132.4545809117235,
+      "shown": "2.57 mi"
+    },
+    {
+      "what": "trip length City Hall to Tenth Street, bridges closed (side panel)",
+      "meters": 4708.228297755258,
+      "shown": "2.93 mi"
+    },
+    {
+      "what": "8-minute reach change, shown closed minus shown open total (side panel)",
+      "meters": -256579.69357899996,
+      "shown": "−159.4 mi",
+      "from_shown": [
+        "1,511.8 mi",
+        "1,671.2 mi"
+      ]
+    },
+    {
+      "what": "8-minute reach, bridges open (side panel; same total as figure 04's 8-minute reach)",
+      "meters": 2689541.8432586803,
+      "shown": "1,671.2 mi"
+    },
+    {
+      "what": "8-minute reach, bridges closed (side panel)",
+      "meters": 2432962.1496796804,
+      "shown": "1,511.8 mi"
+    },
+    {
+      "what": "8-minute reach lost, shown open minus shown closed total (title)",
+      "meters": 256579.69357899996,
+      "shown": "159.4 miles",
+      "from_shown": [
+        "1,671.2 mi",
+        "1,511.8 mi"
+      ]
+    }
+  ],
+  "numbers": {
+    "closed_segments": {
+      "value": 6,
+      "display": "6 OSM segments",
+      "source": "WITH river AS (SELECT ST_Union(geom) g FROM osm.water WHERE kind='river' AND name=%(river)s), crossing AS ( SELECT s.id, s.highway, s.name, s.ref, s.bridge, s.oneway_tag, s.one_way, ST_Length(s.geom::geography) AS length_m, ST_Centroid(ST_Intersection(s.geom, river.g)) AS p FROM osm.road_segments s, river WHERE ST_Intersects(s.geom, river.g)), corridor AS (SELECT ST_Collect(p) g FROM crossing WHERE ref = %(ref)s AND highway = 'motorway') SELECT c.id, c.highway, c.name, c.ref, c.bridge, c.oneway_tag, c.one_way, c.length_m, ST_Distance(c.p::geography, corridor.g::geography) AS from_corridor_m, ST_X(c.p), ST_Y(c.p) FROM crossing c, corridor ORDER BY from_corridor_m, c.id -- rows with from_corridor_m <= 200",
+      "params": [
+        "Trinity River",
+        "I 35E"
+      ]
+    },
+    "budget_minutes": {
+      "value": 8.0,
+      "display": "8-minute",
+      "source": "budget_seconds argument of routing.reachable_edges",
+      "params": [
+        480
+      ]
+    },
+    "segments_already_closed": {
+      "value": 1,
+      "display": null,
+      "source": "SELECT id, cost, reverse_cost FROM routing.edges WHERE id = ANY(%s) ORDER BY id -- baseline graph; rows with cost = -1 AND reverse_cost = -1",
+      "params": [
+        [
+          28030655001,
+          28030726001,
+          90961544001,
+          558596543001,
+          449914968001,
+          558596548001
+        ]
+      ]
+    },
+    "segments_open_before": {
+      "value": 5,
+      "display": "five",
+      "source": "closed_segments - segments_already_closed (spelled out in the caption)",
+      "params": []
+    },
+    "trip_open_s": {
+      "value": 220.57809469348726,
+      "display": "3:41",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        60018,
+        56600
+      ]
+    },
+    "trip_closed_s": {
+      "value": 275.2659667346185,
+      "display": "4:35",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        60018,
+        56600
+      ]
+    },
+    "trip_open_m": {
+      "value": 4132.4545809117235,
+      "display": "2.57 mi",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        60018,
+        56600
+      ]
+    },
+    "trip_closed_m": {
+      "value": 4708.228297755258,
+      "display": "2.93 mi",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        60018,
+        56600
+      ]
+    },
+    "trip_delta_s": {
+      "value": 54.687872041131214,
+      "display": "+54.7 s",
+      "source": "trip_closed_s - trip_open_s; from the unrounded seconds, so the side panel adds 'from unrounded times' (the shown m:ss are each rounded; see checks.time_deltas)",
+      "params": []
+    },
+    "trip_delta_pct": {
+      "value": 24.79297507629887,
+      "display": "+24.8%",
+      "source": "100 * trip_delta_s / trip_open_s; from the unrounded seconds, so the side panel adds 'from unrounded times' (the shown m:ss are each rounded; see checks.time_deltas)",
+      "params": []
+    },
+    "return_open_s": {
+      "value": 228.15224755478522,
+      "display": "3:48",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        56600,
+        60018
+      ]
+    },
+    "return_closed_s": {
+      "value": 264.98632116540483,
+      "display": "4:25",
+      "source": "SELECT status, total_seconds, total_meters FROM routing.route_summary(%s,%s) -- start, end from Q_VERTEX; closed run inside the rolled-back transaction",
+      "params": [
+        56600,
+        60018
+      ]
+    },
+    "return_delta_s": {
+      "value": 36.83407361061961,
+      "display": "+36.8 s",
+      "source": "return_closed_s - return_open_s; from the unrounded seconds, so the side panel adds 'from unrounded times' (the shown m:ss are each rounded; see checks.time_deltas)",
+      "params": []
+    },
+    "return_delta_pct": {
+      "value": 16.144514904143033,
+      "display": "+16.1%",
+      "source": "100 * return_delta_s / return_open_s; from the unrounded seconds, so the side panel adds 'from unrounded times' (the shown m:ss are each rounded; see checks.time_deltas)",
+      "params": []
+    },
+    "reach_open_m": {
+      "value": 2689541.8432586803,
+      "display": "1,671.2 mi",
+      "source": "SELECT sum(meters) FROM routing.reachable_edges(ARRAY[%s]::bigint[], %s) -- start = Dallas City Hall vertex; closed run inside the transaction",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "reach_closed_m": {
+      "value": 2432962.1496796804,
+      "display": "1,511.8 mi",
+      "source": "SELECT sum(meters) FROM routing.reachable_edges(ARRAY[%s]::bigint[], %s) -- start = Dallas City Hall vertex; closed run inside the transaction",
+      "params": [
+        60018,
+        480
+      ]
+    },
+    "reach_delta_m": {
+      "value": -256579.69357899996,
+      "display": "−159.4 mi",
+      "source": "reach_closed_m - reach_open_m; shown as the shown closed total minus the shown open total",
+      "params": []
+    },
+    "reach_delta_pct": {
+      "value": -9.539903393662208,
+      "display": "−9.5%",
+      "source": "100 * reach_delta_m / reach_open_m",
+      "params": []
+    },
+    "reach_lost_m": {
+      "value": 256579.69357899996,
+      "display": "159.4 miles",
+      "source": "reach_open_m - reach_closed_m, shown (title, callout) as the shown open total minus the shown closed total; equals checks.lost_pieces.lost_m",
+      "params": []
+    },
+    "rebuild_s": {
+      "value": 15.045058399999107,
+      "display": "15.0 s",
+      "source": "wall time of SELECT routing.rebuild_network() inside the scenario transaction",
+      "params": []
+    },
+    "rebuild_edges": {
+      "value": 184020,
+      "display": "184,020",
+      "source": "return value of routing.rebuild_network()",
+      "params": []
+    },
+    "lost_far_bank_pct": {
+      "value": 97.75521396229988,
+      "display": "98%",
+      "source": "WITH river AS (SELECT ST_Union(geom) g FROM osm.water WHERE kind='river' AND name IN (%s, 'West Fork Trinity River', 'Elm Fork Trinity River')), pieces AS (SELECT ST_LineSubstring(e.geom::geography, u.f0, u.f1)::geometry AS geom, e.length_m * (u.f1 - u.f0) AS m FROM unnest(%s::bigint[], %s::float8[], %s::float8[]) AS u(id, f0, f1) JOIN routing.edges e ON e.id = u.id), box AS (SELECT ST_SetSRID(ST_Expand(ST_Extent(geom)::geometry, 0.05), 4326) g FROM pieces), side AS (SELECT (ST_Dump(ST_Split(box.g, river.g))).geom AS g FROM box, river), far AS (SELECT g FROM side WHERE ST_Contains(g, (SELECT geom FROM osm.places WHERE osm_type=%s AND osm_id=%s))) SELECT (SELECT coalesce(sum(p.m), 0) FROM pieces p, far WHERE ST_Intersects(far.g, ST_LineInterpolatePoint(p.geom, 0.5))), (SELECT count(*) FROM side), (SELECT count(*) FROM far), (SELECT bool_or(ST_Contains(far.g, (SELECT geom FROM osm.places WHERE osm_type=%s AND osm_id=%s))) FROM far) -- lost pieces whose midpoint lies on the Tenth Street Historic District side of the Trinity River (river and forks split the extent); divided by lost length",
+      "params": [
+        "Trinity River",
+        "node",
+        10800513189,
+        "way",
+        27129838
+      ]
+    },
+    "lost_road_1_m": {
+      "value": 15751.696563142057,
+      "display": null,
+      "source": "SELECT s.name, max(s.ref) FILTER (WHERE s.highway = 'motorway') AS ref, sum(e.length_m * (u.f1 - u.f0)) AS m FROM unnest(%s::bigint[], %s::float8[], %s::float8[]) AS u(id, f0, f1) JOIN routing.edges e ON e.id = u.id JOIN osm.road_segments s ON s.id = u.id WHERE s.name IS NOT NULL GROUP BY s.name ORDER BY m DESC LIMIT 5 -- row 1: South R L Thornton Freeway",
+      "params": []
+    },
+    "lost_road_2_m": {
+      "value": 12168.976641174759,
+      "display": null,
+      "source": "SELECT s.name, max(s.ref) FILTER (WHERE s.highway = 'motorway') AS ref, sum(e.length_m * (u.f1 - u.f0)) AS m FROM unnest(%s::bigint[], %s::float8[], %s::float8[]) AS u(id, f0, f1) JOIN routing.edges e ON e.id = u.id JOIN osm.road_segments s ON s.id = u.id WHERE s.name IS NOT NULL GROUP BY s.name ORDER BY m DESC LIMIT 5 -- row 2: Marvin D Love Freeway",
+      "params": []
+    }
+  },
+  "names": {
+    "trip": {
+      "start": "Dallas City Hall",
+      "end": "Tenth Street Historic District",
+      "place_sql": "SELECT name, ST_X(geom), ST_Y(geom) FROM osm.places WHERE osm_type=%s AND osm_id=%s",
+      "start_osm": "way/27129838",
+      "end_osm": "node/10800513189",
+      "vertex_sql": "WITH n AS MATERIALIZED ( SELECT routing.nearest_vertex(geom, %s) AS id, geom FROM osm.places WHERE osm_type=%s AND osm_id=%s) SELECT v.id, ST_Distance(v.geom::geography, n.geom::geography) FROM n JOIN routing.vertices v ON v.id = n.id",
+      "snap_max_m": 150,
+      "baseline_vertices": [
+        {
+          "vertex": 60018,
+          "snap_m": 122.85613509
+        },
+        {
+          "vertex": 56600,
+          "snap_m": 70.24817747
+        }
+      ],
+      "closed_vertices": [
+        {
+          "vertex": 60018,
+          "snap_m": 122.85613509
+        },
+        {
+          "vertex": 56600,
+          "snap_m": 70.24817747
+        }
+      ]
+    },
+    "streets": {
+      "open": [
+        {
+          "street": "Marilla Street",
+          "ref": null,
+          "meters": 16.370837089478655,
+          "seconds": 1.2206839872255022
+        },
+        {
+          "street": "South Akard Street",
+          "ref": null,
+          "meters": 260.7943095916412,
+          "seconds": 14.584506397170342
+        },
+        {
+          "street": "Canton Street",
+          "ref": null,
+          "meters": 12.110098073630592,
+          "seconds": 0.6772379470310594
+        },
+        {
+          "street": "(motorway_link)",
+          "ref": null,
+          "meters": 2589.1370481894996,
+          "seconds": 127.15633569008986
+        },
+        {
+          "street": "South R L Thornton Freeway",
+          "ref": null,
+          "meters": 614.5819474957697,
+          "seconds": 34.369516569869006
+        },
+        {
+          "street": "East 8th Street",
+          "ref": null,
+          "meters": 282.34543647131954,
+          "seconds": 15.941704462368822
+        },
+        {
+          "street": "North Cliff Street",
+          "ref": null,
+          "meters": 286.20318452067767,
+          "seconds": 21.34060967852822
+        },
+        {
+          "street": "East 10th Street",
+          "ref": null,
+          "meters": 70.91171947970668,
+          "seconds": 5.287499961204566
+        }
+      ],
+      "closed": [
+        {
+          "street": "Marilla Street",
+          "ref": null,
+          "meters": 16.370837089478655,
+          "seconds": 1.2206839872255022
+        },
+        {
+          "street": "South Akard Street",
+          "ref": null,
+          "meters": 260.7943095916412,
+          "seconds": 14.584506397170342
+        },
+        {
+          "street": "Canton Street",
+          "ref": null,
+          "meters": 503.20649031019406,
+          "seconds": 28.141021514304875
+        },
+        {
+          "street": "South Lamar Street",
+          "ref": null,
+          "meters": 153.16740362917113,
+          "seconds": 8.565643098445952
+        },
+        {
+          "street": "Cadiz Street",
+          "ref": null,
+          "meters": 620.5032129536795,
+          "seconds": 34.700653909811166
+        },
+        {
+          "street": "South Riverfront Boulevard",
+          "ref": null,
+          "meters": 1165.5050087715633,
+          "seconds": 65.17901131730736
+        },
+        {
+          "street": "Corinth Street",
+          "ref": null,
+          "meters": 96.63058383914104,
+          "seconds": 5.403911497804505
+        },
+        {
+          "street": "Corinth Street Viaduct",
+          "ref": null,
+          "meters": 1035.5615059205625,
+          "seconds": 57.91212788120539
+        },
+        {
+          "street": "North Corinth Street Road",
+          "ref": null,
+          "meters": 184.9125894471028,
+          "seconds": 10.340942054799502
+        },
+        {
+          "street": "(secondary_link)",
+          "ref": null,
+          "meters": 46.044354272719985,
+          "seconds": 2.574957177921438
+        },
+        {
+          "street": "East Clarendon Drive",
+          "ref": null,
+          "meters": 446.67827869693315,
+          "seconds": 33.30636174965201
+        },
+        {
+          "street": "East 10th Street",
+          "ref": null,
+          "meters": 178.8537232330713,
+          "seconds": 13.33614614897036
+        }
+      ],
+      "return_open": [
+        {
+          "street": "East 10th Street",
+          "ref": null,
+          "meters": 70.91171947970668,
+          "seconds": 5.287499961204566
+        },
+        {
+          "street": "North Cliff Street",
+          "ref": null,
+          "meters": 286.20318452067767,
+          "seconds": 21.340609678528217
+        },
+        {
+          "street": "East 8th Street",
+          "ref": null,
+          "meters": 185.62158381916208,
+          "seconds": 10.380591435842549
+        },
+        {
+          "street": "South R L Thornton Freeway",
+          "ref": null,
+          "meters": 512.4302535395781,
+          "seconds": 28.656845782233024
+        },
+        {
+          "street": "(motorway_link)",
+          "ref": null,
+          "meters": 2115.4072625200847,
+          "seconds": 87.09063191299055
+        },
+        {
+          "street": "Cadiz Street",
+          "ref": null,
+          "meters": 239.89176499360178,
+          "seconds": 13.415564881979341
+        },
+        {
+          "street": "South Griffin Street",
+          "ref": null,
+          "meters": 687.9203519694956,
+          "seconds": 38.47085003408507
+        },
+        {
+          "street": "Young Street",
+          "ref": null,
+          "meters": 147.61510866322598,
+          "seconds": 8.25513984560811
+        },
+        {
+          "street": "(secondary_link)",
+          "ref": null,
+          "meters": 82.5215125778137,
+          "seconds": 4.614884159013382
+        },
+        {
+          "street": "Marilla Street",
+          "ref": null,
+          "meters": 142.69020402269433,
+          "seconds": 10.6396298633004
+        }
+      ],
+      "return_closed": [
+        {
+          "street": "East 10th Street",
+          "ref": null,
+          "meters": 70.91171947970668,
+          "seconds": 5.287499961204566
+        },
+        {
+          "street": "North Cliff Street",
+          "ref": null,
+          "meters": 286.20318452067767,
+          "seconds": 21.340609678528217
+        },
+        {
+          "street": "East 8th Street",
+          "ref": null,
+          "meters": 185.62158381916208,
+          "seconds": 10.380591435842549
+        },
+        {
+          "street": "South R L Thornton Freeway",
+          "ref": null,
+          "meters": 774.7705583115538,
+          "seconds": 43.32780949755916
+        },
+        {
+          "street": "East Colorado Boulevard",
+          "ref": null,
+          "meters": 285.21860812629535,
+          "seconds": 21.26719518956509
+        },
+        {
+          "street": "East Jefferson Boulevard",
+          "ref": null,
+          "meters": 92.56236564166691,
+          "seconds": 5.176402874556355
+        },
+        {
+          "street": "(secondary_link)",
+          "ref": null,
+          "meters": 378.5248780181922,
+          "seconds": 21.168400927108998
+        },
+        {
+          "street": "East Jefferson Boulevard",
+          "ref": null,
+          "meters": 99.65530444738538,
+          "seconds": 5.573064180352171
+        },
+        {
+          "street": "Jefferson Boulevard Viaduct",
+          "ref": null,
+          "meters": 1240.9195504427757,
+          "seconds": 69.39644944763197
+        },
+        {
+          "street": "South Market Street",
+          "ref": null,
+          "meters": 351.63567612832793,
+          "seconds": 21.033299223347967
+        },
+        {
+          "street": "Young Street",
+          "ref": null,
+          "meters": 460.99631570136955,
+          "seconds": 25.780484727394054
+        },
+        {
+          "street": "(secondary_link)",
+          "ref": null,
+          "meters": 82.5215125778137,
+          "seconds": 4.614884159013382
+        },
+        {
+          "street": "Marilla Street",
+          "ref": null,
+          "meters": 142.69020402269433,
+          "seconds": 10.6396298633004
+        }
+      ]
+    },
+    "river_crossings": {
+      "open": [
+        "(motorway_link)"
+      ],
+      "closed": [
+        "Corinth Street Viaduct"
+      ],
+      "return_closed": [
+        "Jefferson Boulevard Viaduct"
+      ]
+    },
+    "lost_by_named_road_top5": [
+      {
+        "name": "South R L Thornton Freeway",
+        "ref": "I 35E",
+        "meters": 15751.696563142057
+      },
+      {
+        "name": "Marvin D Love Freeway",
+        "ref": "US 67",
+        "meters": 12168.976641174759
+      },
+      {
+        "name": "South Polk Street",
+        "ref": null,
+        "meters": 8488.506805612615
+      },
+      {
+        "name": "West Ledbetter Drive",
+        "ref": null,
+        "meters": 7131.976058402709
+      },
+      {
+        "name": "South Marsalis Avenue",
+        "ref": null,
+        "meters": 6355.79125982607
+      }
+    ],
+    "displayed": {
+      "trip_start (osm.places)": "Dallas City Hall",
+      "trip_end (osm.places)": "Tenth Street Historic District",
+      "detour_river_crossing (closed outbound route x river)": "Corinth Street Viaduct",
+      "return_river_crossing (closed return route x river)": "Jefferson Boulevard Viaduct",
+      "corridor (osm ref of the main lanes)": "I 35E -> I-35E",
+      "river (osm.water)": "Trinity River",
+      "reversible_lanes (osm name of the oneway=reversible segment)": [
+        "I 35E Express"
+      ],
+      "already_closed (legend; segment closed in the baseline, named from OSM with the corridor ref dropped)": {
+        "edge_ids": [
+          90961544001
+        ],
+        "osm_names": [
+          "I-35E Express"
+        ],
+        "shown": "the express lanes were closed already"
+      },
+      "largest_lost_roads (Q_BY_ROAD rows 1-2; ref of their motorway segments; shown 'ref · name')": [
+        {
+          "name": "South R L Thornton Freeway",
+          "ref": "I 35E",
+          "shown": "I-35E · South R L Thornton Freeway"
+        },
+        {
+          "name": "Marvin D Love Freeway",
+          "ref": "US 67",
+          "shown": "US 67 · Marvin D Love Freeway"
+        }
+      ],
+      "orientation_labels (source table; osm.water names use the italic water style)": {
+        "Oak Cliff": "osm.places",
+        "Fair Park": "osm.places",
+        "White Rock Lake": "osm.water",
+        "Trinity River": "osm.water"
+      }
+    }
+  },
+  "checks": {
+    "time_deltas": {
+      "trip": {
+        "shown": "3:41 → 4:35",
+        "shown_difference_s": 54,
+        "unrounded_difference_s": 54.687872041131214,
+        "shown_delta": "+54.7 s",
+        "labelled": "from unrounded times"
+      },
+      "return": {
+        "shown": "3:48 → 4:25",
+        "shown_difference_s": 37,
+        "unrounded_difference_s": 36.83407361061961,
+        "shown_delta": "+36.8 s",
+        "labelled": "from unrounded times"
+      }
+    },
+    "lost_pieces": {
+      "method": "per edge: union of [start_fraction, end_fraction] pieces open minus closed",
+      "lost_m": 256579.6935789915,
+      "gained_m": 0,
+      "lost_edges": 2347,
+      "pieces_open": 31473,
+      "pieces_closed": 28838
+    },
+    "river_split": {
+      "sides": 3,
+      "far_side_contains_city_hall": false,
+      "far_bank_m": 250820.02844195653
+    },
+    "trip_panel_bbox": [
+      -96.8147511,
+      32.7422718,
+      -96.7895352,
+      32.7791959
+    ],
+    "trip_panel_destination_label_to_scalebar_px": 59.3,
+    "scale_bars": {
+      "trip map scale bar": {
+        "label": "0.5 mi",
+        "length_m": 804.672,
+        "bar_px": 128.2,
+        "px_per_m": 0.15928266301983124
+      },
+      "reach map scale bar": {
+        "label": "2 mi",
+        "length_m": 3218.688,
+        "bar_px": 85.9,
+        "px_per_m": 0.02667383407854992
+      }
+    },
+    "reach_panel_bbox": [
+      -96.93410154834044,
+      32.664661025081934,
+      -96.67819265199195,
+      32.883311634895975
+    ]
+  },
+  "queries": {
+    "lost_by_named_road": "SELECT s.name, max(s.ref) FILTER (WHERE s.highway = 'motorway') AS ref, sum(e.length_m * (u.f1 - u.f0)) AS m FROM unnest(%s::bigint[], %s::float8[], %s::float8[]) AS u(id, f0, f1) JOIN routing.edges e ON e.id = u.id JOIN osm.road_segments s ON s.id = u.id WHERE s.name IS NOT NULL GROUP BY s.name ORDER BY m DESC LIMIT 5"
+  },
+  "scenario": {
+    "closed_edge_ids": [
+      28030655001,
+      28030726001,
+      90961544001,
+      558596543001,
+      449914968001,
+      558596548001
+    ],
+    "segments": [
+      {
+        "id": 28030655001,
+        "highway": "motorway",
+        "name": "South R L Thornton Freeway",
+        "ref": "I 35E",
+        "bridge": "yes",
+        "oneway_tag": "yes",
+        "one_way": "FT",
+        "length_m": 697.4079534906446,
+        "from_corridor_m": 0.0,
+        "lon": -96.80732494823958,
+        "lat": 32.763346243225755
+      },
+      {
+        "id": 28030726001,
+        "highway": "motorway",
+        "name": "South R L Thornton Freeway",
+        "ref": "I 35E",
+        "bridge": "yes",
+        "oneway_tag": "yes",
+        "one_way": "FT",
+        "length_m": 739.928697725156,
+        "from_corridor_m": 0.0,
+        "lon": -96.80631924121982,
+        "lat": 32.76293474517762
+      },
+      {
+        "id": 90961544001,
+        "highway": "motorway",
+        "name": "I 35E Express",
+        "ref": "I 35E Express",
+        "bridge": "yes",
+        "oneway_tag": "reversible",
+        "one_way": "N",
+        "length_m": 668.2808058168469,
+        "from_corridor_m": 15.35978704,
+        "lon": -96.80646542999948,
+        "lat": 32.7629974006057
+      },
+      {
+        "id": 449914968001,
+        "highway": "motorway_link",
+        "name": null,
+        "ref": null,
+        "bridge": "yes",
+        "oneway_tag": "yes",
+        "one_way": "FT",
+        "length_m": 128.64858651449066,
+        "from_corridor_m": 31.75134569,
+        "lon": -96.80601704389674,
+        "lat": 32.76280522564345
+      },
+      {
+        "id": 558596548001,
+        "highway": "motorway_link",
+        "name": null,
+        "ref": null,
+        "bridge": "yes",
+        "oneway_tag": "yes",
+        "one_way": "FT",
+        "length_m": 191.45070884321137,
+        "from_corridor_m": 38.26775919,
+        "lon": -96.80595502317573,
+        "lat": 32.762778644021836
+      },
+      {
+        "id": 558596543001,
+        "highway": "motorway_link",
+        "name": null,
+        "ref": null,
+        "bridge": "yes",
+        "oneway_tag": "yes",
+        "one_way": "FT",
+        "length_m": 171.37160908504796,
+        "from_corridor_m": 46.65543936,
+        "lon": -96.80778321816491,
+        "lat": 32.76351074662907
+      }
+    ],
+    "selection_sql": "WITH river AS (SELECT ST_Union(geom) g FROM osm.water WHERE kind='river' AND name=%(river)s), crossing AS ( SELECT s.id, s.highway, s.name, s.ref, s.bridge, s.oneway_tag, s.one_way, ST_Length(s.geom::geography) AS length_m, ST_Centroid(ST_Intersection(s.geom, river.g)) AS p FROM osm.road_segments s, river WHERE ST_Intersects(s.geom, river.g)), corridor AS (SELECT ST_Collect(p) g FROM crossing WHERE ref = %(ref)s AND highway = 'motorway') SELECT c.id, c.highway, c.name, c.ref, c.bridge, c.oneway_tag, c.one_way, c.length_m, ST_Distance(c.p::geography, corridor.g::geography) AS from_corridor_m, ST_X(c.p), ST_Y(c.p) FROM crossing c, corridor ORDER BY from_corridor_m, c.id",
+    "selection_params": {
+      "river": "Trinity River",
+      "ref": "I 35E",
+      "radius_m": 200
+    },
+    "check_selection_equals_closed_ids": true,
+    "river_crossings_total": 36,
+    "river_crossings_without_bridge_tag": [],
+    "nearest_other_crossing": {
+      "id": 9953842001,
+      "name": "Jefferson Boulevard Viaduct",
+      "distance_from_I35E_main_lanes_m": 385.3896195
+    },
+    "provenance": "fresh run",
+    "computed_at": "2026-12-07T22:04:43+00:00",
+    "update_sql": "UPDATE routing.roads SET one_way = 'N' WHERE id = ANY(%s)",
+    "rebuild_sql": "SELECT routing.rebuild_network()",
+    "updated_rows": 6,
+    "one_way_before": [
+      [
+        28030655001,
+        "FT"
+      ],
+      [
+        28030726001,
+        "FT"
+      ],
+      [
+        90961544001,
+        "N"
+      ],
+      [
+        449914968001,
+        "FT"
+      ],
+      [
+        558596543001,
+        "FT"
+      ],
+      [
+        558596548001,
+        "FT"
+      ]
+    ],
+    "one_way_after_rollback": [
+      [
+        28030655001,
+        "FT"
+      ],
+      [
+        28030726001,
+        "FT"
+      ],
+      [
+        90961544001,
+        "N"
+      ],
+      [
+        449914968001,
+        "FT"
+      ],
+      [
+        558596543001,
+        "FT"
+      ],
+      [
+        558596548001,
+        "FT"
+      ]
+    ],
+    "network_state_before": [
+      true,
+      "2026-12-07 11:36:44.560344-06",
+      184020
+    ],
+    "network_state_after_rollback": [
+      true,
+      "2026-12-07 11:36:44.560344-06",
+      184020
+    ],
+    "closed_edge_costs_baseline": [
+      [
+        28030655001,
+        28.364675664192934,
+        -1.0
+      ],
+      [
+        28030726001,
+        30.094061044980958,
+        -1.0
+      ],
+      [
+        90961544001,
+        -1.0,
+        -1.0
+      ],
+      [
+        449914968001,
+        4.4273644937809955,
+        -1.0
+      ],
+      [
+        558596543001,
+        6.969952214365521,
+        -1.0
+      ],
+      [
+        558596548001,
+        6.5886621346295415,
+        -1.0
+      ]
+    ],
+    "closed_edge_costs_in_scenario": [
+      [
+        28030655001,
+        -1.0,
+        -1.0
+      ],
+      [
+        28030726001,
+        -1.0,
+        -1.0
+      ],
+      [
+        90961544001,
+        -1.0,
+        -1.0
+      ],
+      [
+        449914968001,
+        -1.0,
+        -1.0
+      ],
+      [
+        558596543001,
+        -1.0,
+        -1.0
+      ],
+      [
+        558596548001,
+        -1.0,
+        -1.0
+      ]
+    ],
+    "closed_edge_costs_after_rollback": [
+      [
+        28030655001,
+        28.364675664192934,
+        -1.0
+      ],
+      [
+        28030726001,
+        30.094061044980958,
+        -1.0
+      ],
+      [
+        90961544001,
+        -1.0,
+        -1.0
+      ],
+      [
+        449914968001,
+        4.4273644937809955,
+        -1.0
+      ],
+      [
+        558596543001,
+        6.969952214365521,
+        -1.0
+      ],
+      [
+        558596548001,
+        6.5886621346295415,
+        -1.0
+      ]
+    ],
+    "already_closed_in_baseline": [
+      90961544001
+    ]
+  },
+  "title": "Closed I-35E Trinity bridges cut City Hall's 8-minute reach by 159.4 miles",
+  "subtitle": "Left, the fastest trip south with the bridges open and closed; right, road within 8 modeled minutes of City Hall and what the closure removes.",
+  "caption": "A rolled-back what-if on the real Dallas network: closing the five open segments of I-35E's Trinity River bridges adds 54.7 seconds to the modeled City Hall–Tenth Street trip and cuts City Hall's 8-minute reach by 159.4 miles.",
+  "alt": "Two Dallas maps: closed I-35E Trinity bridges (red) turn the blue City Hall–Tenth Street route into an orange detour via the Corinth Street Viaduct; orange streets, almost all south of the river, mark the 159.4 miles lost from the dark gray 8-minute reach.",
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+}
