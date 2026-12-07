@@ -81,6 +81,59 @@ END;
 $test$;
 SELECT 'PASS: directed paths, units, geometry, closures and reachable nodes' AS result;
 
+-- Partial-edge reach. At 36 km/h (10 m/s) a 15-second budget covers exactly
+-- 150 m along every permitted branch: A->B plus 56.5 m of one-way edge 2, and
+-- A->E plus the first 39.1 m of edge 4 travelled from E. Edge 2 cannot be
+-- entered from C, closed edge 6 never appears, and edge 7 only runs C->F.
+DO $test$
+DECLARE
+    a bigint := routing.nearest_vertex(ST_GeomFromText('POINT(-97 33)',4326),1);
+    c bigint := routing.nearest_vertex(ST_GeomFromText('POINT(-96.998 33)',4326),1);
+    e bigint := routing.nearest_vertex(ST_GeomFromText('POINT(-97 33.001)',4326),1);
+    f bigint := routing.nearest_vertex(ST_GeomFromText('POINT(-96.999 32.999)',4326),1);
+BEGIN
+    ASSERT (SELECT abs(sum(meters)-150*2) < 1e-6 FROM routing.reachable_edges(ARRAY[a],15)),
+        '15 seconds at 10 m/s reaches 150 m along each of two branches';
+    ASSERT (SELECT array_agg(edge_id ORDER BY edge_id)=ARRAY[1,2,4,5]::bigint[]
+        FROM routing.reachable_edges(ARRAY[a],15)),'Reached edges';
+    ASSERT (SELECT travel_direction='forward' AND start_fraction=0 AND end_fraction=1
+        AND abs(seconds_to-seconds_from-meters/10) < 1e-9
+        FROM routing.reachable_edges(ARRAY[a],15) WHERE edge_id=1),'Complete edge piece';
+    ASSERT (SELECT travel_direction='forward' AND end_fraction < 1 AND abs(seconds_to-15) < 1e-9
+        AND abs(ST_Length(geom::geography)-meters) < 1e-6
+        AND ST_Equals(ST_StartPoint(geom),(SELECT geom FROM routing.vertices WHERE id=
+            (SELECT source FROM routing.edges WHERE id=2)))
+        FROM routing.reachable_edges(ARRAY[a],15) WHERE edge_id=2),'One-way edge cut at the budget';
+    ASSERT (SELECT travel_direction='reverse' AND end_fraction=1 AND abs(seconds_to-15) < 1e-9
+        AND ST_Equals(ST_StartPoint(geom),(SELECT geom FROM routing.vertices WHERE id=e))
+        FROM routing.reachable_edges(ARRAY[a],15) WHERE edge_id=4),
+        'Reverse piece starts at the reached end and runs in travel direction';
+    ASSERT (SELECT bool_and(seconds_from <= seconds_to AND seconds_to <= 15 + 1e-9)
+        FROM routing.reachable_edges(ARRAY[a],15)),'Times grow along pieces and respect the budget';
+    -- Two starts: each reaches 50 m along each permitted direction; C cannot
+    -- travel the one-way edge 2 backwards but can travel edge 7 towards F.
+    ASSERT (SELECT abs(sum(meters)-50*4) < 1e-6 AND count(*)=4
+        FROM routing.reachable_edges(ARRAY[a,c],5)),'Multi-start reach';
+    ASSERT (SELECT array_agg(edge_id ORDER BY edge_id)=ARRAY[1,3,5,7]::bigint[]
+        AND bool_and(nearest_start=CASE WHEN edge_id IN (1,5) THEN a ELSE c END)
+        FROM routing.reachable_edges(ARRAY[a,c,c],5)),'Nearest start labels; duplicates ignored';
+    ASSERT (SELECT count(*)=0 FROM routing.reachable_edges(ARRAY[a],0)),'Zero budget has no length';
+    -- A budget that ends a hair past B leaves a sub-millimeter piece on edge 2;
+    -- it is omitted instead of failing as a point geometry.
+    ASSERT (SELECT array_agg(edge_id ORDER BY edge_id)=ARRAY[1,5]::bigint[]
+        FROM routing.reachable_edges(ARRAY[a],(SELECT cost FROM routing.edges WHERE id=1)+1e-10)),
+        'Degenerate pieces are omitted';
+    ASSERT (SELECT count(*)=0 FROM routing.reachable_edges(ARRAY[f],1000)),
+        'No piece leaves F: edge 7 is TF and edge 6 is closed';
+    -- Both ends reached: edge 1 is split where arrivals from A and B meet.
+    ASSERT (SELECT abs(sum(meters)-(SELECT length_m FROM routing.edges WHERE id=1)) < 1e-6
+        AND count(*)=2 AND abs(max(seconds_to)-min(seconds_to)) < 1e-9
+        FROM routing.reachable_edges(ARRAY[a,(SELECT target FROM routing.edges WHERE id=1)],100)
+        WHERE edge_id=1),'Edge reached from both ends is covered once, split at equal arrival time';
+END;
+$test$;
+SELECT 'PASS: partial-edge reach, one-way pieces, multiple starts' AS result;
+
 CREATE TEMP TABLE edges_before AS SELECT * FROM routing.edges;
 CREATE TEMP TABLE vertices_before AS SELECT * FROM routing.vertices;
 SELECT routing.rebuild_network();
@@ -127,6 +180,13 @@ SELECT pg_temp.expect_error('SELECT * FROM routing.route_summary(NULL,NULL)');
 SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_nodes(999999,20)');
 SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_nodes((SELECT min(id) FROM routing.vertices),-1)');
 SELECT pg_temp.expect_error($sql$SELECT * FROM routing.reachable_nodes((SELECT min(id) FROM routing.vertices),'NaN')$sql$);
+SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_edges(NULL,20)');
+SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_edges(ARRAY[]::bigint[],20)');
+SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_edges(ARRAY[NULL]::bigint[],20)');
+SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_edges(ARRAY[999999]::bigint[],20)');
+SELECT pg_temp.expect_error('SELECT * FROM routing.reachable_edges(ARRAY[(SELECT min(id) FROM routing.vertices)],-1)');
+SELECT pg_temp.expect_error($sql$SELECT * FROM routing.reachable_edges(ARRAY[(SELECT min(id) FROM routing.vertices)],'NaN')$sql$);
+SELECT pg_temp.expect_error($sql$SELECT * FROM routing.reachable_edges(ARRAY[(SELECT min(id) FROM routing.vertices)],'Infinity')$sql$);
 SELECT pg_temp.expect_error($sql$SELECT routing.nearest_vertex(ST_GeomFromText('POINT(0 0)',4326),10)$sql$);
 SELECT pg_temp.expect_error($sql$SELECT routing.nearest_vertex(ST_GeomFromText('POINT(-97 33)',3857),10)$sql$);
 SELECT pg_temp.expect_error($sql$SELECT routing.nearest_vertex(ST_GeomFromText('POINT(-97 33)',4326),'Infinity')$sql$);

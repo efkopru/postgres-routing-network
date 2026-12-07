@@ -1,0 +1,432 @@
+{
+  "figure": "02-dallas-network",
+  "folio": "02 / 06",
+  "eyebrow": "Dallas, Texas · Travel-time costs",
+  "title": "5,229.8 miles of Dallas roads became a directed graph weighted by travel time",
+  "subtitle": "Each road inside the city limits is colored by its modeled free-flow speed; an edge's cost is its length ÷ that speed, in seconds, per open direction.",
+  "caption": "5,229.8 miles of OpenStreetMap roads inside the City of Dallas, colored by modeled free-flow speed. Each edge costs length ÷ speed per open direction; 99.6% of in-city road length lies in the largest strongly connected component.",
+  "alt": "Map of the City of Dallas with roads colored in four blue shades by modeled speed, freeways darkest; side panel shows graph size, speed sources and connectivity checks.",
+  "display_units": [
+    {
+      "what": "title: road length inside the city limits",
+      "meters": 8416513.027129283,
+      "shown": "5,229.8 miles"
+    },
+    {
+      "what": "map legend: in-city road length at ≥55 mph",
+      "meters": 597412.819392002,
+      "shown": "371.2 mi"
+    },
+    {
+      "what": "map legend: in-city road length at 45–50 mph",
+      "meters": 638847.9249159654,
+      "shown": "397.0 mi"
+    },
+    {
+      "what": "map legend: in-city road length at 35–40 mph",
+      "meters": 1773346.7063206881,
+      "shown": "1,101.9 mi"
+    },
+    {
+      "what": "map legend: in-city road length at ≤30 mph",
+      "meters": 5406905.576500656,
+      "shown": "3,359.7 mi"
+    },
+    {
+      "what": "map scale bar",
+      "meters": 8046.72,
+      "shown": "5 mi"
+    },
+    {
+      "what": "side panel: road length inside the city limits",
+      "meters": 8416513.027129283,
+      "shown": "5,229.8 mi"
+    },
+    {
+      "what": "speed-source bar: in-city road length, posted maxspeed",
+      "meters": 2442662.103681275,
+      "shown": "1,517.8 mi"
+    },
+    {
+      "what": "speed-source bar: in-city road length, class median",
+      "meters": 5619933.363051915,
+      "shown": "3,492.1 mi"
+    },
+    {
+      "what": "speed-source bar: residential class median, in the list 'residential 30, secondary 40, primary 45, freeway 70 mph'",
+      "kph": 48.28032,
+      "shown": "30 mph"
+    },
+    {
+      "what": "speed-source bar: secondary class median, in the list 'residential 30, secondary 40, primary 45, freeway 70 mph'",
+      "kph": 64.37376,
+      "shown": "40 mph"
+    },
+    {
+      "what": "speed-source bar: primary class median, in the list 'residential 30, secondary 40, primary 45, freeway 70 mph'",
+      "kph": 72.42048,
+      "shown": "45 mph"
+    },
+    {
+      "what": "speed-source bar: freeway class median, in the list 'residential 30, secondary 40, primary 45, freeway 70 mph'",
+      "kph": 112.65408000000001,
+      "shown": "70 mph"
+    },
+    {
+      "what": "speed-source bar: untagged freeway ramp speed",
+      "kph": 72.42048,
+      "shown": "45 mph"
+    },
+    {
+      "what": "speed-source bar: in-city road length, ramp default",
+      "meters": 312985.646294906,
+      "shown": "194.5 mi"
+    },
+    {
+      "what": "speed-source bar: Texas urban prima facie speed",
+      "kph": 48.28032,
+      "shown": "30 mph"
+    },
+    {
+      "what": "speed-source bar: in-city road length, Texas urban prima facie",
+      "meters": 40931.91410115916,
+      "shown": "25.4 mi"
+    },
+    {
+      "what": "cost note: example length",
+      "meters": 1609.344,
+      "shown": "1 mile"
+    },
+    {
+      "what": "cost note: residential class median",
+      "kph": 48.28032,
+      "shown": "30 mph"
+    },
+    {
+      "what": "cost note: freeway class median",
+      "kph": 112.65408000000001,
+      "shown": "70 mph"
+    },
+    {
+      "what": "import note: implausible maxspeed tag on Greenville Avenue",
+      "kph": 8.04672,
+      "shown": "5 mph"
+    },
+    {
+      "what": "import note: length of Greenville Avenue with that tag",
+      "meters": 1100.5478178539586,
+      "shown": "0.7 miles"
+    },
+    {
+      "what": "import note: secondary class median that replaced it",
+      "kph": 64.37376,
+      "shown": "40 mph"
+    }
+  ],
+  "rendered_at": "2026-12-07T21:58:50+00:00",
+  "network_built_at": "2026-12-07T11:36:44.560344-06:00",
+  "network_road_count": 184020,
+  "city": {
+    "table": "osm.boundaries",
+    "wikidata": "Q16557",
+    "area_m2": 1000460228.2334526,
+    "bbox_wsen": [
+      -97.000482,
+      32.613216,
+      -96.4636317,
+      33.0239366
+    ]
+  },
+  "speed_bands": {
+    "rule": "mph = 5 * round(speed_kph / 1.609344 / 5), then <=30, 35-40, 45-50, >=55",
+    "colors": {
+      "≤30 mph": "#6aabf1",
+      "35–40 mph": "#338ced",
+      "45–50 mph": "#1b64be",
+      "≥55 mph": "#0e3d7e"
+    }
+  },
+  "numbers": {
+    "edges_total": {
+      "display": "184,020",
+      "value": 184020,
+      "query": "SELECT count(*) FROM routing.edges"
+    },
+    "vertices_total": {
+      "display": "133,497",
+      "value": 133497,
+      "query": "SELECT count(*) FROM routing.vertices"
+    },
+    "city_edges": {
+      "display": "73,377",
+      "value": 73377,
+      "query": [
+        "CREATE TEMP TABLE fig02_city AS\n        SELECT geom FROM osm.boundaries WHERE wikidata = 'Q16557'",
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT count(*) FILTER (WHERE m > 0), sum(m),\n               count(*) FILTER (WHERE m = 0)\n        FROM fig02_city_edges"
+      ],
+      "note": "edges with in-city length > 0; 195 more only touch the limit at a point"
+    },
+    "city_m": {
+      "display": "5,229.8 mi",
+      "value": 8416513.027129283,
+      "query": [
+        "CREATE TEMP TABLE fig02_city AS\n        SELECT geom FROM osm.boundaries WHERE wikidata = 'Q16557'",
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT count(*) FILTER (WHERE m > 0), sum(m),\n               count(*) FILTER (WHERE m = 0)\n        FROM fig02_city_edges"
+      ]
+    },
+    "band_le30_m": {
+      "display": "3,359.7 mi",
+      "value": 5406905.576500656,
+      "query": "SELECT CASE WHEN mph <= 30 THEN 'le30' WHEN mph <= 40 THEN '35_40'\n                    WHEN mph <= 50 THEN '45_50' ELSE 'ge55' END AS band,\n               sum(m) AS m, count(*) FILTER (WHERE m > 0) AS edges\n        FROM fig02_city_edges GROUP BY 1",
+      "note": "≤30 mph; 42,891 edges"
+    },
+    "band_35_40_m": {
+      "display": "1,101.9 mi",
+      "value": 1773346.7063206881,
+      "query": "SELECT CASE WHEN mph <= 30 THEN 'le30' WHEN mph <= 40 THEN '35_40'\n                    WHEN mph <= 50 THEN '45_50' ELSE 'ge55' END AS band,\n               sum(m) AS m, count(*) FILTER (WHERE m > 0) AS edges\n        FROM fig02_city_edges GROUP BY 1",
+      "note": "35–40 mph; 22,532 edges"
+    },
+    "band_45_50_m": {
+      "display": "397.0 mi",
+      "value": 638847.9249159654,
+      "query": "SELECT CASE WHEN mph <= 30 THEN 'le30' WHEN mph <= 40 THEN '35_40'\n                    WHEN mph <= 50 THEN '45_50' ELSE 'ge55' END AS band,\n               sum(m) AS m, count(*) FILTER (WHERE m > 0) AS edges\n        FROM fig02_city_edges GROUP BY 1",
+      "note": "45–50 mph; 5,629 edges"
+    },
+    "band_ge55_m": {
+      "display": "371.2 mi",
+      "value": 597412.819392002,
+      "query": "SELECT CASE WHEN mph <= 30 THEN 'le30' WHEN mph <= 40 THEN '35_40'\n                    WHEN mph <= 50 THEN '45_50' ELSE 'ge55' END AS band,\n               sum(m) AS m, count(*) FILTER (WHERE m > 0) AS edges\n        FROM fig02_city_edges GROUP BY 1",
+      "note": "≥55 mph; 2,325 edges"
+    },
+    "le30_residential_share": {
+      "display": "76%",
+      "value": 0.7586589294802843,
+      "query": "SELECT sum(m) FILTER (WHERE highway = 'residential') / sum(m)\n        FROM fig02_city_edges WHERE mph <= 30"
+    },
+    "class_medians": {
+      "display": "residential 30, secondary 40, primary 45, freeway 70 mph",
+      "value": {
+        "residential": 30.0,
+        "secondary": 40.0,
+        "primary": 45.0,
+        "motorway": 70.0
+      },
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults",
+      "note": "freeway = OSM highway=motorway"
+    },
+    "source_posted_maxspeed": {
+      "display": "29.0% · 1,517.8 mi",
+      "value": {
+        "length_m": 2442662.103681275,
+        "share": 0.29022257742698726
+      },
+      "query": [
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT speed_source, sum(m) AS m FROM fig02_city_edges GROUP BY 1"
+      ]
+    },
+    "source_class_median": {
+      "display": "66.8% · 3,492.1 mi",
+      "value": {
+        "length_m": 5619933.363051915,
+        "share": 0.6677270438407162
+      },
+      "query": [
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT speed_source, sum(m) AS m FROM fig02_city_edges GROUP BY 1"
+      ]
+    },
+    "source_ramp_default": {
+      "display": "3.7% · 194.5 mi",
+      "value": {
+        "length_m": 312985.646294906,
+        "share": 0.03718709224188768
+      },
+      "query": [
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT speed_source, sum(m) AS m FROM fig02_city_edges GROUP BY 1"
+      ]
+    },
+    "source_Texas_urban_prima_facie": {
+      "display": "0.5% · 25.4 mi",
+      "value": {
+        "length_m": 40931.91410115916,
+        "share": 0.00486328649040543
+      },
+      "query": [
+        "CREATE TEMP TABLE fig02_city_edges AS\n        SELECT e.id, e.source, e.target, s.highway, s.speed_source, s.one_way,\n               5 * round(s.speed_kph / 1.609344 / 5) AS mph, x.geom,\n               CASE WHEN x.covered THEN e.length_m ELSE ST_Length(x.geom::geography) END AS m\n        FROM routing.edges e\n        JOIN osm.road_segments s ON s.id = e.id\n        JOIN fig02_city c ON ST_Intersects(e.geom, c.geom)\n        CROSS JOIN LATERAL (\n            SELECT ST_CoveredBy(e.geom, c.geom) AS covered,\n                   CASE WHEN ST_CoveredBy(e.geom, c.geom) THEN e.geom\n                        ELSE ST_CollectionExtract(ST_Intersection(e.geom, c.geom), 2) END AS geom\n        ) x",
+        "SELECT speed_source, sum(m) AS m FROM fig02_city_edges GROUP BY 1"
+      ]
+    },
+    "ramp_default_mph": {
+      "display": "45",
+      "value": 45.0,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults"
+    },
+    "prima_facie_mph": {
+      "display": "30",
+      "value": 30.0,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults"
+    },
+    "residential_median_mph": {
+      "display": "30",
+      "value": 30.0,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults"
+    },
+    "motorway_median_mph": {
+      "display": "70",
+      "value": 70.0,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults"
+    },
+    "residential_s_per_mile": {
+      "display": "120.0",
+      "value": 120.0,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults",
+      "note": "cost of one mile in seconds: length_m * 3.6 / speed_kph, the cost formula of routing.rebuild_network(), with length_m = 1609.344 and speed_kph = mph * 1.609344, which is 3600 / mph"
+    },
+    "motorway_s_per_mile": {
+      "display": "51.4",
+      "value": 51.42857142857143,
+      "query": "SELECT highway, mph, source, tagged_ways FROM osm.speed_defaults",
+      "note": "cost of one mile in seconds: length_m * 3.6 / speed_kph, the cost formula of routing.rebuild_network(), with length_m = 1609.344 and speed_kph = mph * 1.609344, which is 3600 / mph"
+    },
+    "one_way_share": {
+      "display": "38.6%",
+      "value": 0.38587438209441377,
+      "query": "SELECT sum(m) FILTER (WHERE one_way IN ('FT', 'TF')) / sum(m),\n               sum(m) FILTER (WHERE one_way = 'N')\n        FROM fig02_city_edges",
+      "note": "FT/TF edges; a further 14.1 miles are reversible lanes closed in both directions (N)",
+      "closed_both_directions_m": 22731.16346764902
+    },
+    "bare_mph_ways": {
+      "display": "133",
+      "value": 133,
+      "query": "SELECT value FROM osm.import_stats WHERE item = 'speed: bare number read as mph'",
+      "note": "whole extract"
+    },
+    "implausible": {
+      "display": "5 mph on 0.7 miles of Greenville Avenue → 40 mph",
+      "value": {
+        "name": "Greenville Avenue",
+        "tag": "5 mph",
+        "ways": 2,
+        "length_m": 1100.5478178539586,
+        "class": "secondary",
+        "replaced_by_mph": 40.0
+      },
+      "query": "SELECT string_agg(DISTINCT s.name, ', '), string_agg(DISTINCT s.maxspeed_tag, ', '),\n               count(DISTINCT s.way_id), sum(ST_Length(s.geom::geography)),\n               string_agg(DISTINCT s.highway, ', '), max(d.mph)\n        FROM osm.road_segments s JOIN osm.speed_defaults d ON d.highway = s.highway\n        WHERE s.speed_note = 'implausible posted value replaced'"
+    },
+    "scc_share": {
+      "display": "99.6%",
+      "value": 0.9964566831098882,
+      "query": [
+        "CREATE TEMP TABLE fig02_scc AS\n        SELECT component, node FROM pgr_strongComponents(\n            'SELECT id, source, target, cost, reverse_cost FROM routing.edges ORDER BY id')",
+        "WITH sizes AS (SELECT component, count(*) AS n FROM fig02_scc GROUP BY 1),\n             largest AS (SELECT component FROM sizes ORDER BY n DESC, component LIMIT 1),\n             members AS (SELECT node FROM fig02_scc WHERE component = (SELECT component FROM largest))\n        SELECT (SELECT count(*) FROM sizes), (SELECT max(n) FROM sizes),\n               sum(ce.m) FILTER (WHERE s.node IS NOT NULL AND t.node IS NOT NULL) / sum(ce.m)\n        FROM fig02_city_edges ce\n        LEFT JOIN members s ON s.node = ce.source\n        LEFT JOIN members t ON t.node = ce.target"
+      ],
+      "note": "941 components; the largest holds 132,145 of 133,497 vertices"
+    },
+    "crossings": {
+      "display": "3,034",
+      "value": 3034,
+      "query": "WITH pairs AS MATERIALIZED (\n            SELECT a.id AS a_id, b.id AS b_id, ST_Intersection(a.geom, b.geom) AS x,\n                   ARRAY(SELECT unnest(ARRAY[a.source, a.target])\n                         INTERSECT SELECT unnest(ARRAY[b.source, b.target])) AS shared\n            FROM routing.edges a\n            JOIN routing.edges b ON a.id < b.id AND a.geom && b.geom AND ST_Crosses(a.geom, b.geom)\n        ),\n        points AS (\n            SELECT p.a_id, p.b_id, d.geom AS pt\n            FROM pairs p CROSS JOIN LATERAL ST_DumpPoints(p.x) d\n            WHERE NOT EXISTS (SELECT 1 FROM routing.vertices v\n                              WHERE v.id = ANY (p.shared) AND v.geom ~= d.geom)\n        )\n        SELECT count(DISTINCT ST_AsBinary(p.pt)),\n               count(DISTINCT ST_AsBinary(p.pt)) FILTER (WHERE\n                   coalesce(sa.bridge, 'no') <> 'no' OR coalesce(sa.tunnel, 'no') <> 'no'\n                   OR coalesce(sb.bridge, 'no') <> 'no' OR coalesce(sb.tunnel, 'no') <> 'no')\n        FROM points p\n        JOIN osm.road_segments sa ON sa.id = p.a_id\n        JOIN osm.road_segments sb ON sb.id = p.b_id\n        JOIN fig02_city c ON ST_Intersects(p.pt, c.geom)"
+    },
+    "crossings_tagged": {
+      "display": "3,034",
+      "value": 3034,
+      "query": "WITH pairs AS MATERIALIZED (\n            SELECT a.id AS a_id, b.id AS b_id, ST_Intersection(a.geom, b.geom) AS x,\n                   ARRAY(SELECT unnest(ARRAY[a.source, a.target])\n                         INTERSECT SELECT unnest(ARRAY[b.source, b.target])) AS shared\n            FROM routing.edges a\n            JOIN routing.edges b ON a.id < b.id AND a.geom && b.geom AND ST_Crosses(a.geom, b.geom)\n        ),\n        points AS (\n            SELECT p.a_id, p.b_id, d.geom AS pt\n            FROM pairs p CROSS JOIN LATERAL ST_DumpPoints(p.x) d\n            WHERE NOT EXISTS (SELECT 1 FROM routing.vertices v\n                              WHERE v.id = ANY (p.shared) AND v.geom ~= d.geom)\n        )\n        SELECT count(DISTINCT ST_AsBinary(p.pt)),\n               count(DISTINCT ST_AsBinary(p.pt)) FILTER (WHERE\n                   coalesce(sa.bridge, 'no') <> 'no' OR coalesce(sa.tunnel, 'no') <> 'no'\n                   OR coalesce(sb.bridge, 'no') <> 'no' OR coalesce(sb.tunnel, 'no') <> 'no')\n        FROM points p\n        JOIN osm.road_segments sa ON sa.id = p.a_id\n        JOIN osm.road_segments sb ON sb.id = p.b_id\n        JOIN fig02_city c ON ST_Intersects(p.pt, c.geom)"
+    },
+    "shared_coordinates": {
+      "display": "0",
+      "value": 0,
+      "query": "SELECT value FROM osm.import_stats\n        WHERE item = 'endpoint coordinates shared by distinct OSM nodes'",
+      "note": "cross-check: 133,497 distinct OSM end nodes = 133,497 vertices"
+    }
+  },
+  "labels": [
+    {
+      "text": "Downtown",
+      "table": "osm.places",
+      "kind": "quarter",
+      "x": 295.9786812192924,
+      "y": 409.9841881597531,
+      "offset_px": [
+        46,
+        -36
+      ],
+      "leader": true
+    },
+    {
+      "text": "Oak Cliff",
+      "table": "osm.places",
+      "kind": "neighbourhood",
+      "x": 218.98635858469424,
+      "y": 500.1445254996506,
+      "offset_px": [
+        0,
+        0
+      ],
+      "leader": false
+    },
+    {
+      "text": "White Rock Lake",
+      "table": "osm.water",
+      "anchor": "ST_PointOnSurface(w.geom)",
+      "x": 399.52108400514044,
+      "y": 320.0282250089367,
+      "offset_px": [
+        58,
+        0
+      ]
+    },
+    {
+      "text": "Lake Ray Hubbard",
+      "table": "osm.water",
+      "anchor": "(ST_MaximumInscribedCircle(ST_Intersection(w.geom, c.geom))).center",
+      "x": 666.9473691979692,
+      "y": 290.0555470455365,
+      "offset_px": [
+        0,
+        0
+      ]
+    },
+    {
+      "text": "Trinity River",
+      "table": "osm.water",
+      "anchor": "ST_LineInterpolatePoint at 0.14 of the longest in-city way; label centered below the line",
+      "x": 191.09178935078307,
+      "y": 383.22382654392277,
+      "offset_px": [
+        0,
+        13
+      ]
+    }
+  ],
+  "water": {
+    "table": "osm.water",
+    "rivers": {
+      "names": [
+        "Trinity River",
+        "Elm Fork Trinity River",
+        "West Fork Trinity River"
+      ],
+      "stroke_px": 2.2
+    },
+    "other_streams": {
+      "stroke_px": 1.0
+    },
+    "drawn_under_roads": true
+  },
+  "frame": {
+    "width": 768,
+    "height": 692,
+    "px_per_m": 0.014327007595586307,
+    "scale_bar": {
+      "length_m": 8046.72,
+      "shown": "5 mi",
+      "px": 115.28541855955625,
+      "rule": "kit.scale_bar(frame, max_px=120)"
+    }
+  },
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+}
