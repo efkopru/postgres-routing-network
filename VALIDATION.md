@@ -14,7 +14,8 @@ Two local runs are recorded here. The December 7, 2026 run added the OpenStreetM
 | pgRouting | 4.0.1 |
 | osmium (pyosmium) | 4.3.2 |
 | psycopg2-binary | 2.9.13 |
-| Google Chrome (figure rendering) | 158.0.8127.108 |
+| Google Chrome (figure rendering, interactive map checks) | 158.0.8127.108 |
+| Node.js (interactive map browser check) | 24.15.0 |
 | Hardware | Intel Core i9-13905H (14 cores, 20 threads), 32 GB RAM, NVMe SSD, Windows 11 |
 
 The cluster ran on port 5441 with local trust authentication, separate from any other PostgreSQL server on the machine, and was used only for the synthetic fixture (`routing_demo`) and the Dallas network (`routing_dallas`).
@@ -60,6 +61,24 @@ All six figures were rendered on December 7, 2026, one after another on the othe
 `sql/dallas_examples.sql`, run read-only after the final render, reproduces the figure 03, 04 and 05 numbers: 118.4 s over 1.27 miles and 217.8 s over 2.22 miles; 78.8, 354.7, 904.8 and 1,671.2 miles; 4,838.2 of 5,229.8 miles, 92.5%.
 
 Each figure's numbers were re-derived by an independent reviewer with separate SQL, and a design review checked readability, collisions, legends, scale bars and attribution. A second round re-verified figure 05 from its own routing call, reviewed the six figures as a set and audited every published claim; [design-qa.md](design-qa.md) records the findings and what changed.
+
+### Interactive map
+
+`tools/interactive_map/` turns the results of figures 04, 05 and 06 into a pan-and-zoom page that shows the modeled time of the road under the pointer. The built page is one local file of 4.3 MB, `outputs/dallas-drive-time-map.html`; it stays in ignored `outputs/` and is rebuilt by `build_page.py`. It was built and checked on December 7, 2026.
+
+| Check | Result |
+| --- | --- |
+| Export (`export_map_data.py`, full run, 211 s) | 73 of 73 checks passed: every number the page shows equals the figures' recorded value within 0.05 m or 0.05 s, and every shown string equals the figure's text. Four data files, 4,249,399 bytes; `context.json`, `network.json` and `reach.json` were byte-identical across four runs |
+| Reach pieces against the database | A separate decoder compared the files with fresh `routing.reachable_edges` calls. All 31,473 City Hall pieces match piece for piece, and all 84,012 reached fire-station pieces lie inside the rows of a fresh call with the same times and the same nearest station (fractions within one stored step, times within 0.006 s). Recomputed from the stored fractions, the in-city total and the 4-minute total differ from figure 05 by 0.03 m and 0.76 m |
+| Closure run | The 28,838 pieces of the closed run equal the rows the export saved. A shortest-time run written separately in Python on the `routing.edges` costs gave the same reach with and without the six segments (0.000 m from figure 06) and the same four trip times |
+| Geometry and attributes | The simplified lines stay within 2.6 m of `routing.edges.geom` on 20,415 edges. Speeds, road classes, direction codes, bridge and tunnel flags and the in-city flag have 0 mismatches on all 184,020 edges; names differ only by the documented hyphen in `I-35E Express` and `I-30 TEXpress` (51 edges) |
+| Tooltips under a real mouse pointer | 59 positions at street zoom and the same 59 at the opening zoom, in headless Chrome: street name, speed, nearest station and time matched the database for the edge the page picked (largest time difference 0.48 s) |
+| Browser check (`check_page.mjs`) | 129 checks passed on the final build: the three views, the panel numbers against `meta.json`, hover, tap and keyboard picks, layouts at 1440, 390 and 375 px, and the page's messages when the map library, a data file or WebGL is missing |
+| Python tests | 125 passed on Python 3.11.6: the 39 earlier tests and 86 new ones for the export helpers, the page source and the build step. The new tests also passed on Python 3.12 and 3.14 |
+
+The tooltip readings were taken before the last changes to the page. Those changes followed the review: labels move instead of being cut at the map's edge, the tooltip stands beside the road it describes, and a pointer on a freeway line at the opening zoom names the freeway (1,436 of 1,436 lane midpoints; 1,023 before). Afterwards the 59 street-zoom positions still picked the same edges.
+
+Known limits of the page. At the opening zoom a local street within about a pixel of a larger road's line is named as the larger road (376 of 1,450 local-street midpoints) until the map is zoomed in. Tooltip times are rounded to the second, so 2.7 miles of road reached between 4:00.0 and 4:00.5 from a station are drawn as beyond 4 minutes while the tooltip reads 4:00. The 84.8 miles of the 8-minute reach outside the city limits follow figure 04's rule; figure 05's in-city intervals give 84.7 miles, and the difference is 713 feet on roads that run along the city limit line.
 
 ### Defect found and fixed
 

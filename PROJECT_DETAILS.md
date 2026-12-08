@@ -50,7 +50,7 @@ Road data © OpenStreetMap contributors (ODbL); fire station locations from City
 | Directed graph and seconds-based costs | `create_routing_network.sql` |
 | Ordered geometry, reachable vertices and partial-edge reach | Routing functions, `find_shortest_path.sql`, `sql/reachable_nodes.sql`, `sql/reachable_edges.sql` |
 | OpenStreetMap import rules | `tools/import_osm_roads.py`, `tests/test_osm_import.py` |
-| Dallas results | `sql/dallas_examples.sql`, `tools/figures/`, `portfolio-screenshots/figure-data/`; fire stations loaded by `tools/load_fire_stations.py` |
+| Dallas results | `sql/dallas_examples.sql`, `tools/figures/`, `portfolio-screenshots/figure-data/`, `tools/interactive_map/` (interactive map of figures 04 to 06); fire stations loaded by `tools/load_fire_stations.py` |
 | Synthetic demonstration | `sql/demo_roads.sql`, `tests/test_network.sql` |
 | Traffic observation collection | `flow.py`, `sql/traffic_schema.sql` |
 | Executed validation | `VALIDATION.md` |

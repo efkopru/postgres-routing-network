@@ -6,7 +6,7 @@ Travel times are **modeled free-flow times** from posted speed limits or documen
 
 ## Capabilities
 
-The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows.
+The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows. An [interactive map](tools/interactive_map/README.md) of the reach, fire-station and closure results is built from the same database as a local page.
 
 - OpenStreetMap import for one city: ways split only at shared OSM nodes (so bridges never join the roads beneath them), explicit direction and speed rules, and a per-road record of every mapping decision.
 - Validated road inputs with explicit geometry, speed, and direction rules.
@@ -102,7 +102,7 @@ Lengths are measured in meters by PostGIS and reported here in miles (1 mi = 1,6
 
 These are modeled free-flow results: posted or class-default speeds with no traffic, signals or turn delays, so real drives would usually cover less road. Fire-station reach is road length within a drive time, not response time or service coverage.
 
-[sql/dallas_examples.sql](sql/dallas_examples.sql) reproduces the route, reach and fire-station numbers in `psql`; [tools/figures/README.md](tools/figures/README.md) rebuilds the figures.
+[sql/dallas_examples.sql](sql/dallas_examples.sql) reproduces the route, reach and fire-station numbers in `psql`; [tools/figures/README.md](tools/figures/README.md) rebuilds the figures. [tools/interactive_map/README.md](tools/interactive_map/README.md) builds a pan-and-zoom map of figures 04, 05 and 06 that shows the modeled time of the road under the pointer; its exporter stops unless every number it writes equals the figures' recorded values.
 
 ## Road input contract
 
@@ -150,7 +150,7 @@ Use a database role restricted to the required tables for collection. `DB_SSLMOD
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Python tests cover the OpenStreetMap mapping rules on small synthetic OSM records and mock HTTP and database access for the collector. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database, including partial-edge reach. The GitHub workflow covers Python on Windows and Linux; database validation is separate. Passed hosted checks are recorded in [VALIDATION.md](VALIDATION.md#hosted-python-checks).
+Python tests cover the OpenStreetMap mapping rules on small synthetic OSM records, mock HTTP and database access for the collector, and the interactive map's export helpers, page source and build step. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database, including partial-edge reach. The GitHub workflow covers Python on Windows and Linux; database validation is separate. Passed hosted checks are recorded in [VALIDATION.md](VALIDATION.md#hosted-python-checks).
 
 For the additional real-database ingestion and concurrent-reader checks, use a dedicated, unchanged synthetic fixture with empty observation tables. Standard PostgreSQL password handling applies:
 
@@ -167,7 +167,7 @@ See [VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md), and [PROJECT_DETAILS
 
 The model omits turn and vehicle restrictions, junction delays, signals, departure-time routing, verified traffic matching, and isochrone polygons. Free-flow speeds from posted limits make modeled times generally optimistic. On OpenStreetMap data, node barriers (gates, bollards) are not modeled, toll and managed lanes carry no price, and reversible express lanes are closed because their direction depends on the time of day. Vertex snapping is distance-bounded but excludes access travel time and does not insert a start point inside an edge. The Dallas run shows the workflow at city scale; it is not a measured travel-time study or a production deployment.
 
-This private source package excludes road datasets, API responses, credentials, and database dumps; the OpenStreetMap extract and the City of Dallas fire-station layer used by figure 05 stay in ignored `data/`. Original files and hashes are preserved locally in ignored `.local-original/`. Historical runtime notes were not reproduced and are not benchmarks. Code ownership and a release license remain unconfirmed; see [PUBLICATION.md](PUBLICATION.md).
+This private source package excludes road datasets, API responses, credentials, and database dumps; the OpenStreetMap extract and the City of Dallas fire-station layer used by figure 05 stay in ignored `data/`, and the interactive map's built page with its road data stays in ignored `outputs/`. Original files and hashes are preserved locally in ignored `.local-original/`. Historical runtime notes were not reproduced and are not benchmarks. Code ownership and a release license remain unconfirmed; see [PUBLICATION.md](PUBLICATION.md).
 
 ## References
 
