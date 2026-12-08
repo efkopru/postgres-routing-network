@@ -10,7 +10,17 @@ import unittest
 from tools.interactive_map import build_page
 
 PAGE = build_page.PAGE
-REMOTE_HOSTS = {"cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"}
+# Hosts the page loads from: the map library, the typefaces and the three basemap services.
+REMOTE_HOSTS = {"cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
+                "tiles.openfreemap.org", "basemap.nationalmap.gov", "imagery.nationalmap.gov"}
+# Hosts the page only links to, in its credits.
+LINK_HOSTS = {"openfreemap.org", "www.openmaptiles.org", "www.openstreetmap.org", "www.usgs.gov"}
+APPEARANCES = ("auto", "light", "dark")
+BASEMAPS = ("light", "dark", "imagery")
+# Every map color role; each basemap tone has to define all of them.
+TONE_ROLES = ("map", "key-ink", "key-muted", "band-1", "band-2", "band-3", "band-4", "within", "beyond", "reached", "lost", "closed",
+              "trip-open", "trip-closed", "limit", "limit-opacity", "limit-opacity-imagery", "net", "net-outside", "net-minor",
+              "net-minor-outside", "water", "water-line", "casing", "casing-imagery", "mark", "mark-ring", "route-ring", "route-ring-imagery")
 VIEWS = ("drive-time", "fire-stations", "bridge-closure")
 
 
@@ -43,6 +53,14 @@ class PageSourceTests(unittest.TestCase):
         cls.page = cls.raw.decode("utf-8")
         cls.css = re.search(r"<style>(.*?)</style>", cls.page, flags=re.S).group(1)
         cls.scripts = re.findall(r"<script(?P<attrs>[^>]*)>(?P<body>.*?)</script>", cls.page, flags=re.S)
+        cls.script = cls.scripts[-1][1]
+
+    def block(self, selector: str) -> str:
+        """The declarations of the first rule of the style sheet with this selector."""
+        return re.search(re.escape(selector) + r" \{(.*?)\n\}", self.css, flags=re.S).group(1)
+
+    def tokens(self, selector: str) -> dict:
+        return dict(re.findall(r"--([a-z0-9-]+): ([^;]+);", self.block(selector)))
 
     def test_it_is_one_utf8_document_with_lf_line_ends(self):
         self.assertTrue(self.page.startswith("<!DOCTYPE html>\n"))
@@ -63,22 +81,36 @@ class PageSourceTests(unittest.TestCase):
 
     def test_remote_resources_come_only_from_the_allowed_hosts_at_pinned_versions(self):
         urls = re.findall(r"https?://[^\s\"'<>)]+", self.page)
-        self.assertEqual({re.match(r"https?://([^/]+)", url).group(1) for url in urls}, REMOTE_HOSTS)
+        self.assertEqual({re.match(r"https?://([^/]+)", url).group(1) for url in urls}, REMOTE_HOSTS | LINK_HOSTS)
         self.assertTrue(all(url.startswith("https://") for url in urls))
+        for url in urls:                                   # a host of the credits is linked, never loaded from
+            if re.match(r"https://([^/]+)", url).group(1) in LINK_HOSTS:
+                self.assertIn(f'href="{url}"', self.page, url)
         library = [url for url in urls if "cdnjs.cloudflare.com" in url]
         self.assertEqual(sorted(library), [
             "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css",
             "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js",
         ])
 
-    def test_scripts_are_the_map_library_and_one_inline_script_after_the_data_marker(self):
-        self.assertEqual(len(self.scripts), 2)
-        (library_attrs, library_body), (inline_attrs, inline_body) = self.scripts
+    def test_scripts_are_the_appearance_script_the_map_library_and_one_inline_script_after_the_data_marker(self):
+        self.assertEqual(len(self.scripts), 3)
+        (first_attrs, first_body), (library_attrs, library_body), (inline_attrs, inline_body) = self.scripts
+        self.assertEqual(first_attrs, "")
         self.assertIn('src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"', library_attrs)
         self.assertEqual(library_body, "")
         self.assertEqual(inline_attrs, "")
-        self.assertLess(self.page.index(build_page.MARKER), self.page.index("<script"))
+        self.assertLess(self.page.index(build_page.MARKER), self.page.index("<script src="))
         self.assertEqual(self.page.count(build_page.MARKER), 1)
+
+    def test_the_appearance_is_set_before_the_first_paint(self):
+        head_script = self.scripts[0][1]
+        self.assertLess(self.page.index("<script>"), self.page.index('<link rel="stylesheet"'))
+        self.assertLess(self.page.index("<script>"), self.page.index("<style>"))
+        for needed in ("'dallas-map-appearance'", "'dallas-map-basemap'", "(prefers-color-scheme: dark)",
+                       "'data-appearance'", "'data-theme'", "'data-tone'"):
+            self.assertIn(needed, head_script)
+        self.assertRegex(head_script, r"try \{[^}]*localStorage[^}]*\} catch")
+        self.assertLess(len(head_script), 1500)
 
     def test_the_source_carries_no_data(self):
         self.assertNotIn('id="data-', self.page)
@@ -86,7 +118,7 @@ class PageSourceTests(unittest.TestCase):
         self.assertLess(len(self.raw), 200_000)
 
     def test_the_loader_reads_inline_tags_first_and_relative_files_otherwise(self):
-        script = self.scripts[1][1]
+        script = self.script
         self.assertIn("$('data-' + name)", script)
         self.assertIn("fetch('data/' + name + '.json')", script)
         for name in build_page.DATA_FILES:
@@ -104,37 +136,100 @@ class PageSourceTests(unittest.TestCase):
         for text in ("'Road still within '", "'Road lost with the bridges closed'", "'Trip, bridges open'", "'Trip, bridges closed'",
                      "'Other roads, beyond '", "'Dallas city limit'"):
             self.assertIn(text, panel)
+        # Lost road and the trip with the bridges closed share a color, so that trip is dashed on the map and in its key.
+        self.assertEqual(self.tokens('[data-tone="light"]')["lost"], self.tokens('[data-tone="light"]')["trip-closed"])
+        self.assertIn("keyLine('var(--trip-closed)', 'route dashed')", panel)
+        closed_trip = self.script[self.script.index("id: 'bc-route-closed'"):self.script.index("line('bc-route-open'")]
+        self.assertIn("'line-dasharray': [2, 0.9]", closed_trip)
 
-    def test_the_page_uses_no_dialogs_storage_or_other_browser_extras(self):
-        script = self.scripts[1][1]
-        for refused in (r"\balert\(", r"\bconfirm\(", r"\bprompt\(", r"window\.open", r"localStorage", r"sessionStorage",
+    def test_the_page_uses_no_dialogs_or_other_browser_extras(self):
+        for refused in (r"\balert\(", r"\bconfirm\(", r"\bprompt\(", r"window\.open", r"sessionStorage",
                         r"geolocation", r"clipboard", r"\bdownload\b", r"XMLHttpRequest", r"new WebSocket", r"serviceWorker"):
-            self.assertIsNone(re.search(refused, script), refused)
+            self.assertIsNone(re.search(refused, self.script), refused)
 
-    def test_the_theme_is_light_only_with_the_figure_palette_as_tokens(self):
-        root = re.search(r":root \{(.*?)\n\}", self.css, flags=re.S).group(1)
-        self.assertIn("color-scheme: light;", root)
-        self.assertNotIn("prefers-color-scheme", self.page)
-        self.assertNotIn("data-theme", self.page)
-        tokens = dict(re.findall(r"(--[a-z0-9-]+): (#[0-9a-f]{6});", root))
-        expected = {"--ink": "#101126", "--muted": "#43505d", "--faint": "#6b7884", "--hair": "#d9e1e8", "--map": "#f2f5f8",
-                    "--water": "#d3e2ee", "--water-line": "#a9c3da", "--road": "#c5cdd5", "--road-major": "#9ba8b4",
-                    "--blue": "#257de0", "--orange": "#f47230", "--critical": "#dc3c3d",
-                    "--band-1": "#0e3d7e", "--band-2": "#1b64be", "--band-3": "#338ced", "--band-4": "#6aabf1"}
-        for name, color in expected.items():
-            self.assertEqual(tokens.get(name), color, name)
+    def test_storage_holds_only_the_two_choices_and_every_use_is_guarded(self):
+        uses = re.findall(r"[^\n]*localStorage[^\n]*", self.page)
+        self.assertEqual(len(uses), 4)
+        for line in uses:
+            self.assertTrue("try {" in line or "appearance" in line or "basemap" in line, line)
+        self.assertRegex(self.script, r"function stored\(key\) \{ try \{ return window\.localStorage\.getItem\(key\); \} catch")
+        self.assertRegex(self.script, r"function store\(key, value\) \{ try \{ window\.localStorage\.setItem\(key, value\); \} catch")
+        self.assertEqual(set(re.findall(r"'(dallas-map-[a-z]+)'", self.page)), {"dallas-map-appearance", "dallas-map-basemap"})
 
-    def test_the_palette_is_the_figures_palette(self):
-        kit = (Path(build_page.ROOT) / "tools" / "figures" / "kit.py").read_text(encoding="utf-8")
-        root = re.search(r":root \{(.*?)\n\}", self.css, flags=re.S).group(1)
-        tokens = dict(re.findall(r"(--[a-z0-9-]+): (#[0-9a-f]{6});", root))
-        palette = dict(re.findall(r'"([a-z_]+)": "(#[0-9a-f]{6})"', kit))
-        for key, token in (("ink", "--ink"), ("muted", "--muted"), ("faint", "--faint"), ("hair", "--hair"), ("map", "--map"),
-                           ("water", "--water"), ("water_line", "--water-line"), ("road", "--road"),
-                           ("road_major", "--road-major"), ("blue", "--blue"), ("orange", "--orange"), ("critical", "--critical")):
-            self.assertEqual(tokens[token], palette[key], key)
-        bands = re.search(r'"bands": \[([^\]]+)\]', kit).group(1)
-        self.assertEqual(re.findall(r"#[0-9a-f]{6}", bands), [tokens[f"--band-{i}"] for i in (1, 2, 3, 4)])
+    def test_how_its_computed_is_a_closed_details_block(self):
+        match = re.search(r'<details class="method" id="method">\s*<summary>(.*?)</summary>(.*?)</details>', self.page, flags=re.S)
+        self.assertIsNotNone(match)
+        self.assertNotIn("<details open", self.page)
+        self.assertIn("How it's computed", match.group(1))
+        self.assertEqual(match.group(2).count('<p class="note">'), 2)
+        self.assertIn('id="software"', match.group(2))
+        self.assertIn(".method > summary:focus-visible { outline:", self.css)
+        self.assertRegex(self.css, r"\.method > summary \{[^}]*cursor: pointer;")
+        self.assertIn(".method[open] > summary::after", self.css)
+        self.assertLess(self.page.index("</details>"), self.page.index('id="credits"'))     # the credits stay outside
+
+    def test_the_appearance_and_basemap_radio_groups_exist(self):
+        self.assertIn('role="radiogroup" aria-labelledby="appearance-label"', self.page)
+        for name in APPEARANCES:
+            self.assertIn(f'<input type="radio" name="appearance" id="appearance-{name}" value="{name}">', self.page)
+        self.assertIn("const APPEARANCES = ['auto', 'light', 'dark'];", self.script)
+        self.assertIn("const BASEMAPS = ['light', 'dark', 'imagery'];", self.script)
+        self.assertIn('<legend class="sr-only">Basemap</legend>', self.script)
+        self.assertIn('<input type="radio" name="basemap" id="basemap-\' + name + \'"', self.script)
+        self.assertIn("'top-left'", self.script)
+        self.assertIn("matchMedia('(prefers-color-scheme: dark)')", self.script)
+        for name in ("setAppearance", "setBasemap", "get appearance()", "get theme()", "get basemap()", "get basemapMode()"):
+            self.assertIn(name, self.script)
+
+    def test_the_interface_has_a_light_and_a_dark_set_of_tokens(self):
+        light, dark = self.tokens(":root"), self.tokens(':root[data-theme="dark"]')
+        self.assertIn("color-scheme: light;", self.block(":root"))
+        self.assertIn("color-scheme: dark;", self.block(':root[data-theme="dark"]'))
+        expected_light = {"page": "#ffffff", "ink": "#101126", "muted": "#43505d", "faint": "#6b7884", "hair": "#d9e1e8", "raised": "#f2f5f8"}
+        expected_dark = {"page": "#11161c", "ink": "#e9eef3", "muted": "#b3bec9", "faint": "#8794a1", "hair": "#27313b", "raised": "#1a2129"}
+        for name, color in expected_light.items():
+            self.assertEqual(light.get(name), color, name)
+        for name, color in expected_dark.items():
+            self.assertEqual(dark.get(name), color, name)
+        # Every color token of the light set has a dark value.
+        self.assertEqual({name for name in light if not name.startswith("font-")}, set(dark))
+        self.assertIn('<html lang="en" data-appearance="auto" data-theme="light" data-tone="light">', self.page)
+
+    def test_both_basemap_tones_define_every_map_color(self):
+        light, dark = self.tokens('[data-tone="light"]'), self.tokens('[data-tone="dark"]')
+        self.assertEqual(set(light), set(TONE_ROLES))
+        self.assertEqual(set(dark), set(TONE_ROLES))
+        for role in TONE_ROLES:
+            if role not in ("limit-opacity", "limit-opacity-imagery", "casing", "casing-imagery"):
+                self.assertRegex(light[role], r"^#[0-9a-f]{6}$", role)
+                self.assertRegex(dark[role], r"^#[0-9a-f]{6}$", role)
+        for role in ("band-1", "band-2", "band-3", "band-4", "within", "beyond", "reached", "closed", "mark"):
+            self.assertNotEqual(light[role], dark[role], role)
+        # The page reads each role of each tone, so no color of a line is written in the script.
+        for role in TONE_ROLES:
+            if not role.startswith("key-"):
+                self.assertIn(f"token('{role}')", self.script, role)
+        self.assertIsNone(re.search(r"'line-color': '#", self.script))
+
+    def test_the_time_ramp_gets_darker_step_by_step_in_both_tones(self):
+        def lightness(color: str) -> float:
+            channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        for selector in ('[data-tone="light"]', '[data-tone="dark"]'):
+            tokens = self.tokens(selector)
+            ramp = [lightness(tokens[f"band-{i}"]) for i in (1, 2, 3, 4)]
+            self.assertEqual(ramp, sorted(ramp, reverse=True), selector)
+            self.assertEqual(len(set(ramp)), 4, selector)
+
+    def test_the_credits_name_the_basemap_sources(self):
+        credits = self.script[self.script.index("$('credits').innerHTML"):self.script.index("$('credits').hidden = false")]
+        for text in ("OpenFreeMap", "OpenMapTiles", "data from OpenStreetMap", "USDA and USGS", "The National Map", "Orthoimagery",
+                     "U.S. Geological Survey, National Geospatial Program",
+                     'href="https://openfreemap.org/"', 'href="https://www.usgs.gov/programs/national-geospatial-program/national-map"'):
+            self.assertIn(text, credits)
+        self.assertIn("'USDA, USGS The National Map: Orthoimagery'", self.script)
+        self.assertIn("Road data ' + esc(M.credits.map)", self.script)
 
     def test_no_text_is_smaller_than_12_px(self):
         sizes = [float(size) for size in re.findall(r"font-size: ([0-9.]+)px", self.css)]
@@ -149,17 +244,29 @@ class PageSourceTests(unittest.TestCase):
         self.assertIn("family=Public+Sans", self.page)
         self.assertIn("font-variant-numeric: tabular-nums", self.css)
 
-    def test_the_map_style_has_no_glyphs_sprite_or_text_layer(self):
-        script = self.scripts[1][1]
-        self.assertNotIn("glyphs", script)
-        self.assertNotIn("sprite", script)
+    def test_the_map_style_takes_glyphs_sprite_and_text_layers_only_from_the_basemap_styles(self):
+        script = self.script
+        self.assertIn("style.glyphs = base.light.glyphs;", script)
+        self.assertIn("style.sprite = base.light.sprite;", script)
+        self.assertIn("style.sources.openmaptiles = base.light.sources.openmaptiles;", script)
         self.assertNotIn("type: 'symbol'", script)
         self.assertNotIn("queryRenderedFeatures", script)
-        self.assertEqual(set(re.findall(r"type: '(geojson|vector|raster|image|video)'", script)), {"geojson"})
+        self.assertNotIn("setStyle(", script)
+        self.assertEqual(set(re.findall(r"type: '(geojson|vector|raster|image|video)'", script)), {"geojson", "raster"})
+        self.assertIn("maxzoom: 16", script)                 # the cached imagery ends at level 16
+
+    def test_a_basemap_that_cannot_load_is_not_an_error(self):
+        script = self.script
+        self.assertIn("function toCanvas(reason)", script)
+        self.assertIn("function imageryFailed()", script)        # imagery that does not load is withdrawn
+        self.assertIn("if (!state.baseStyles) toCanvas(", script)
+        self.assertEqual(script.count("console.warn("), 1)
+        self.assertIn("STYLE_TIMEOUT_MS = 4000", script)
+        self.assertIn("canvasOnly: true", script)
 
     def test_motion_respects_the_reduced_motion_setting(self):
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.css)
-        self.assertIn("matchMedia('(prefers-reduced-motion: reduce)')", self.scripts[1][1])
+        self.assertIn("matchMedia('(prefers-reduced-motion: reduce)')", self.script)
 
 
 class InlineDataTests(unittest.TestCase):

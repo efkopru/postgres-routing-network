@@ -64,7 +64,7 @@ Each figure's numbers were re-derived by an independent reviewer with separate S
 
 ### Interactive map
 
-`tools/interactive_map/` turns the results of figures 04, 05 and 06 into a pan-and-zoom page that shows the modeled time of the road under the pointer. The built page is one local file of 4.3 MB, `outputs/dallas-drive-time-map.html`; it stays in ignored `outputs/` and is rebuilt by `build_page.py`. It was built and checked on December 7, 2026.
+`tools/interactive_map/` turns the results of figures 04, 05 and 06 into a pan-and-zoom page that shows the modeled time of the road under the pointer. The built page is one local file of 4.4 MB, `outputs/dallas-drive-time-map.html`; it stays in ignored `outputs/` and is rebuilt by `build_page.py`. Its basemaps (OpenFreeMap; USGS The National Map imagery) load from public hosts when it is opened. It was built and checked on December 7, 2026.
 
 | Check | Result |
 | --- | --- |
@@ -73,10 +73,10 @@ Each figure's numbers were re-derived by an independent reviewer with separate S
 | Closure run | The 28,838 pieces of the closed run equal the rows the export saved. A shortest-time run written separately in Python on the `routing.edges` costs gave the same reach with and without the six segments (0.000 m from figure 06) and the same four trip times |
 | Geometry and attributes | The simplified lines stay within 2.6 m of `routing.edges.geom` on 20,415 edges. Speeds, road classes, direction codes, bridge and tunnel flags and the in-city flag have 0 mismatches on all 184,020 edges; names differ only by the documented hyphen in `I-35E Express` and `I-30 TEXpress` (51 edges) |
 | Tooltips under a real mouse pointer | 59 positions at street zoom and the same 59 at the opening zoom, in headless Chrome: street name, speed, nearest station and time matched the database for the edge the page picked (largest time difference 0.48 s) |
-| Browser check (`check_page.mjs`) | 129 checks passed on the final build: the three views, the panel numbers against `meta.json`, hover, tap and keyboard picks, layouts at 1440, 390 and 375 px, and the page's messages when the map library, a data file or WebGL is missing |
-| Python tests | 125 passed on Python 3.11.6: the 39 earlier tests and 86 new ones for the export helpers, the page source and the build step. The new tests also passed on Python 3.12 and 3.14 |
+| Browser check (`check_page.mjs`) | 151 checks passed on the final build: the three views, the panel numbers against `meta.json`, hover, tap and keyboard picks, the light and dark appearance with Auto, the three basemaps with their credit lines, the fallback to the page's own base map when the basemap host is blocked, the withdrawal of imagery that does not load, layouts at 1440, 390 and 375 px, and the page's messages when the map library, a data file or WebGL is missing |
+| Python tests | 132 passed on Python 3.11.6: the 39 earlier tests and 93 for the export helpers, the page source and the build step. The page-source tests also passed on Python 3.12 and 3.14 |
 
-The tooltip readings were taken before the last changes to the page. Those changes followed the review: labels move instead of being cut at the map's edge, the tooltip stands beside the road it describes, and a pointer on a freeway line at the opening zoom names the freeway (1,436 of 1,436 lane midpoints; 1,023 before). Afterwards the 59 street-zoom positions still picked the same edges.
+The tooltip readings were taken before two later rounds of changes. The first followed the review: labels move instead of being cut at the map's edge, the tooltip stands beside the road it describes, and a pointer on a freeway line at the opening zoom names the freeway (1,436 of 1,436 lane midpoints; 1,023 before). Afterwards the 59 street-zoom positions still picked the same edges. The second added the appearance switch, the basemaps and the new colors; it left the picking and tooltip code unchanged, and the readings were not repeated after it.
 
 Known limits of the page. At the opening zoom a local street within about a pixel of a larger road's line is named as the larger road (376 of 1,450 local-street midpoints) until the map is zoomed in. Tooltip times are rounded to the second, so 2.7 miles of road reached between 4:00.0 and 4:00.5 from a station are drawn as beyond 4 minutes while the tooltip reads 4:00. The 84.8 miles of the 8-minute reach outside the city limits follow figure 04's rule; figure 05's in-city intervals give 84.7 miles, and the difference is 713 feet on roads that run along the city limit line.
 

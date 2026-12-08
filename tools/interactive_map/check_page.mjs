@@ -7,15 +7,19 @@
 // The run works on the built files (build first: python tools/interactive_map/build_page.py):
 //   1. timings: outputs/dallas-drive-time-map.html (the single-file variant) is loaded a few times in pages
 //      that the check only drives, for the time from navigation to a drawn map and the time to switch views;
-//   2. the single file at 1440x900: document rules, the three views, what window.__dallasMap.pick() makes
-//      the tooltip say at sample points, a real mouse pointer, screen pixels against the legend colors,
-//      keyboard use, a window resize;
-//   3. the single file at 390x844 with touch emulation: layout, a real tap, the 375 px width;
-//   4. outputs/dallas-map/index.html over a local HTTP server, fetching its four data files;
-//   5. the page when it cannot start: map library blocked, a data file blocked, meta.json blocked, a browser
+//   2. the single file at 1440x900 with the OpenFreeMap host blocked, so that the page falls back to its own
+//      drawing of the base map (the colored lines then have nothing above them, which the pixel checks need):
+//      document rules, the three views, what window.__dallasMap.pick() makes the tooltip say at sample points,
+//      a real mouse pointer, screen pixels against the legend colors, keyboard use, a window resize;
+//   3. the single file at 1440x900 with its tile basemaps: appearance (auto, light, dark), basemap switching,
+//      the credit line per basemap, what is kept between visits;
+//   4. the single file at 390x844 with touch emulation: layout, a real tap, the 375 px width;
+//   5. outputs/dallas-map/index.html over a local HTTP server, fetching its four data files;
+//   6. the page when it cannot start: map library blocked, a data file blocked, meta.json blocked, a browser
 //      without WebGL.
-// Parts 2 to 5 fail on any console error, uncaught exception, failed request or request to a host other than
-// cdnjs.cloudflare.com, fonts.googleapis.com and fonts.gstatic.com (part 5's own blocked requests excepted).
+// Parts 2 to 6 fail on any console error, uncaught exception, failed request or request to a host other than
+// the map library's, the typefaces' and the three basemap hosts (the requests a part blocks on purpose excepted).
+// Parts 3 to 5 load basemap tiles, so the run needs the network.
 // Screenshots go to outputs/dallas-map/checks/. The exit code is 0 only when every check passes.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -32,9 +36,13 @@ const SERVED_DIR = path.join(ROOT, 'outputs', 'dallas-map');
 const SINGLE_FILE = path.join(ROOT, 'outputs', 'dallas-drive-time-map.html');
 const SHOTS_DIR = path.join(SERVED_DIR, 'checks');
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const ALLOWED_HOSTS = new Set(['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+const ALLOWED_HOSTS = new Set(['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com',
+  'tiles.openfreemap.org', 'basemap.nationalmap.gov', 'imagery.nationalmap.gov']);
+const OPENFREEMAP = '*://tiles.openfreemap.org/*';
+const OFM_CREDIT = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap', USGS_CREDIT = 'USDA, USGS The National Map: Orthoimagery';
 const LIBRARY = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js';
 const VIEWS = ['drive-time', 'fire-stations', 'bridge-closure'];
+const LIGHT_SCHEME = { name: 'prefers-color-scheme', value: 'light' };   // every page starts in the light appearance, whatever the machine's setting
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 const SOFTWARE_GL = process.argv.includes('--software-gl');
@@ -174,6 +182,7 @@ class Browser {
     for (const domain of options.plain ? ['Page', 'Runtime'] : ['Page', 'Runtime', 'Network', 'Log']) await page.send(`${domain}.enable`);
     if (!options.plain) await page.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
     await page.send('Emulation.setDeviceMetricsOverride', metrics);
+    await page.send('Emulation.setEmulatedMedia', { features: [LIGHT_SCHEME] });
     if (metrics.mobile) {
       await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
       await page.send('Emulation.setUserAgentOverride', {
@@ -365,15 +374,19 @@ const IN_PAGE = `(() => {
       if (s.t[2 * k] === R.notReached && (N.flags[e] & 3) !== 3 && (s.f[2 * k + 1] - s.f[2 * k]) / R.fractionSteps * meters(e) > 60) return piece('stations', k); } return null; },
     closedInModel() { const s = R.sets.stations; for (let k = 0; k < s.n; k++) { if ((N.flags[s.edge[k]] & 3) === 3 && s.t[2 * k] === R.notReached) return piece('stations', k); } return null; },
     lostPiece() { const s = R.sets.lost; let best = -1, longest = 0; for (let k = 0; k < s.n; k++) { const length = (s.f[2 * k + 1] - s.f[2 * k]) / R.fractionSteps * meters(s.edge[k]); if (N.cls[s.edge[k]] === 5 && length > longest) { longest = length; best = k; } } return best < 0 ? null : piece('lost', best); },
-    tokens() { const style = getComputedStyle(document.documentElement), out = {}; for (const name of ['--band-1', '--band-2', '--band-3', '--band-4', '--blue', '--orange', '--critical', '--reached', '--road', '--road-major', '--road-outside', '--road-major-outside', '--map']) out[name] = style.getPropertyValue(name).trim(); return out; },
+    // The map colors of the tone in use, under the names the pixel checks below use for them.
+    tokens() { const style = getComputedStyle(document.documentElement), out = {}, renamed = { '--blue': '--within', '--orange': '--beyond', '--critical': '--closed', '--road': '--net-minor', '--road-major': '--net', '--road-outside': '--net-minor-outside', '--road-major-outside': '--net-outside' };
+      for (const name of ['--band-1', '--band-2', '--band-3', '--band-4', '--blue', '--orange', '--critical', '--reached', '--road', '--road-major', '--road-outside', '--road-major-outside', '--map', '--lost', '--trip-open', '--trip-closed', '--within']) out[name] = style.getPropertyValue(renamed[name] || name).trim(); return out; },
     panelText() { const section = document.getElementById('panel-' + api.view); return section ? section.innerText : ''; },
-    // Elements of the panel that reach past the viewport sideways, and the smallest text on the page.
+    // Elements of the panel that reach past the viewport sideways or past the map-key inset they stand in, and the smallest text on the page.
     layout() { const wide = [], width = document.documentElement.clientWidth; let smallest = 99, smallestIn = '';
       for (const el of document.querySelectorAll('body *')) { if (el.closest('.sr-only, script, noscript, [hidden]') || !el.getClientRects().length) continue;
         const box = el.getBoundingClientRect();
         if (el.closest('#panel') && (box.right > width + 0.5 || box.left < -0.5)) wide.push(el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(' ')[0] : '') + ' ' + Math.round(box.left) + '..' + Math.round(box.right));
         const own = [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
         if (own && getComputedStyle(el).visibility !== 'hidden') { const size = parseFloat(getComputedStyle(el).fontSize); if (size < smallest) { smallest = size; smallestIn = el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0] + ' "' + el.textContent.trim().slice(0, 24) + '"'; } } }
+      for (const key of document.querySelectorAll('.mapkey')) { const edge = key.getBoundingClientRect().right + 0.5;
+        for (const el of key.querySelectorAll('*')) if (el.getClientRects().length && el.getBoundingClientRect().right > edge) wide.push('past the map key: ' + el.tagName.toLowerCase() + ' "' + el.textContent.trim().slice(0, 16) + '" by ' + (el.getBoundingClientRect().right - edge + 0.5).toFixed(1) + ' px'); }
       const panel = document.getElementById('panel');
       return { wide, smallest, smallestIn, pageScroll: document.documentElement.scrollWidth - width, bodyScroll: document.body.scrollWidth - width, panelScroll: panel.scrollWidth - panel.clientWidth, vertical: document.documentElement.scrollHeight - document.documentElement.clientHeight }; },
     // Meters of line in a map source, per value of one property, measured on the coordinates handed to the map.
@@ -505,9 +518,14 @@ async function timingChecks(browser, size, label, loads) {
 async function desktopChecks(browser, meta, source) {
   section(`Single file at ${DESKTOP.width}x${DESKTOP.height}`);
   const ownFile = pathToFileURL(SINGLE_FILE).href;
-  const page = await browser.newPage(DESKTOP, { ownFile });
+  // The OpenFreeMap host is blocked: the page must fall back to its own base map without an error.
+  const page = await browser.newPage(DESKTOP, { ownFile, blocked: [OPENFREEMAP], expected: ['ERR_BLOCKED_BY_CLIENT', '(inspector)'] });
   const toReady = await page.open(ownFile);
   await page.evaluate(IN_PAGE);
+  const fallback = await page.evaluate('(() => { const a = window.__dallasMap, root = document.documentElement.dataset; return { mode: a.basemapMode, basemap: a.basemap, theme: a.theme, roads: root.roads, places: document.querySelectorAll(".map-label.place:not(.off), .map-label.water:not(.off)").length, grayRoads: a.map.getStyle().sources["roads-local"].data.features.length, own: [...document.querySelectorAll("#panel-drive-time .own-roads")].every(el => el.getClientRects().length > 0), note: [...document.querySelectorAll("#panel-drive-time .basemap-roads")].every(el => el.getClientRects().length === 0) }; })()');
+  check('with the OpenFreeMap host blocked the page draws its own base map: gray roads, place names and the "Other roads" legend row',
+    fallback.mode === 'canvas' && fallback.basemap === 'light' && fallback.roads === 'own' && fallback.places >= 3 && fallback.grayRoads > 0 && fallback.own && fallback.note, JSON.stringify(fallback));
+  check('the missing basemap is reported with one warning and no error', page.warnings.filter(text => text.includes('console.warn')).length === 1 && page.problems.length === 0, page.warnings.concat(page.problems).join(' | ').slice(0, 200));
   const renderer = await page.evaluate('window.__check.renderer()');
   console.log(`  WebGL renderer: ${renderer}`);
   check('the page reaches ready', true, `${toReady} ms after navigation while watched (see Timings for unwatched loads)`);
@@ -520,19 +538,24 @@ async function desktopChecks(browser, meta, source) {
   const api = await page.evaluate('(() => { const a = window.__dallasMap; return { map: !!a.map && typeof a.map.getZoom === "function", ready: a.ready instanceof Promise, setView: typeof a.setView, pick: typeof a.pick, data: Object.keys(a.data).sort().join(",") }; })()');
   check('window.__dallasMap has map, ready, setView, pick and data', api.map && api.ready && api.setView === 'function' && api.pick === 'function' && api.data === 'context,meta,network,reach', JSON.stringify(api));
   check('fonts from Google Fonts are in use', await page.evaluate('document.fonts.check(\'600 16px "Barlow Semi Condensed"\') && document.fonts.check(\'400 15px "Public Sans"\') && [...document.fonts].filter(f => f.status === "loaded").length >= 2'));
-  const counts = await page.evaluate('(() => { const a = window.__dallasMap, style = a.map.getStyle(); return { edges: a.data.network.E, vertices: a.data.network.V, pieces: Object.fromEntries(Object.entries(a.data.reach.sets).map(([k, s]) => [k, s.n])), features: Object.fromEntries(Object.entries(style.sources).map(([k, s]) => [k, s.data.features.length])), symbols: style.layers.filter(l => l.type === "symbol").length, glyphs: style.glyphs || null, sprite: style.sprite || null, sources: Object.values(style.sources).filter(s => s.type !== "geojson" || typeof s.data === "string").length }; })()');
+  const counts = await page.evaluate('(() => { const a = window.__dallasMap, style = a.map.getStyle(); return { edges: a.data.network.E, vertices: a.data.network.V, pieces: Object.fromEntries(Object.entries(a.data.reach.sets).map(([k, s]) => [k, s.n])), features: Object.fromEntries(Object.entries(style.sources).filter(([k, s]) => s.type === "geojson").map(([k, s]) => [k, s.data.features.length])), symbols: style.layers.filter(l => l.type === "symbol").length, glyphs: style.glyphs || null, sprite: style.sprite || null, sources: Object.entries(style.sources).filter(([k, s]) => s.type !== "geojson" || typeof s.data === "string").map(([k]) => k).sort().join(",") }; })()');
   check('all edges and pieces are decoded', counts.edges === meta.counts.edges && counts.vertices === meta.counts.vertices && Object.keys(meta.counts.pieces).every(k => counts.pieces[k] === meta.counts.pieces[k]),
     `${counts.edges} edges, ${counts.vertices} vertices, pieces ${JSON.stringify(counts.pieces)}`);
   const most = Math.max(...Object.values(counts.features));
   check('the map sources hold a handful of features, not one per edge', most <= 64, `features per source: ${JSON.stringify(counts.features)}`);
-  check('the style has no external source, sprite, glyphs or text layer', counts.sources === 0 && !counts.glyphs && !counts.sprite && counts.symbols === 0);
+  check('without the tile basemap the style has no sprite, glyphs or text layer, and its only remote sources are the two imagery services', counts.sources === 'usgs-imagery,usgs-naip' && !counts.glyphs && !counts.sprite && counts.symbols === 0, counts.sources);
   const controls = await page.evaluate('(() => { const q = s => document.querySelector(s); return { zoomIn: !!q(".maplibregl-ctrl-zoom-in"), zoomOut: !!q(".maplibregl-ctrl-zoom-out"), compass: !!q(".maplibregl-ctrl-compass"), scale: q(".maplibregl-ctrl-scale") ? q(".maplibregl-ctrl-scale").textContent : "", reset: q("#reset-view") ? q("#reset-view").textContent : "", attribution: q(".maplibregl-ctrl-attrib") ? q(".maplibregl-ctrl-attrib").textContent.trim() : "", link: q(".maplibregl-ctrl-attrib a") ? q(".maplibregl-ctrl-attrib a").getAttribute("href") : "", tabindex: window.__dallasMap.map.getCanvas().tabIndex, maxZoom: window.__dallasMap.map.getMaxZoom() }; })()');
   check('zoom buttons without a compass, an imperial scale, "Reset view" and the attribution are on the map',
-    controls.zoomIn && controls.zoomOut && !controls.compass && /\b(mi|ft)$/.test(controls.scale) && controls.reset === 'Reset view' && controls.attribution === meta.credits.map && controls.link === meta.credits.links[0].href,
+    controls.zoomIn && controls.zoomOut && !controls.compass && /\b(mi|ft)$/.test(controls.scale) && controls.reset === 'Reset view' && controls.attribution === `Road data ${meta.credits.map}` && controls.link === meta.credits.links[0].href,
     `scale "${controls.scale}", attribution "${controls.attribution}"`);
   check('the map canvas takes keyboard focus and the highest zoom is 17', controls.tabindex === 0 && controls.maxZoom === 17);
-  const credits = await page.evaluate('(() => { const c = document.getElementById("credits"); return { text: c.innerText, links: [...c.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.getAttribute("target")]), method: document.getElementById("method").innerText }; })()');
+  const credits = await page.evaluate('(() => { const c = document.getElementById("credits"); return { text: c.innerText, links: [...c.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.getAttribute("target")]), method: document.getElementById("method").textContent }; })()');
   check('the licensing statement and its two plain links are in the panel', plain(credits.text).includes(plain(meta.credits.statement)) && meta.credits.links.every(link => credits.links.some(([href, target]) => href === link.href && target === null)));
+  check('the credits name the basemap sources with their two links', ['OpenFreeMap', 'OpenMapTiles', 'USDA and USGS', 'The National Map', 'U.S. Geological Survey, National Geospatial Program'].every(word => credits.text.includes(word))
+    && ['https://openfreemap.org/', 'https://www.usgs.gov/programs/national-geospatial-program/national-map'].every(href => credits.links.some(link => link[0] === href)));
+  // "How it's computed" is closed at first and opens from its heading.
+  const method = await page.evaluate('(async () => { const d = document.getElementById("method"), s = d.querySelector("summary"), body = d.querySelector(".method-body"); const closed = !d.open && !body.checkVisibility(); s.focus(); const focusable = document.activeElement === s; s.click(); await new Promise(resolve => requestAnimationFrame(resolve)); const opened = d.open && body.checkVisibility() && body.getBoundingClientRect().height > 40; s.click(); return { tag: d.tagName, closed, focusable, opened, again: !d.open, label: s.textContent.trim(), cursor: getComputedStyle(s).cursor }; })()');
+  check('"How it\'s computed" is a details block: closed at first, opened and closed again by its heading', method.tag === 'DETAILS' && method.closed && method.focusable && method.opened && method.again && method.label === "How it's computed" && method.cursor === 'pointer', JSON.stringify(method));
   check('"How it\'s computed" names routing.reachable_edges, PostGIS and pgRouting and the model limits',
     ['routing.reachable_edges', 'PostGIS', 'pgRouting', 'free-flow', 'no traffic', 'no signals', 'no turn delays', 'not response times', 'service coverage', ...Object.values(meta.snapshot.software)].every(word => credits.method.includes(word)));
   const tokens = await page.evaluate('window.__check.tokens()');
@@ -805,10 +828,10 @@ async function desktopChecks(browser, meta, source) {
     await page.screenshot('desktop-keyboard.png');
   }
   await page.evaluate('document.activeElement.blur()');
-  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await page.send('Emulation.setEmulatedMedia', { features: [LIGHT_SCHEME, { name: 'prefers-reduced-motion', value: 'reduce' }] });
   const jumped = await page.evaluate(`(() => { document.getElementById("reset-view").click(); const m = window.__dallasMap.map; return !m.isMoving() && Math.abs(m.getZoom() - ${initial.zoom}) < 0.01; })()`);
   check('reduced motion: "Reset view" jumps without an animation', jumped);
-  await page.send('Emulation.setEmulatedMedia', { features: [] });
+  await page.send('Emulation.setEmulatedMedia', { features: [LIGHT_SCHEME] });
   await page.idle();
 
   await checkLowestZoom(page, 'desktop');
@@ -821,11 +844,135 @@ async function desktopChecks(browser, meta, source) {
   await page.evaluate('document.getElementById("reset-view").click()');
   await page.idle();
 
+  // The dark palette on screen: the fire-station view at street zoom on the page's own dark base map.
+  await page.evaluate('window.__dallasMap.setBasemap("dark").then(() => window.__dallasMap.setView("fire-stations")).then(() => { const m = window.__dallasMap.map; m.jumpTo({ center: m.getStyle().sources["fs-stations"].data.features[0].geometry.coordinates, zoom: 15 }); })');
+  await page.idle();
+  const darkTokens = await page.evaluate('window.__check.tokens()');
+  const darkShot = decodePng(await page.screenshot('desktop-dark-fire-stations-street.png'));
+  const mapLeft = await page.evaluate('Math.ceil(document.getElementById("map").getBoundingClientRect().left)');
+  await page.evaluate('window.__dallasMap.setBasemap("light").then(() => window.__dallasMap.setView("drive-time")).then(() => { try { localStorage.removeItem("dallas-map-basemap"); } catch (error) { /* nothing stored */ } document.getElementById("reset-view").click(); })');
+  await page.idle();
+  const lightTokens = await page.evaluate('window.__check.tokens()');
+  const seen = { dark: 0, light: 0, surface: 0 };
+  for (let y = 70; y < DESKTOP.height - 40; y += 2) {
+    for (let x = mapLeft + 10; x < DESKTOP.width - 70; x += 2) {
+      const at = pixel(darkShot, x, y);
+      if (colorGap(at, hexColor(darkTokens['--within'])) <= 10) seen.dark++;
+      else if (colorGap(at, hexColor(lightTokens['--within'])) <= 10) seen.light++;
+      else if (colorGap(at, hexColor(darkTokens['--map'])) <= 4) seen.surface++;
+    }
+  }
+  check('dark palette on screen: on the dark base map the road within 4 minutes is drawn in the dark tone\'s blue on the dark surface, and nothing in the light tone\'s blue',
+    darkTokens['--within'] !== lightTokens['--within'] && seen.dark > 1000 && seen.light === 0 && seen.surface > 20000, `${darkTokens['--within']} on ${darkTokens['--map']}: ${seen.dark} line samples, ${seen.surface} surface samples, ${seen.light} in ${lightTokens['--within']}`);
+
   const layout = await page.evaluate('window.__check.layout()');
   check('desktop: nothing scrolls sideways and the page itself does not scroll', layout.pageScroll <= 0 && layout.panelScroll <= 0 && layout.wide.length === 0 && layout.vertical <= 0, layout.wide.join('; '));
   check('the smallest text is at least 12 px', layout.smallest >= 12, `${layout.smallest}px in ${layout.smallestIn}`);
-  await page.finish('desktop');
+  await page.finish('desktop, OpenFreeMap blocked (its own failed requests are expected)');
   return { tokens };
+}
+
+// The page with its tile basemaps: appearance, basemap switching, credit line, stored choices.
+async function basemapChecks(browser) {
+  section(`Single file at ${DESKTOP.width}x${DESKTOP.height} with tile basemaps: appearance and basemap`);
+  const ownFile = pathToFileURL(SINGLE_FILE).href;
+  const page = await browser.newPage(DESKTOP, { ownFile });
+  const scheme = value => page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+  const stateNow = () => page.evaluate(`(() => { const a = window.__dallasMap, m = a.map, root = document.documentElement, shown = id => m.getLayer(id) ? m.getLayoutProperty(id, "visibility") !== "none" : null,
+    labels = set => m.getStyle().layers.filter(l => l.type === "symbol" && l.id.startsWith(set) && (l.layout || {}).visibility !== "none").length, tone = getComputedStyle(root);
+    const stored = key => { try { return localStorage.getItem(key); } catch (error) { return "no storage"; } };
+    return { appearance: a.appearance, theme: a.theme, basemap: a.basemap, mode: a.basemapMode, dataTheme: root.dataset.theme, dataAppearance: root.dataset.appearance, tone: root.dataset.tone, scheme: tone.colorScheme, page: getComputedStyle(document.body).backgroundColor,
+      light: shown("bl-background"), dark: shown("bd-background"), imagery: shown("imagery"), lightLabels: labels("bl-"), darkLabels: labels("bd-"),
+      radioAppearance: (document.querySelector("input[name=appearance]:checked") || {}).value, radioBasemap: (document.querySelector("input[name=basemap]:checked") || {}).value,
+      attribution: document.querySelector(".maplibregl-ctrl-attrib").textContent.trim(), within: m.getPaintProperty("fs-within-major", "line-color"), token: tone.getPropertyValue("--within").trim(),
+      lines: m.getStyle().sources["dt-major"].data.features.length, storedAppearance: stored("dallas-map-appearance"), storedBasemap: stored("dallas-map-basemap"),
+      note: [...document.querySelectorAll("#panel-drive-time .basemap-roads")].every(el => el.getClientRects().length > 0) && [...document.querySelectorAll("#panel-drive-time .own-roads")].every(el => el.getClientRects().length === 0) }; })()`);
+  // Waits until the tiles of the area in view are drawn (the sources take up a new camera with the next frame), 15 s at most.
+  const settle = () => page.evaluate('new Promise(resolve => { const m = window.__dallasMap.map, began = Date.now(); const look = () => (m.areTilesLoaded() && !m.isMoving()) || Date.now() - began > 15000 ? requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))) : setTimeout(look, 100); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(look, 150))); })');
+  const OFM_LINE = `Road data © OpenStreetMap contributors | ${OFM_CREDIT}`;
+
+  await scheme('dark');
+  await page.open(ownFile);
+  let now = await stateNow();
+  check('auto appearance, system dark: the page and the basemap start dark, with tile basemaps', now.appearance === 'auto' && now.theme === 'dark' && now.dataTheme === 'dark' && now.scheme === 'dark' && now.page === 'rgb(17, 22, 28)'
+    && now.basemap === 'dark' && now.mode === 'tiles' && now.dark && !now.light && !now.imagery && now.darkLabels > 5 && now.lightLabels === 0 && now.tone === 'dark' && now.radioAppearance === 'auto' && now.radioBasemap === 'dark', JSON.stringify(now).slice(0, 300));
+  check('dark basemap: the credit line names the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
+  check('with a tile basemap the legend has the note on roads without color instead of the gray-road row', now.note);
+  await settle();
+  await page.screenshot('tiles-dark.png');
+
+  await scheme('light');
+  await page.waitFor('window.__dallasMap.theme === "light" && window.__dallasMap.basemap === "light"', 'the page to follow the system setting');
+  now = await stateNow();
+  check('auto appearance follows the system setting while the page is open, and the basemap follows it', now.dataTheme === 'light' && now.scheme === 'light' && now.page === 'rgb(255, 255, 255)' && now.light && !now.dark && now.lightLabels > 5 && now.darkLabels === 0 && now.tone === 'light' && now.storedBasemap === null && now.radioBasemap === 'light', JSON.stringify(now).slice(0, 300));
+  check('light basemap: the credit line names the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
+  const lightColor = now.within;
+  await settle();
+  await page.screenshot('tiles-light.png');
+
+  await page.evaluate('document.getElementById("appearance-dark").click()');
+  await page.waitFor('window.__dallasMap.theme === "dark" && window.__dallasMap.basemap === "dark"', 'the dark appearance');
+  now = await stateNow();
+  check('the Dark choice wins over the system setting, is stored, and the lines take the colors for a dark basemap', now.appearance === 'dark' && now.dataAppearance === 'dark' && now.storedAppearance === 'dark' && now.dark && !now.light && now.within === now.token && now.within !== lightColor && now.lines > 0, `${lightColor} on light, ${now.within} on dark`);
+
+  await page.evaluate('document.getElementById("basemap-imagery").click()');
+  await page.waitFor('window.__dallasMap.basemap === "imagery"', 'the imagery basemap');
+  now = await stateNow();
+  check('imagery: the photos show under the dark style\'s names, the choice is stored and the page\'s own lines stay', now.imagery && !now.dark && !now.light && now.darkLabels > 5 && now.tone === 'dark' && now.storedBasemap === 'imagery' && now.radioBasemap === 'imagery' && now.lines > 0, JSON.stringify(now).slice(0, 200));
+  check('imagery: the credit line adds the USGS', now.attribution === `${OFM_LINE} | ${USGS_CREDIT}`, now.attribution);
+  await settle();
+  await page.screenshot('tiles-imagery.png');
+  await page.evaluate('window.__dallasMap.setAppearance("light")');
+  now = await stateNow();
+  check('imagery stays when the appearance changes', now.theme === 'light' && now.basemap === 'imagery' && now.imagery && now.tone === 'dark');
+  const start = await page.evaluate('window.__dallasMap.data.meta.scenarios.cityhall.start');
+  await page.evaluate(`void window.__dallasMap.map.jumpTo({ center: [${start.lon}, ${start.lat}], zoom: 16 })`);
+  await settle();
+  check('imagery at street zoom asks the NAIP service for the sharper photos', page.requests.some(url => url.startsWith('https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=')) && page.requests.some(url => url.startsWith('https://basemap.nationalmap.gov/')));
+  await page.screenshot('tiles-imagery-street.png');
+
+  // A second visit: the stored appearance and the stored Imagery come back; a stored Light or Dark basemap does not.
+  await page.open(ownFile);
+  now = await stateNow();
+  check('a second visit starts in the stored appearance and on the stored imagery', now.appearance === 'light' && now.theme === 'light' && now.basemap === 'imagery' && now.imagery && now.radioBasemap === 'imagery');
+  const api = await page.evaluate('(async () => { const a = window.__dallasMap; await a.setBasemap("dark"); const first = [a.basemap, a.theme, document.documentElement.dataset.tone].join(" "); await a.setAppearance("auto"); return { first, then: [a.appearance, a.theme, a.basemap].join(" "), refused: await a.setBasemap("nowhere").then(() => false, () => true) }; })()');
+  check('setBasemap and setAppearance of window.__dallasMap work, and an unknown name is refused', api.first === 'dark light dark' && api.then === 'auto light dark' && api.refused, JSON.stringify(api));
+  await page.open(ownFile);
+  now = await stateNow();
+  check('a stored Dark basemap does not outlast the visit: the basemap starts in the appearance', now.basemap === 'light' && now.theme === 'light' && now.storedBasemap === 'dark');
+  // Real key presses on the two radio groups and on the heading of the collapsed block.
+  const pressEnter = async () => { for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', Object.assign({ type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 }, type === 'keyDown' ? { text: '\r' } : {})); };
+  await page.evaluate('document.getElementById("appearance-auto").focus()');
+  await page.key('ArrowRight', 'ArrowRight', 39);
+  await page.waitFor('window.__dallasMap.appearance === "light"', 'the arrow key on the appearance group', 5000);
+  await page.evaluate('document.getElementById("basemap-light").focus()');
+  await page.key('ArrowRight', 'ArrowRight', 39);
+  await page.waitFor('window.__dallasMap.basemap === "dark"', 'the arrow key on the basemap group', 5000);
+  await page.evaluate('document.querySelector("#method > summary").focus()');
+  await pressEnter();
+  const afterEnter = await page.evaluate('document.getElementById("method").open');
+  await page.key(' ', 'Space', 32);
+  const afterSpace = await page.evaluate('document.getElementById("method").open');
+  now = await stateNow();
+  check('keyboard: an arrow key moves the appearance and the basemap choice, Enter opens How it is computed and Space closes it',
+    now.appearance === 'light' && now.radioAppearance === 'light' && now.basemap === 'dark' && now.radioBasemap === 'dark' && now.storedBasemap === 'dark' && afterEnter === true && afterSpace === false,
+    `appearance ${now.appearance}, basemap ${now.basemap}, block open after Enter: ${afterEnter}, after Space: ${afterSpace}`);
+  await settle();
+  await page.evaluate('(() => { try { localStorage.clear(); } catch (error) { /* nothing stored */ } })()');
+  await page.finish('tile basemaps');
+
+  // The two USGS hosts blocked: Imagery is withdrawn instead of leaving an empty map.
+  const noPhotos = await browser.newPage(DESKTOP, { ownFile, blocked: ['*://basemap.nationalmap.gov/*', '*://imagery.nationalmap.gov/*'], expected: ['ERR_BLOCKED_BY_CLIENT', '(inspector)'] });
+  await noPhotos.open(ownFile);
+  await noPhotos.evaluate('document.getElementById("basemap-imagery").click()');
+  await noPhotos.waitFor('document.getElementById("basemap-imagery").disabled', 'the imagery to be withdrawn', 10000);
+  const withdrawn = await noPhotos.evaluate(`(async () => { const a = window.__dallasMap, note = document.getElementById("basemap-note"); let stored = null; try { stored = localStorage.getItem("dallas-map-basemap"); localStorage.clear(); } catch (error) { /* nothing stored */ }
+    return { basemap: a.basemap, tone: document.documentElement.dataset.tone, radio: (document.querySelector("input[name=basemap]:checked") || {}).value, note: note.hidden ? "" : note.textContent, stored,
+      shown: a.map.getLayoutProperty("imagery", "visibility"), attribution: document.querySelector(".maplibregl-ctrl-attrib").textContent.trim(), refused: await a.setBasemap("imagery").then(() => false, () => true) }; })()`);
+  check('imagery that does not load is withdrawn: the map goes back to the basemap of the appearance, the choice is switched off and a note says so',
+    withdrawn.basemap === 'light' && withdrawn.tone === 'light' && withdrawn.radio === 'light' && withdrawn.note === 'Imagery is not available right now.' && withdrawn.stored !== 'imagery' && withdrawn.shown === 'none'
+    && withdrawn.attribution === OFM_LINE && withdrawn.refused && noPhotos.warnings.filter(text => text.includes('console.warn')).length === 1, JSON.stringify(withdrawn));
+  await noPhotos.finish('imagery hosts blocked (their own failed requests are expected)');
 }
 
 async function phoneChecks(browser, meta) {
@@ -938,7 +1085,7 @@ async function withoutMap(page, meta, url, message, screenshot) {
   const shown = await page.evaluate('(() => { const status = document.getElementById("map-status"); return { message: status.hidden ? "" : status.innerText, panel: document.getElementById("panel-drive-time").innerText, canvas: document.querySelectorAll("#map canvas").length, tooltip: document.getElementById("tooltip").hidden }; })()');
   check('a plain message replaces the map', message.test(shown.message) && shown.canvas === 0 && shown.tooltip, plain(shown.message));
   check('the panel keeps its numbers, the method and the credits', panelStrings(meta, 'drive-time').every(text => plain(shown.panel).includes(plain(text)))
-    && await page.evaluate('!document.getElementById("credits").hidden && document.getElementById("credits").querySelectorAll("a").length === 2 && document.getElementById("method").innerText.includes("routing.reachable_edges")'));
+    && await page.evaluate('!document.getElementById("credits").hidden && document.getElementById("credits").querySelectorAll("a").length === 4 && document.getElementById("method").textContent.includes("routing.reachable_edges")'));
   await page.evaluate('document.getElementById("view-fire-stations").click()');
   check('the view switch still changes the panel and the hash', await page.evaluate('!document.getElementById("panel-fire-stations").hidden && document.getElementById("panel-drive-time").hidden && location.hash === "#fire-stations"'));
   await page.screenshot(screenshot);
@@ -961,7 +1108,7 @@ async function fallbackChecks(browser, meta) {
     section('Page over HTTP with meta.json blocked');
     const noMeta = await browser.newPage(DESKTOP, { ownOrigin: origin, blocked: ['*/data/meta.json'], expected: ['ERR_BLOCKED_BY_CLIENT', 'Loading meta.json failed', '(inspector)'] });
     await noMeta.open(`${origin}/index.html`, { expectFailure: true });
-    const bare = await noMeta.evaluate('({ panel: document.getElementById("panel-status").innerText, map: document.getElementById("map-status").innerText, title: document.getElementById("title").innerText, radios: document.querySelectorAll("input[name=view]").length, method: document.getElementById("method").innerText.length })');
+    const bare = await noMeta.evaluate('({ panel: document.getElementById("panel-status").innerText, map: document.getElementById("map-status").innerText, title: document.getElementById("title").innerText, radios: document.querySelectorAll("input[name=view]").length, method: document.getElementById("method").textContent.length })');
     check('without its numbers the page says so in the panel and in the map area, and keeps its title, view switch and method',
       /numbers did not load/.test(bare.panel) && /map data did not load/.test(bare.map) && bare.title === 'Dallas Drive-Time Map' && bare.radios === 3 && bare.method > 300, `${plain(bare.panel)} | ${plain(bare.map)}`);
     await noMeta.screenshot('fallback-no-numbers.png');
@@ -1009,6 +1156,7 @@ async function main() {
     await timingChecks(browser, DESKTOP, `${DESKTOP.width}x${DESKTOP.height}`, 3);
     await timingChecks(browser, PHONE, `${PHONE.width}x${PHONE.height} phone emulation`, 2);
     await desktopChecks(browser, meta, source);
+    await basemapChecks(browser);
     await phoneChecks(browser, meta);
     await servedChecks(browser, meta);
     await fallbackChecks(browser, meta);

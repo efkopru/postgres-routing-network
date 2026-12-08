@@ -8,7 +8,7 @@ Data and tools for a pan-and-zoom map of the Dallas network with three views tha
 | `tools/interactive_map/page/index.html` | The page source: one HTML document with inline CSS and JavaScript and no data |
 | `tools/interactive_map/build_page.py` | Copies the page next to the data and writes the single-file variant |
 | `tools/interactive_map/check_page.mjs` | Opens the built page in headless Chrome, checks it and saves screenshots (Node, no dependencies) |
-| `tools/interactive_map/README.md` | This file: rebuild commands, the data format, the page and its checks, licensing |
+| `tools/interactive_map/README.md` | This file: rebuild commands, the data format, the page (appearance, basemaps, colors) and its checks, licensing |
 | `tests/test_interactive_map.py` | Unit tests of the exporter's helpers and of its agreement with the figure scripts (no database) |
 | `tests/test_interactive_map_page.py` | Unit tests of the page source and of the build step (no database, no browser) |
 | `outputs/dallas-map/data/` | `meta.json`, `context.json`, `network.json`, `reach.json` (`outputs/` is ignored by Git) |
@@ -30,7 +30,7 @@ The map is a local page; nothing is hosted.
 
   Then open `http://127.0.0.1:8791/`.
 
-Both need an internet connection, because the page loads its map library and its typefaces from public hosts (see *Rebuild and check*).
+Both need an internet connection, because the page loads its map library, its typefaces and its basemaps from public hosts (see *Rebuild and check*). Without the basemap hosts the map still works: it draws its own roads, water and place names (see *Basemaps*).
 
 ## Rebuild the data
 
@@ -171,7 +171,7 @@ Where a figure derives a shown number from other shown numbers, so does the expo
 
 ### context.json
 
-Plain GeoJSON-like records for the base map. Geometry is simplified with a tolerance of about 16 feet (`5.0` in UTM zone 14N meters) and written with 5 decimals. The header holds `counts` and `"decimals": 5`.
+Plain GeoJSON-like records for the city limit and for the page's own base map (lakes and rivers, drawn only in the fallback without a tile basemap). Geometry is simplified with a tolerance of about 16 feet (`5.0` in UTM zone 14N meters) and written with 5 decimals. The header holds `counts` and `"decimals": 5`.
 
 | Record | Geometry |
 | --- | --- |
@@ -238,12 +238,12 @@ Notes for drawing and lookups:
 
 ## Rebuild and check
 
-The page is `page/index.html`: one HTML document with inline CSS and JavaScript and no data. It draws with MapLibre GL JS 4.7.1 and sets its text in Barlow Semi Condensed and Public Sans. Those come from `cdnjs.cloudflare.com`, `fonts.googleapis.com` and `fonts.gstatic.com`; the page asks no other host for anything, and its map style has no tiles, sprite or glyphs, so the map is drawn from the four data files alone and the labels are HTML.
+The page is `page/index.html`: one HTML document with inline CSS and JavaScript and no data. It draws with MapLibre GL JS 4.7.1 and sets its text in Barlow Semi Condensed and Public Sans. Those come from `cdnjs.cloudflare.com`, `fonts.googleapis.com` and `fonts.gstatic.com`. The basemaps come from three more hosts: `tiles.openfreemap.org` (two style documents, vector tiles, glyphs and a sprite), `basemap.nationalmap.gov` and `imagery.nationalmap.gov` (imagery). The page asks no other host for anything. Everything the views show (colored roads, marks, the city limit, the numbers) is drawn from the four data files; the basemap lies under and around it, and its names above the colored roads.
 
 ```powershell
 .\.venv\Scripts\python.exe -B tools\interactive_map\build_page.py    # no database; writes the two outputs below
-node tools\interactive_map\check_page.mjs                            # headless Chrome, about half a minute
-node tools\interactive_map\check_page.mjs --software-gl              # the same with software WebGL (SwiftShader), two to three minutes
+node tools\interactive_map\check_page.mjs                            # headless Chrome, about half a minute; needs the network for the basemaps
+node tools\interactive_map\check_page.mjs --software-gl              # the same with software WebGL (SwiftShader), slower
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -p "test_*.py"
 ```
 
@@ -252,47 +252,99 @@ node tools\interactive_map\check_page.mjs --software-gl              # the same 
 | Output | Use |
 | --- | --- |
 | `outputs/dallas-map/index.html` | A copy of the page next to `data/`. It fetches `data/meta.json`, `data/context.json`, `data/network.json` and `data/reach.json` by relative path, so it needs a web server. To publish the page, serve this file and the four data files; `checks/` is not part of it |
-| `outputs/dallas-drive-time-map.html` | The single-file variant (4.3 MB): the same page with each data file in a `<script type="application/json" id="data-meta">` tag (`data-context`, `data-network`, `data-reach`) where the page source has its `inline-data` comment. It opens from disk. The files' text is unchanged except that every `<` is written as the JSON escape `\u003c`, so no name in the data can end the tag; the parsed values are the same. The page's loader uses a tag when it finds one and fetches the file otherwise |
+| `outputs/dallas-drive-time-map.html` | The single-file variant (4.4 MB): the same page with each data file in a `<script type="application/json" id="data-meta">` tag (`data-context`, `data-network`, `data-reach`) where the page source has its `inline-data` comment. It opens from disk. The files' text is unchanged except that every `<` is written as the JSON escape `\u003c`, so no name in the data can end the tag; the parsed values are the same. The page's loader uses a tag when it finds one and fetches the file otherwise |
 
 Run `build_page.py` again after every change to the page or to the data; `check_page.mjs` fails when the built files do not match the page source.
 
+### Appearance
+
+The panel's header has a radio group *Appearance* with Auto, Light and Dark. Auto follows the system setting (`prefers-color-scheme`) and keeps following it while the page is open. The choice is kept in `localStorage` under `dallas-map-appearance`; where storage is not allowed it lasts for the visit. A short script in the document's head sets `data-appearance` (`auto`, `light` or `dark`) and `data-theme` (`light` or `dark`) on the `html` element before the first paint, so the page does not flash in the other appearance.
+
+Every interface color is a token with a light value in the `:root` block of the style sheet and a dark value in the `:root[data-theme="dark"]` block: page, ink, muted and faint text, hairlines, raised and pressed surfaces, the focus ring, the translucent backing of the scale bar, the credit line and the map labels, edges and shadows. The segmented controls, buttons, tooltip, status messages, the map's own labels and MapLibre's controls (zoom buttons with their icons, *Reset view*, scale bar, credit line) all use these tokens.
+
+### Basemaps
+
+A radio group *Basemap* with Light, Dark and Imagery stands on the map, top left. At the start the basemap matches the appearance, unless Imagery was chosen on an earlier visit (`localStorage`, `dallas-map-basemap`). A Light or Dark choice is stored as well but not read at the start: on the next visit the basemap follows the appearance again. When the appearance changes, a Light or Dark basemap follows it and Imagery stays. A choice made on the control always wins and is stored.
+
+| Basemap | Source | Terms |
+| --- | --- | --- |
+| Light | OpenFreeMap vector tiles in the style `https://tiles.openfreemap.org/styles/positron` | Free, no key and no limit, commercial use allowed; attribution required: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap |
+| Dark | The same tiles in the style `https://tiles.openfreemap.org/styles/dark` | As above |
+| Imagery | USGS The National Map: the cached tiles of `USGSImageryOnly` on `basemap.nationalmap.gov` (levels 0 to 16) and, from map zoom 15.5 on, the `USGSNAIPImagery` image service on `imagery.nationalmap.gov`, drawn over the cached tiles, which keep showing while it answers (0.5 to 3 seconds per tile) | Public domain; credit: USDA, USGS The National Map: Orthoimagery |
+
+The sources were checked on Dec. 7, 2026; none needs a key.
+
+- The page fetches the two style documents before it creates the map (4 seconds at most) and builds one style from them: the vector source `openmaptiles`, the glyphs and the sprite, both styles' layers with prefixed ids (`bl-` light, `bd-` dark), and the two imagery sources. A basemap switch only flips the visibility of layers, so the page's own sources and the camera stay.
+- Order from the bottom: the surface; the light and the dark basemap without their names; the imagery; the view's colored lines on their casings and the city limit; the basemaps' names; the trip routes, the closed bridges, the outline of the road under the pointer and the dots. The names therefore stay readable on the colored roads. Each name gets a halo, white on the light basemap and black on the dark one. On the light basemap the street names, which stand right on the colored lines, are also darkened (`#2b2f36`) and get a wider, opaque halo. Imagery shows the dark style's names, in white with a dark halo. The basemap's own label for the city of Dallas is left out, because the page's start mark and its callout stand there.
+- The imagery is muted a little (less saturation, a lower brightest value) so that the lines read on the photos.
+- Two small changes keep the console clean with the OpenFreeMap styles as they are: a filter that compares a property with a number first asks whether the feature has the property (the feature is left out either way), and an icon or pattern that a style names but the sprite lacks is replaced by an empty image.
+- The credit line on the map is the page's own: always `Road data © OpenStreetMap contributors` (linked), then `OpenFreeMap © OpenMapTiles Data from OpenStreetMap` while a vector basemap or its names show, then `USDA, USGS The National Map: Orthoimagery` on Imagery. On a narrow map, where the line would reach over the scale bar, the scale bar moves up above it.
+- Fallback: when either style document does not arrive, or the vector source fails before its first tile is drawn, the page draws its own base map as it did before it had basemaps: surface, lakes, rivers and every edge of `network.json` in gray, in a light and a dark variant, with the ten place names of `meta.json` as HTML labels. One `console.warn` says so; nothing is logged as an error and `ready` still resolves. `window.__dallasMap.basemapMode` is then `"canvas"` instead of `"tiles"`. Imagery is still offered, and its credit shows while it is chosen. A failed tile, sprite or glyph request later on is logged with the same single warning and changes nothing else: the map keeps the basemap it has.
+- Imagery that does not load is withdrawn. When a tile of the cached imagery fails and none has arrived 1.5 seconds later, the map goes back to the appearance's basemap, the Imagery choice is switched off for the visit, a note on the map says *Imagery is not available right now.*, and the failed choice is not kept for the next visit. Once an imagery tile has arrived, a later failure only logs the warning.
+- With a tile basemap the page does not draw its gray road network, its lakes and rivers or its own place names, and does not hand the 184,020 gray lines to the map at all. The legend's row for uncolored roads is then a plain note (*Roads without color: ...*).
+
+### Colors
+
+The map colors follow the **basemap**, not the appearance: one palette for the light basemap (`[data-tone="light"]` in the style sheet), one for the dark basemap and for imagery (`[data-tone="dark"]`). The map's paint reads these tokens, and the legend keys and the panel's two small charts stand on an inset in the tone's surface color (`#f2f3f0`, the light basemap's ground; `#14181d` for the dark basemap and imagery), so a key looks like its line on the map even when the appearance and the basemap differ. Text never uses a series color.
+
+| Role | On the light basemap | On the dark basemap and imagery |
+| --- | --- | --- |
+| Drive time 0–2, 2–4, 4–6, 6–8 min | `#d6a100`, `#e04e00`, `#b81419`, `#6e061a` | `#fff3b0`, `#ffb84a`, `#ff7433`, `#e5334a` |
+| Fire stations: within 4 min, beyond | `#0072b2`, `#d55e00` | `#4aa3df`, `#e67d2a` |
+| Closure: still reached, lost, closed bridges | `#5d6b78`, `#d55e00`, `#b0103a` | `#8d9eae`, `#e67d2a`, `#dd2440` |
+| Trip with the bridges open, closed (dashed) | `#0072b2`, `#d55e00` | `#4aa3df`, `#e67d2a` |
+| Backing of the two trip lines | white | `#dfe5ea`; `#0b0e12` on imagery |
+| City limit (dashed) | `#101126` at 50% | `#ffffff` at 40%; at 55% on imagery |
+| Marks (dots, crosshair, outline of the picked road) | ink `#101126` with a white ring | white with a dark ring `#0b0e12` |
+| Own road network in the fallback, in the city and outside | `#9ba8b4` and `#c5cdd5`, `#bcc5ce` and `#d7dde3` | `#5c6773` and `#414b55`, `#3d4650` and `#2f373f` |
+
+- The time ramp is a heat ramp, from yellow (nearest) through orange and red to dark red (farthest) in both palettes, and gets darker step by step; blue and vermilion separate within from beyond for the common color-vision deficiencies; red is used only for the closed bridges; road still reached is a neutral gray.
+- From zoom 11.5 on every colored road piece of a view stands on a casing 1.4 pixels wider than the line: ink at 45% on the light basemap, black at 60% on the dark one and at 75% on imagery. It keeps the light end of the ramp and lines over photos legible.
+- The two trip lines stand, at every zoom, on a backing of their own that shows as an edge on both sides, and the closed bridges on a wider backing in the ring color of the marks. Lost road and the trip with the bridges closed share one orange, so that trip is drawn dashed, on the map and in its key.
+- The palettes were run through a palette validator (OKLCH lightness, color distance under simulated color-vision deficiencies, contrast with the surface). Both blue and vermilion pairs pass every check. The two time ramps pass the ramp checks for monotone lightness, step size and contrast of the end nearest the surface; both span more hue than the validator's single-hue rule allows, which is intended for a multi-hue ramp. The validator's lightness band for unordered categories does not apply to a ramp, whose ends leave it by design. Neighboring bands stay apart under simulated color-vision deficiencies (smallest distance 11.6 for deuteranopia on the light ramp; 7.6 for tritanopia on the dark ramp, where the lightness step also separates them). The yellow of the light ramp has 2.1:1 contrast with the surface, which the casing makes up for. In the closure view the gray is below the validator's chroma floor on purpose, and lost road and closed bridges differ by more than its floor for normal vision in both palettes.
+
 ### What the page does with the data
 
-- Base map: lakes, rivers and the city limit from `context.json`, and every edge of `network.json` in gray in four widths (freeway lanes; ramps with trunk and primary roads; secondary and tertiary roads; everything else), lighter outside the city limits (flag bit 2). The lines reach the map as a handful of `MultiLineString` features, never one feature per edge. They are spread over a few GeoJSON sources by road tier, so that the map's worker threads prepare them side by side; the pieces of each view are spread the same way.
+- Road lines reach the map as a handful of `MultiLineString` features, never one feature per edge. They are spread over a few GeoJSON sources by road tier, so that the map's worker threads prepare them side by side. This holds for the pieces of each view and, in the fallback without a tile basemap, for the gray road network (four widths: freeway lanes; ramps with trunk and primary roads; secondary and tertiary roads; everything else; fainter outside the city limits, flag bit 2: lighter in the light variant, darker in the dark one). The city limit from `context.json` is always drawn, as a dashed line.
 - A view's pieces are cut from the edge lines by fraction of length and cut again where the time crosses a limit (2, 4 and 6 minutes for drive time, 4 minutes for fire stations), as described under *reach.json*. Parts shorter than 1 m (3.3 feet) are not drawn, because under round line ends they would show as dots; the figures use the same limit. In the fire-station view the never-reached pieces on roads closed both ways in the model are not drawn, as in figure 05.
 - Pointing at the map picks the nearest edge within 8 pixels (14 for a finger and for the keyboard crosshair) from a uniform grid over the line segments, and reads the modeled time at that point by interpolating inside the piece that holds it. Where the pointer is also on the drawn line of a road of a higher tier (within half its width, plus half a pixel), that road is picked instead, because its line is the one drawn on top: freeway lanes, then ramps and highways, arterials, local streets. The tooltip and `window.__dallasMap.pick()` are built from the same record. The tooltip stands on the side of the picked point where it covers least of the highlighted road.
 - A view's own labels (City Hall, the closed bridges, the trip's ends) stand beside their marks and move to the other side, below or above where the map's edge, a control, another label or a mark is in the way; a label with no free place is left out. The three zoom buttons of the panel fit their area beside or below the map's own buttons where it would otherwise reach under them.
-- Every number in the panel is a display string of `meta.json` (`shown`, `shown_long`, `percent_shown` and the like); whole minutes and counts come from its `budget_seconds`, `threshold_seconds`, `station_count` and list lengths. Colors are the tokens in the `:root` block of the page's style sheet, which the map's paint reads at start, so the legend and the lines cannot differ.
+- Every number in the panel is a display string of `meta.json` (`shown`, `shown_long`, `percent_shown` and the like); whole minutes and counts come from its `budget_seconds`, `threshold_seconds`, `station_count` and list lengths. Colors are the tokens described under *Colors*, which the map's paint reads, so the legend and the lines cannot differ.
 - The address hash names the view: `#drive-time` (the default), `#fire-stations`, `#bridge-closure`.
-- The roads and the first view appear together, in one frame, once both are loaded; lakes, rivers and the city limit show before. A view's lines load unseen and then replace the view before in one frame; a view that was shown once stays loaded, so going back to it takes a frame. Below zoom 13.5 road lines have flat ends, which halves the triangles to draw where the lines are too thin to show the difference; from there on the ends are round.
+- *How it's computed* is a `<details>` block that is closed at first and opens from its heading; the credits below it always show.
+- The first view appears in one frame once its lines are loaded (in the fallback together with the gray roads); the basemap and the city limit show before. A view's lines load unseen and then replace the view before in one frame; a view that was shown once stays loaded, so going back to it takes a frame. Below zoom 13.5 road lines have flat ends, which halves the triangles to draw where the lines are too thin to show the difference; from there on the ends are round.
 
-For tests the page sets `window.__dallasMap`: `map` (the MapLibre map), `ready` (a promise that resolves when the first view is drawn, and rejects when the map cannot start), `setView(name)` (resolves when that view is drawn), `pick(lon, lat, radiusPx = 8)` (the tooltip's record at a position, or `null`), `shown` (the record of the open tooltip), `edgePoint(edgeIndex, fraction)`, `data` (`meta`, `context`, `network`, `reach` as decoded) and `timings`.
+For tests the page sets `window.__dallasMap`: `map` (the MapLibre map), `ready` (a promise that resolves when the first view is drawn, and rejects when the map cannot start), `setView(name)` (resolves when that view is drawn), `pick(lon, lat, radiusPx = 8)` (the tooltip's record at a position, or `null`), `shown` (the record of the open tooltip), `edgePoint(edgeIndex, fraction)`, `data` (`meta`, `context`, `network`, `reach` as decoded), `timings`, `setAppearance(name)` and `setBasemap(name)` (the latter resolves when the basemap is drawn), and the read-only `appearance`, `theme`, `basemap` and `basemapMode`.
 
 ### The browser check
 
-`check_page.mjs` needs Node 22 or later and Chrome (`CHROME_PATH`, default `C:/Program Files/Google/Chrome/Application/chrome.exe`); it has no dependencies and drives headless Chrome over the DevTools Protocol. A run has five parts:
+`check_page.mjs` needs Node 22 or later and Chrome (`CHROME_PATH`, default `C:/Program Files/Google/Chrome/Application/chrome.exe`); it has no dependencies and drives headless Chrome over the DevTools Protocol. It needs the network, because every part but the second loads the basemap styles or tiles. Every page starts with the light appearance emulated, whatever the machine's setting. A run has six parts:
 
 1. Timings: the single-file variant is loaded a few times in pages that the check only drives (no network log and no attached workers, which slow a page down).
-2. The single file at 1440×900.
-3. The single file at 390×844 with touch emulation, and at 375 px.
-4. `outputs/dallas-map/index.html` over a local HTTP server, fetching its four data files.
-5. The page when it cannot start: the map library blocked, a data file blocked, `meta.json` blocked, and a browser without WebGL.
+2. The single file at 1440×900 with the OpenFreeMap host blocked, so that the page falls back to its own base map. The pixel checks need this: on a tile basemap the basemap's names lie above the colored lines.
+3. The single file at 1440×900 with its tile basemaps: appearance, basemap switching, credit line, stored choices, key presses on the new controls, and the withdrawal of imagery with the USGS hosts blocked.
+4. The single file at 390×844 with touch emulation, and at 375 px.
+5. `outputs/dallas-map/index.html` over a local HTTP server, fetching its four data files.
+6. The page when it cannot start: the map library blocked, a data file blocked, `meta.json` blocked, and a browser without WebGL.
 
 Its exit code is 0 only when every check passes:
 
-- in parts 2 to 5, no console error, uncaught exception, failed request or request to a host other than the three named above, workers included (the requests part 5 blocks on purpose excepted);
-- the document basics (title, description, viewport, no `100vh`), the controls, the licensing statement with its two links, and the attribution on the map;
+- in parts 2 to 6, no console error, uncaught exception, failed request or request to a host other than the six named above, workers included (the requests a part blocks on purpose excepted);
+- with the OpenFreeMap host blocked: the page draws its own gray roads and place names, shows the legend row for other roads, logs one warning and no error, and its style has no glyphs, sprite or text layer;
+- appearance and basemap: with the system set to dark the page and the basemap start dark; Auto follows a change of the system setting while the page is open; a choice of Dark is stored and repaints the lines in the dark palette; Imagery shows the photos under the dark style's names, stays when the appearance changes, is stored and comes back on the next visit, while a stored Light or Dark basemap does not; at street zoom the NAIP service is asked; the credit line reads as described for each basemap; `setAppearance` and `setBasemap` work and refuse unknown names; with the two USGS hosts blocked, Imagery is withdrawn with its note and the map is back on the appearance's basemap; real key presses move the appearance and the basemap choice (arrow key) and open and close *How it's computed* (Enter, Space);
+- *How it's computed* is closed at first and opens and closes from its heading;
+- the document basics (title, description, viewport, no `100vh`), the controls, the licensing statement with its two links, the basemap credits with theirs, and the attribution on the map;
 - each view: radio button, panel and hash follow; every number of the view appears in the panel as `meta.json` gives it; no two map labels touch;
 - `pick()` at sample points, printed as the tooltip would say them: the City Hall start node, a road beside a fire station, a stretch no station reaches, the closed express lanes, a road outside the city limits, a closed bridge segment, the end of the trip (against the trip times in `meta.json`), a road in the lost area; at the opening zoom, a pointer on the middle of a freeway line names freeway lanes;
 - a real mouse move and a real tap open the tooltip, and its time equals the linear interpolation of the piece's two end times;
-- screen pixels against the palette: a block that the 8-minute budget cuts mid-block is colored up to the cut and gray after it, a block changes band where the time crosses 4:00, lost road is orange, the two trips have their colors, station dots are ink with a white ring;
+- screen pixels against the palette for the light basemap, in part 2: a block that the 8-minute budget cuts mid-block is colored up to the cut and gray after it, a block changes band where the time crosses 4:00, lost road is orange, the two trips have their colors, station dots are ink with a white ring. For the dark palette, part 2 counts screen pixels of the fire-station view at street zoom on the page's own dark base map (the dark tone's blue on the dark surface, nothing in the light tone's blue), and part 3 compares one layer's paint (the fire-station view's within color) with its token; the other dark colors are not checked on screen;
 - the length of the lines handed to the map, per band and class, against `meta.json` (they are about 0.25% shorter: about 0.04% from simplifying the lines, the rest from the page's fixed meters-per-degree constants);
 - keyboard use (arrow keys on the view switch and on the map, plus and minus, the crosshair that reads out the road at the center), reduced motion, switches asked for in quick succession, and the lowest zoom showing the whole extract after dragging and after a window resize;
-- at 390 px and 375 px, nothing reaches past the screen, nothing scrolls sideways and no text is under 12 px; at 390 px, after each of the closure view's two zoom buttons, no map label is cut by the map's edge or lies under a control;
+- at 390 px and 375 px, nothing reaches past the screen or past the map-key inset it stands in, nothing scrolls sideways and no text is under 12 px; at 390 px, after each of the closure view's two zoom buttons, no map label is cut by the map's edge or lies under a control;
 - when the map cannot start, a plain message stands in the map area and the panel keeps its numbers, its view switch and the credits; without `meta.json` the panel says that the numbers did not load and keeps its title, view switch and method;
 - every load in part 1 draws the map within 10 seconds and every view switch finishes within 5 seconds.
 
-It prints what it measured in part 1 and saves screenshots to `outputs/dallas-map/checks/`. The times vary from run to run. On the machine these files were written on (Intel Iris Xe graphics, headless Chrome 158) the map was drawn 0.9 to 2.0 seconds after navigation; a view opened in 0.1 to 0.5 second the first time and in less than 0.1 second once it had been shown. With software WebGL (`--software-gl`, SwiftShader) the same steps took 3.2 to 6.1 seconds, 1.3 to 3.3 seconds and up to 0.2 second at 1440×900.
+It prints what it measured in part 1 and saves screenshots to `outputs/dallas-map/checks/`. The times vary from run to run and, with a tile basemap, with the network. On the machine these files were written on (Intel Iris Xe graphics, headless Chrome 158) the map with a tile basemap was drawn 0.5 to 1.4 seconds after navigation; a view opened in 0.1 to 0.3 second the first time and in less than 0.1 second once it had been shown. With software WebGL (`--software-gl`, SwiftShader) the same checks passed on the final build; there the map was drawn 1.2 to 2.6 seconds after navigation, and a view opened in 0.4 to 1.5 seconds the first time and in less than 0.25 second once it had been shown. Console warnings are printed as notes; the only ones expected are the fallback's in part 2 and the one for the blocked imagery in part 3.
 
 ## Licensing
 
@@ -301,6 +353,11 @@ Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0, Geofa
 - [OpenStreetMap copyright and license](https://www.openstreetmap.org/copyright)
 - [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/)
 
-`meta.json` carries the same statement and links under `credits`; the map must show them, and `© OpenStreetMap contributors` on the map itself. The data files in `outputs/` are derived from the OpenStreetMap extract and stay out of Git with it.
+Basemaps: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Imagery: USDA and USGS, The National Map: Orthoimagery; map services and data available from U.S. Geological Survey, National Geospatial Program.
 
-The page shows the statement, taken from `credits`, with both links as plain `<a href>` at the foot of its panel, and `© OpenStreetMap contributors`, linked to the copyright page, in the corner of the map. The single-file variant contains the simplified road data and is covered by the same statement. The page loads MapLibre GL JS (BSD 3-Clause license) and the typefaces Barlow Semi Condensed and Public Sans (SIL Open Font License 1.1) from the hosts named above; none of them is stored in this repository.
+- [OpenFreeMap](https://openfreemap.org/)
+- [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map)
+
+`meta.json` carries the road-data statement and its links under `credits`; the map must show them, and `© OpenStreetMap contributors` on the map itself. The data files in `outputs/` are derived from the OpenStreetMap extract and stay out of Git with it.
+
+The page shows the statement, taken from `credits`, with both links as plain `<a href>` at the foot of its panel, followed by the basemap credits with their two links, and `Road data © OpenStreetMap contributors`, linked to the copyright page, in the corner of the map together with the credit of the basemap that is showing (see *Basemaps*). The single-file variant contains the simplified road data and is covered by the same statement. The page loads MapLibre GL JS (BSD 3-Clause license), the typefaces Barlow Semi Condensed and Public Sans (SIL Open Font License 1.1), the OpenFreeMap styles, tiles, glyphs and sprite and the USGS imagery from the hosts named above; none of them is stored in this repository.
