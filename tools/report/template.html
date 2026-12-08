@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" data-appearance="auto" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Dallas road network report</title>
+<meta name="description" content="{{description}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<script>
+// Applies the stored or the system appearance before the first paint (the same stored choice as the map's).
+(function () {
+  var root = document.documentElement, appearance = 'auto';
+  try {
+    var stored = window.localStorage.getItem('dallas-map-appearance');
+    if (stored === 'light' || stored === 'dark') appearance = stored;
+  } catch (error) { /* no storage: the system setting decides */ }
+  var dark = appearance === 'dark' || (appearance === 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  root.setAttribute('data-appearance', appearance);
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  root.setAttribute('data-js', '');
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{{font_link}}
+<style>
+/* Interface tokens and typefaces: read from the map page source (tools/interactive_map/page/index.html) at build time. */
+:root {
+{{tokens_light}}
+}
+:root[data-theme="dark"] {
+{{tokens_dark}}
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 16px; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 400 17px/1.6 var(--font-body); font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
+}
+:root:not([data-js]) .needs-js { display: none !important; }
+.print-only { display: none; }
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+a:hover { text-decoration-color: var(--ink); }
+a:focus-visible, button:focus-visible, summary:focus-visible, iframe:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+code { font: 400 .92em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+.wrap { width: 100%; max-width: 1248px; margin: 0 auto; padding: 0 24px; }
+.measure { max-width: 70ch; }
+
+/* Header */
+.masthead { padding: 36px 0 28px; border-bottom: 1px solid var(--hair); }
+.topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.eyebrow, .label {
+  margin: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
+}
+h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 var(--font-display); text-wrap: balance; }
+.summary { margin: 18px 0 0; font-size: 19px; line-height: 1.55; }
+.meta { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.toc { margin-top: 22px; }
+.toc ul { display: flex; flex-wrap: wrap; gap: 2px 22px; margin: 0; padding: 0; list-style: none; }
+.toc a { display: inline-block; padding: 6px 0; font: 600 17px/1.2 var(--font-display); letter-spacing: .02em; text-decoration: none; }
+.toc a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
+
+/* Joined segments, as on the map: the appearance switch and the map views */
+.appearance { display: flex; align-items: center; gap: 12px; }
+.segments { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--page); }
+.segments label { position: relative; display: block; min-width: 0; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments span, .segments button {
+  display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 12px; margin: 0;
+  font: 600 15px/1.1 var(--font-display); letter-spacing: .01em; text-align: center;
+  color: var(--ink); background: var(--page); border: 0; border-left: 1px solid var(--ink); border-radius: 0;
+}
+.segments > :first-child span, .segments > button:first-child { border-left: 0; }
+.segments input:hover + span, .segments button:hover { background: var(--raised); }
+.segments input:checked + span { background: var(--ink); color: var(--page); }
+.segments button:active { background: var(--pressed); }
+.segments input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -4px; }
+.segments button { cursor: pointer; min-height: 42px; padding: 6px 16px; font-size: 17px; }
+.segments button:focus-visible { outline-offset: -5px; }
+.segments input:checked:focus-visible + span { outline-color: var(--page); }
+
+/* Sections */
+.part { padding: 56px 0 0; }
+.part > h2, .part-head h2 { margin: 0 0 14px; font: 600 clamp(28px, 3.2vw, 36px)/1.08 var(--font-display); }
+.part p { margin: 0 0 14px; }
+.lead { color: var(--muted); }
+
+/* Key findings */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; margin: 22px 0 0; padding: 0; list-style: none; }
+.tile { padding: 14px 0 24px; border-top: 1px solid var(--hair); }
+.tile b { display: block; font: 600 clamp(34px, 3.8vw, 46px)/1 var(--font-display); letter-spacing: -.005em; white-space: nowrap; }
+.tile span { display: block; margin-top: 8px; max-width: 34ch; font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+
+.findings { width: 100%; margin: 26px 0 0; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+.findings th, .findings td { padding: 13px 20px 13px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--hair); }
+.findings thead th { padding-top: 0; padding-bottom: 8px; border-top: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.findings tbody th { width: 24%; font: 600 18px/1.25 var(--font-display); }
+.findings td:last-child { width: 1%; padding-right: 0; white-space: nowrap; }
+.findings tbody tr:last-child > * { border-bottom: 1px solid var(--hair); }
+
+/* Figures */
+.figure { margin: 44px 0 0; padding-top: 22px; border-top: 1px solid var(--hair); }
+.figure h3 { margin: 8px 0 18px; max-width: 60ch; font: 600 clamp(24px, 2.6vw, 30px)/1.12 var(--font-display); text-wrap: balance; }
+.shot { display: block; border: 1px solid var(--hair); background: #ffffff; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot:focus-visible { outline-offset: 3px; }
+.figure .caption { margin: 14px 0 0; font-size: 16px; line-height: 1.55; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 28px; margin: 18px 0 0; padding: 0; list-style: none; }
+.keys li { padding: 10px 0 12px; border-top: 1px solid var(--hair); }
+.keys b { display: block; font: 600 26px/1.1 var(--font-display); white-space: nowrap; }
+.keys span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.figure-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.button {
+  appearance: none; display: inline-flex; align-items: center; min-height: 40px; margin: 0; padding: 8px 14px;
+  font: 600 16px/1.1 var(--font-display); letter-spacing: .01em; color: var(--ink); text-decoration: none;
+  background: var(--page); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer;
+}
+.button:hover { background: var(--raised); }
+.button:active { background: var(--pressed); }
+
+/* Interactive map */
+.map-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 22px 0 12px; }
+.map-box { position: relative; height: clamp(560px, 80vh, 900px); border: 1px solid var(--hair); background: var(--raised); }
+.map-box iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+.shield {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px;
+  cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.shield.off { display: none; }
+.shield span {
+  padding: 9px 16px; font: 600 17px/1.2 var(--font-display); letter-spacing: .01em;
+  color: var(--page); background: var(--ink); border-radius: 4px; opacity: 0; transition: opacity .15s;
+}
+.shield:hover span { opacity: .92; }
+/* Without a hovering pointer the hint stays in view, near the top of the map. */
+@media (hover: none) {
+  .shield { align-items: flex-start; padding-top: 56px; }
+  .shield span { opacity: .92; }
+}
+.map-note { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+
+/* How it's computed: closed at first, opened by its heading, as on the map */
+.method { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.method > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; }
+.method > summary::-webkit-details-marker { display: none; }
+.method > summary h2 { margin: 0; font: 600 clamp(28px, 3.2vw, 36px)/1.08 var(--font-display); }
+.method > summary::after {
+  content: ""; flex: none; width: 11px; height: 11px; margin: -6px 6px 0 0;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s;
+}
+.method[open] > summary::after { margin-top: 6px; transform: rotate(-135deg); }
+.method > summary:hover::after { border-color: var(--ink); }
+.method-body { padding: 4px 0 10px; }
+
+.limits { margin: 0; padding-left: 1.2em; }
+.limits li { margin: 0 0 10px; padding-left: .2em; }
+.sources { margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.sources li { padding: 10px 0; border-top: 1px solid var(--hair); }
+.sources li:last-child { border-bottom: 1px solid var(--hair); }
+.sources b { font-weight: 600; }
+.page-foot { margin: 56px 0 40px; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  body { font-size: 16px; }
+  .masthead { padding-top: 24px; }
+  h1 { margin-top: 16px; }
+  .summary { font-size: 17px; }
+  .part { padding-top: 44px; }
+  .tile b { font-size: 30px; }
+  .tile span { font-size: 14px; }
+  .findings, .findings tbody, .findings tr, .findings th, .findings td { display: block; width: auto !important; }
+  .findings thead { display: none; }
+  .findings tr { padding: 12px 0; border-top: 1px solid var(--hair); }
+  .findings tbody tr:last-child { border-bottom: 1px solid var(--hair); }
+  .findings th, .findings td, .findings tbody tr:last-child > * { padding: 0; border: 0; }
+  .findings td { margin-top: 6px; }
+  .findings td:last-child { white-space: normal; }
+  .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+  .keys b { font-size: 24px; }
+  .map-controls .segments { width: 100%; }
+  .segments button { padding: 6px 8px; font-size: 16px; }
+}
+@media (max-width: 400px) {
+  .tile b { font-size: 26px; }
+  .keys b { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@media print {
+  :root, :root[data-theme="dark"] {
+{{tokens_print}}
+  }
+  html { scroll-behavior: auto; }
+  body { font-size: 11pt; background: #ffffff; color: #000000; }
+  .wrap { max-width: none; padding: 0; }
+  .toc, .appearance, .needs-js, .map-controls, .map-box, .map-note, .figure-foot .button, noscript { display: none !important; }
+  .print-only { display: block; }
+  .part { padding-top: 24px; }
+  .figure { break-inside: avoid; page-break-inside: avoid; }
+  .shot { border-color: #c8c8c8; }
+  .method-body { display: block; }
+  .method::details-content { content-visibility: visible; }
+  .method > summary::after { display: none; }
+  a { text-decoration: none; }
+  .sources a[href^="http"]:not(.url)::after { content: " (" attr(href) ")"; }
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="topline">
+      <p class="eyebrow">Dallas, Texas · Road network report</p>
+      <div class="appearance needs-js" role="radiogroup" aria-labelledby="appearance-label">
+        <span class="label" id="appearance-label">Appearance</span>
+        <div class="segments">
+          <label><input type="radio" name="appearance" id="appearance-auto" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="appearance" id="appearance-light" value="light"><span>Light</span></label>
+          <label><input type="radio" name="appearance" id="appearance-dark" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+    </div>
+    <h1>Routing the Dallas street network with PostGIS and pgRouting</h1>
+    <div class="measure">
+      <p class="summary">{{summary}}</p>
+      <p class="meta">{{snapshot}}</p>
+    </div>
+    <nav class="toc" aria-label="Sections">
+      <ul>
+        <li><a href="#findings">Findings</a></li>
+        <li><a href="#figures">Figures</a></li>
+        <li><a href="#map">Map</a></li>
+        <li><a href="#method">Method</a></li>
+        <li><a href="#checks">Checks</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="#sources">Sources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="part" id="findings" aria-labelledby="findings-title">
+    <h2 id="findings-title">Key findings</h2>
+    <p class="measure lead">Each result below is drawn on one of the figures.</p>
+    <ul class="tiles">
+{{tiles}}
+    </ul>
+    <table class="findings">
+      <thead><tr><th scope="col">Question</th><th scope="col">Result on the Dallas network</th><th scope="col">Figure</th></tr></thead>
+      <tbody>
+{{findings}}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="part" id="figures" aria-labelledby="figures-title">
+    <h2 id="figures-title">Figures</h2>
+    <p class="measure lead">Each figure was computed from the database and is shown with its caption and the numbers it reports. Select a figure to open it at full size.</p>
+{{figures}}
+  </section>
+
+  <section class="part" id="map" aria-labelledby="map-title">
+    <h2 id="map-title">Interactive map</h2>
+    <p class="measure">The drive-time, fire-station and bridge-closure results as a map you can pan and zoom. Point at a road, or tap it, to read its name and its modeled drive time.</p>
+    <div class="map-controls">
+      <div class="segments needs-js" role="group" aria-label="Switch the map to a view">
+        <button type="button" data-map-view="drive-time">Drive time</button>
+        <button type="button" data-map-view="fire-stations">Fire stations</button>
+        <button type="button" data-map-view="bridge-closure">Bridge closure</button>
+      </div>
+      <a class="button" id="map-full" href="dallas-drive-time-map.html">Open the map full screen</a>
+    </div>
+    <div class="map-box" id="map-box">
+      <iframe id="map-frame" src="dallas-drive-time-map.html#drive-time" loading="lazy" title="Interactive map of modeled drive times on the Dallas street network"></iframe>
+      <div class="shield needs-js" id="map-shield" aria-hidden="true"><span>Click to use the map</span></div>
+    </div>
+    <p class="map-note needs-js">The buttons above switch the map's view, as its own View control does. The map scrolls with the page until you click it; move the pointer off the map to hand scrolling back to the page.</p>
+    <noscript><p class="map-note">The view buttons need JavaScript. The map is the file dallas-drive-time-map.html in the same folder as this report.</p></noscript>
+    <p class="print-only">The interactive map is not printed. Open the file dallas-drive-time-map.html, in the same folder as this report, in a browser.</p>
+  </section>
+
+  <section class="part" id="method" aria-label="How it's computed">
+    <details class="method">
+      <summary><h2>How it's computed</h2></summary>
+      <div class="method-body measure">
+        <p>The roads come from an OpenStreetMap extract. The import keeps the drivable ways that cross the city's bounding box widened by a margin, so roads in neighboring cities stay in the graph. It splits each way at the nodes it shares with other ways, so a junction exists only where OpenStreetMap records a shared node: a bridge does not join the road it crosses unless the two share a node there.</p>
+        <p>Each piece of road becomes an edge of a directed graph. An edge costs its length divided by its speed, in seconds, in every direction it is open; a one-way street is closed in the other direction.</p>
+        <p>Speeds are free-flow speeds: the posted limit where OpenStreetMap records one, and otherwise a default for the road class.</p>
+        <p>Routes come from pgRouting's Dijkstra search. Drive-time reach comes from <code>routing.reachable_edges</code>, this project's SQL function, which returns every piece of road that a start can reach within a time budget, including the reachable part of a block that cannot be driven to its end, with the modeled arrival time at both ends of each piece.</p>
+        <p>The bridge closure runs inside a database transaction that is rolled back, so the stored network never changes.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="part" id="checks" aria-labelledby="checks-title">
+    <h2 id="checks-title">How it was checked</h2>
+    <div class="measure">
+      <p>The numbers on the figures were derived a second time, independently, with separate SQL queries and compared with the recorded values. The interactive map's data was checked against the database, and the drive times its tooltips show were compared with the database. Automated browser checks open the map and test its controls, and the project's Python tests run on hosted Windows and Linux machines.</p>
+      <p>The checks and their results are recorded in <a href="../VALIDATION.md">VALIDATION.md</a>, in the project folder.</p>
+    </div>
+  </section>
+
+  <section class="part" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Limits</h2>
+    <ul class="limits measure">
+      <li>All times are modeled free-flow times from posted or class-default speeds. The model has no traffic, no signals and no turn delays, so real drives usually cover less road in the same time.</li>
+      <li>Drive-time reach is road length within a modeled time. It is not a response time, and the fire-station results do not describe service coverage.</li>
+      <li>Road classes, speed limits and one-way tags are used as mapped in OpenStreetMap; they were not audited against an authoritative road inventory.</li>
+      <li>{{neighbor_limit}}</li>
+    </ul>
+  </section>
+
+  <section class="part" id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources and credits</h2>
+    <ul class="sources measure">
+{{sources}}
+    </ul>
+  </section>
+
+  <p class="page-foot">{{built}}</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var MAP = 'dallas-drive-time-map.html';
+  var VIEWS = ['drive-time', 'fire-stations', 'bridge-closure'];
+  var STORE = 'dallas-map-appearance';
+  var root = document.documentElement;
+  var darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var box = document.getElementById('map-box');
+  var shield = document.getElementById('map-shield');
+  var frame = document.getElementById('map-frame');
+  var view = VIEWS[0];
+  var mapLoaded = false;
+
+  // Appearance: Auto follows the system setting, live; the choice is stored under the map's key.
+  function applyTheme() {
+    var appearance = root.getAttribute('data-appearance') || 'auto';
+    var dark = appearance === 'dark' || (appearance === 'auto' && !!darkScheme && darkScheme.matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+  function onMapLoad() { mapLoaded = true; }
+  frame.addEventListener('load', onMapLoad);
+  // The map reads the stored appearance when it loads; a loaded map is replaced by a fresh frame so it picks it up.
+  function reloadMap() {
+    if (!mapLoaded) return;
+    var fresh = frame.cloneNode(false);
+    fresh.setAttribute('src', MAP + '#' + view);
+    fresh.addEventListener('load', onMapLoad);
+    mapLoaded = false;
+    frame.replaceWith(fresh);
+    frame = fresh;
+  }
+  var current = root.getAttribute('data-appearance') || 'auto';
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="appearance"]'), function (input) {
+    input.checked = input.value === current;
+    input.addEventListener('change', function () {
+      if (!input.checked) return;
+      root.setAttribute('data-appearance', input.value);
+      try { window.localStorage.setItem(STORE, input.value); } catch (error) { /* the choice lasts for this visit */ }
+      applyTheme();
+      reloadMap();
+    });
+  });
+  if (darkScheme) {
+    if (darkScheme.addEventListener) darkScheme.addEventListener('change', applyTheme);
+    else if (darkScheme.addListener) darkScheme.addListener(applyTheme);
+  }
+
+  // Map views: a change of the address fragment alone switches the map without reloading it. The map's own
+  // View control can change its view too, and the report cannot read it back, so these buttons show no state.
+  // A loaded map has its fragment replaced, so a switch adds no entry to the browser history.
+  function setView(name) {
+    if (VIEWS.indexOf(name) < 0) return;
+    view = name;
+    if (mapLoaded) {
+      try { frame.contentWindow.location.replace(MAP + '#' + name); return; } catch (error) { /* set the address below */ }
+    }
+    frame.src = MAP + '#' + name;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-map-view]'), function (button) {
+    button.addEventListener('click', function () { setView(button.getAttribute('data-map-view')); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-explore]'), function (button) {
+    button.addEventListener('click', function () {
+      var name = button.getAttribute('data-explore');
+      setView(name);
+      var smooth = !(reducedMotion && reducedMotion.matches);
+      document.getElementById('map').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      var target = document.querySelector('[data-map-view="' + name + '"]');
+      if (target) target.focus({ preventScroll: true });
+    });
+  });
+
+  // The method is closed at first; the section link and printing open it.
+  var method = document.querySelector('details.method');
+  function openMethod() { if (location.hash === '#method') method.open = true; }
+  Array.prototype.forEach.call(document.querySelectorAll('a[href="#method"]'), function (link) {
+    link.addEventListener('click', function () { method.open = true; });
+  });
+  window.addEventListener('hashchange', openMethod);
+  openMethod();
+  var methodWasOpen = false;
+  window.addEventListener('beforeprint', function () {
+    methodWasOpen = method.open;
+    method.open = true;
+    Array.prototype.forEach.call(document.querySelectorAll('.figure img'), function (image) { image.loading = 'eager'; });
+  });
+  window.addEventListener('afterprint', function () { method.open = methodWasOpen; });
+
+  // The shield keeps the wheel and drags on the page until the reader clicks or taps the map,
+  // and comes back when the pointer is on the page outside the map again. Tab still reaches the map.
+  function shieldOn() { shield.classList.remove('off'); }
+  function shieldOff() { shield.classList.add('off'); }
+  shield.addEventListener('click', shieldOff);
+  document.addEventListener('pointerover', function (event) { if (!box.contains(event.target)) shieldOn(); });
+  document.addEventListener('pointerdown', function (event) { if (!box.contains(event.target)) shieldOn(); });
+  window.addEventListener('blur', function () {
+    window.setTimeout(function () { if (document.activeElement === frame) shieldOff(); }, 0);
+  });
+})();
+</script>
+</body>
+</html>
