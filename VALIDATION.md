@@ -84,6 +84,12 @@ Known limits of the page. At the opening zoom a local street within about a pixe
 
 On the full network, a budget that ran out a hair past a junction produced a cut piece so short that `ST_LineSubstring` returned a point, and `routing.reachable_edges` failed on its typed `LineString` result. Pieces shorter than 0.04 inch (1 mm) are now omitted, and `tests/test_network.sql` reproduces the case on the synthetic fixture.
 
+### Hosted Python checks
+
+[GitHub Actions run 48093530723](https://github.com/efkopru/postgres-routing-network/actions/runs/48093530723) passed on December 8, 2026 (UTC) for commit `31c805bf3df4e7e6cd0ab4d9ae25f8e79080439f`. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 135 Python tests (21 collector, 15 importer, 3 fire-station loader, 58 map export and 38 map page and build tests) and the default collector dry run. The runs for the three earlier December commits passed in the same four combinations: [run 47932674311](https://github.com/efkopru/postgres-routing-network/actions/runs/47932674311) for `a90794b` with 39 tests, [run 47978369339](https://github.com/efkopru/postgres-routing-network/actions/runs/47978369339) for `d454b50` with 125 and [run 47988100383](https://github.com/efkopru/postgres-routing-network/actions/runs/47988100383) for `cb7283a` with 132.
+
+These jobs run only the Python tests and the dry run: they connect to no database and open no browser. The Dallas results, the figures and the map's browser check (`check_page.mjs`) rest on the local runs recorded above.
+
 ### Limits of this evidence
 
 The Dallas results come from modeled free-flow costs on OpenStreetMap data. They were not compared with measured travel times, and the OSM tags were not audited against an authoritative road inventory. No hosted database checks were run.
