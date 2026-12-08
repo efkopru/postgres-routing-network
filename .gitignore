@@ -25,6 +25,8 @@ portfolio-screenshots/versions/
 # tools/figures/*.py and only the PNGs and per-figure numbers are kept.
 portfolio-screenshots/pages/
 data/
+# The published map's data, served by GitHub Pages from docs/
+!docs/data/
 outputs/
 *.log
 *.dump

@@ -7,7 +7,7 @@ import re
 import tempfile
 import unittest
 
-from tools.interactive_map import build_page
+from tools.interactive_map import build_page, publish_pages
 
 PAGE = build_page.PAGE
 # Hosts the page loads from: the map library, the typefaces and the three basemap services.
@@ -98,6 +98,9 @@ class PageSourceTests(unittest.TestCase):
         self.assertEqual(first_attrs, "")
         self.assertIn('src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"', library_attrs)
         self.assertEqual(library_body, "")
+        self.assertRegex(library_attrs, r'integrity="sha512-[A-Za-z0-9+/]{86}==" crossorigin="anonymous"')
+        stylesheet = re.search(r'<link rel="stylesheet" href="https://cdnjs[^>]*>', self.page).group(0)
+        self.assertRegex(stylesheet, r'integrity="sha512-[A-Za-z0-9+/]{86}==" crossorigin="anonymous"')
         self.assertEqual(inline_attrs, "")
         self.assertLess(self.page.index(build_page.MARKER), self.page.index("<script src="))
         self.assertEqual(self.page.count(build_page.MARKER), 1)
@@ -392,6 +395,50 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(self.single.is_file())
         self.assertEqual(len(output.getvalue().strip().splitlines()), 2)
         self.assertRegex(output.getvalue(), r"wrote .*dallas-drive-time-map\.html \([\d,]+ bytes\)")
+
+
+
+class PublishedCopyTests(unittest.TestCase):
+    """docs/ holds the map that GitHub Pages serves; it must stay in step with the page source."""
+
+    docs = publish_pages.DOCS
+
+    def test_the_published_page_is_the_page_source(self):
+        self.assertEqual((self.docs / "index.html").read_bytes(), PAGE.read_bytes(),
+                         "run tools/interactive_map/publish_pages.py after changing the page")
+
+    def test_the_published_data_files_have_their_headers_and_lf_line_ends(self):
+        for name in build_page.DATA_FILES:
+            raw = (self.docs / "data" / f"{name}.json").read_bytes()
+            self.assertNotIn(b"\r", raw, name)
+            header = json.loads(raw.decode("utf-8"))[0]
+            self.assertEqual((header.get("format"), header.get("file")), (build_page.FORMAT, name))
+
+    def test_pages_serves_the_files_as_they_are(self):
+        self.assertTrue((self.docs / ".nojekyll").is_file())
+
+    def test_the_published_data_states_its_license(self):
+        records = json.loads((self.docs / "data" / "meta.json").read_text(encoding="utf-8"))
+        credits = next(record["value"] for record in records[1:] if record.get("name") == "credits")
+        self.assertIn("Open Database License (ODbL) 1.0", credits["statement"])
+        self.assertIn("offered under the same license", credits["statement"])
+
+    def test_publish_copies_the_page_and_the_data_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            texts = sample_data(Path(folder))
+            written = publish_pages.publish(PAGE, Path(folder) / "data", Path(folder) / "docs")
+            docs = Path(folder) / "docs"
+            self.assertEqual((docs / "index.html").read_bytes(), PAGE.read_bytes())
+            for name in build_page.DATA_FILES:
+                self.assertEqual((docs / "data" / f"{name}.json").read_text(encoding="utf-8"), texts[name])
+            self.assertIn(docs / ".nojekyll", written)
+
+    def test_publish_stops_before_writing_when_a_data_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sample_data(Path(folder), reach=None)
+            with self.assertRaises(build_page.BuildError):
+                publish_pages.publish(PAGE, Path(folder) / "data", Path(folder) / "docs")
+            self.assertFalse((Path(folder) / "docs").exists())
 
 
 if __name__ == "__main__":

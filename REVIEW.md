@@ -52,6 +52,5 @@ Data limits found while reviewing the Dallas network, and left as documented lim
 - Validate traffic segment and travel-direction matching, then define freshness, closure, and speed-fallback policies before changing costs.
 - Add justified polygon construction if area isochrones are needed; partial-edge reach along the network is implemented.
 - Benchmark a stated dataset and workload. Original README timings were historical notes with no reproducible request counts, hardware record, or measurement procedure.
-- Confirm code ownership and select a release license before publication.
 
 These are scope boundaries, not claims of completed functionality. The original review accessed no existing operational database and made no TomTom requests. Subsequent repository publication is documented in [PUBLICATION.md](PUBLICATION.md).

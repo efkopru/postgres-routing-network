@@ -6,7 +6,7 @@ Travel times are **modeled free-flow times** from posted speed limits or documen
 
 ## Capabilities
 
-The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows. An [interactive map](tools/interactive_map/README.md) of the reach, fire-station and closure results is built from the same database as a local page. [tools/report/build_report.py](tools/report/README.md) builds a local report page that brings the results, the figures and the map together.
+The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows. An [interactive map](https://efkopru.github.io/postgres-routing-network/) of the reach, fire-station and closure results is built from the same database ([how it is built](tools/interactive_map/README.md)) and published with GitHub Pages from `docs/`. [tools/report/build_report.py](tools/report/README.md) builds a local report page that brings the results, the figures and the map together.
 
 - OpenStreetMap import for one city: ways split only at shared OSM nodes (so bridges never join the roads beneath them), explicit direction and speed rules, and a per-road record of every mapping decision.
 - Validated road inputs with explicit geometry, speed, and direction rules.
@@ -167,7 +167,11 @@ See [VALIDATION.md](VALIDATION.md), [REVIEW.md](REVIEW.md), and [PROJECT_DETAILS
 
 The model omits turn and vehicle restrictions, junction delays, signals, departure-time routing, verified traffic matching, and isochrone polygons. Free-flow speeds from posted limits make modeled times generally optimistic. On OpenStreetMap data, node barriers (gates, bollards) are not modeled, toll and managed lanes carry no price, and reversible express lanes are closed because their direction depends on the time of day. Vertex snapping is distance-bounded but excludes access travel time and does not insert a start point inside an edge. The Dallas run shows the workflow at city scale; it is not a measured travel-time study or a production deployment.
 
-This private source package excludes road datasets, API responses, credentials, and database dumps; the OpenStreetMap extract and the City of Dallas fire-station layer used by figure 05 stay in ignored `data/`, and the interactive map's built page with its road data stays in ignored `outputs/`. Original files and hashes are preserved locally in ignored `.local-original/`. Historical runtime notes were not reproduced and are not benchmarks. Code ownership and a release license remain unconfirmed; see [PUBLICATION.md](PUBLICATION.md).
+This source package excludes road datasets, API responses, credentials, and database dumps; the OpenStreetMap extract and the City of Dallas fire-station layer used by figure 05 stay in ignored `data/`, and the local builds of the map and the report stay in ignored `outputs/`. The published map in `docs/` carries its simplified road data. Original files and hashes are preserved locally in ignored `.local-original/`. Historical runtime notes were not reproduced and are not benchmarks. Publication is described in [PUBLICATION.md](PUBLICATION.md).
+
+## License
+
+The code is released under the [BSD 2-Clause License](LICENSE). The license covers the code only. The figures and their recorded numbers are produced from OpenStreetMap data and carry its attribution: © OpenStreetMap contributors. The map's simplified road data in `docs/data/` is derived from OpenStreetMap and offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
 
 ## References
 
