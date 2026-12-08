@@ -131,6 +131,21 @@ class PageSourceTests(unittest.TestCase):
         self.assertIn("window.addEventListener('hashchange'", self.page)
         self.assertEqual(self.page.count(" checked>"), 1)
 
+    def test_a_hash_that_names_no_view_is_replaced_without_a_history_entry(self):
+        self.assertIn("history.replaceState(history.state, '', '#' + state.view)", self.script)
+        bind = self.script[self.script.index("function bindViews"):self.script.index("function tidyHash")]
+        self.assertIn("tidyHash();", bind)
+
+    def test_a_time_past_a_color_limit_never_reads_as_the_limit(self):
+        self.assertIn("function tooltipTime(seconds, limits)", self.script)
+        pick = self.script[self.script.index("function pickRecord"):self.script.index("function driveTimePanel")]
+        self.assertIn("tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds))", pick)
+        self.assertIn("tooltipTime(piece.seconds, [S.threshold_seconds])", pick)
+
+    def test_a_browser_that_cannot_unpack_the_data_is_told_so(self):
+        self.assertIn("This browser cannot unpack the road data", self.script)
+        self.assertIn("throw error && error.shown ? error : withMessage(error, 'The road data did not load", self.script)
+
     def test_the_closure_legend_names_every_line_the_view_draws(self):
         panel = self.page[self.page.index("function bridgeClosurePanel"):self.page.index("function renderPanel")]
         for text in ("'Road still within '", "'Road lost with the bridges closed'", "'Trip, bridges open'", "'Trip, bridges closed'",
