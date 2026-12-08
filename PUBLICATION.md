@@ -1,10 +1,10 @@
 # Publication boundaries
 
-This repository contains a sanitized network-building prototype, a synthetic test fixture, and the tools that run the same workflow on OpenStreetMap roads for Dallas, Texas. Its initial GitHub release is private. Private visibility is an access setting, not permission to upload credentials or operational records.
+This repository contains a sanitized network-building prototype, a synthetic test fixture, and the tools that run the same workflow on OpenStreetMap roads for Dallas, Texas. Its first GitHub release, in October 2026, was private. The owner made the repository public on December 8, 2026, to publish the interactive map with GitHub Pages (https://efkopru.github.io/postgres-routing-network/). Public visibility does not change what may be uploaded: credentials and operational records stay out.
 
 ## Included contents
 
-Python and SQL source, the synthetic SQL fixture, tests, dependency requirements, example configuration with blank secrets, documentation, the six portfolio figures (PNG) and the numbers each one displays (`portfolio-screenshots/figure-data/`), and the scripts that rebuild them. The figures are produced works from OpenStreetMap data and carry its attribution. The demo runs without a TomTom account.
+Python and SQL source, the synthetic SQL fixture, tests, dependency requirements, example configuration with blank secrets, documentation, the six portfolio figures (PNG) and the numbers each one displays (`portfolio-screenshots/figure-data/`), the scripts that rebuild them, and the published interactive map in `docs/` (the page and its four data files, served by GitHub Pages). The figures are produced works from OpenStreetMap data and carry its attribution. The map's simplified road data is derived from OpenStreetMap and offered under the Open Database License (ODbL) 1.0, as the map states. The demo runs without a TomTom account.
 
 ## Local-only contents
 
@@ -13,7 +13,7 @@ Python and SQL source, the synthetic SQL fixture, tests, dependency requirements
 - `.local-validation/`, containing the local PostgreSQL cluster (the synthetic test database and the Dallas demonstration database) and local test output.
 - `.venv/`, raw road files, database dumps, API response exports, and operational logs.
 - `data/`: the OpenStreetMap extract (© OpenStreetMap contributors, ODbL), the City of Dallas fire-station layer, and figure caches. The extracted database and the figure pages, which embed full road geometry, are rebuilt locally rather than committed.
-- Earlier image sets in `portfolio-screenshots/versions/` and local agent/editor configuration.
+- Earlier image sets in `portfolio-screenshots/versions/` and local editor configuration.
 
 These locations and common data formats are covered by `.gitignore`. An ignore file does not establish ownership or scan arbitrary files for secrets. Inspect the actual staged file list before publication.
 
@@ -23,8 +23,9 @@ These locations and common data formats are covered by `.gitignore`. An ignore f
 2. Staged source and image metadata are checked before the first push. Secret values, private local paths, internal hosts, operational data, and private contact details are excluded.
 3. A repository-scoped GitHub noreply address is used for commit authorship rather than a personal email address.
 4. Repository visibility and the remote commit are verified after pushing. Check [VALIDATION.md](VALIDATION.md) for hosted-check evidence.
-5. No license grant is included. Public redistribution and a license require a separate ownership decision. Vendor roads and API exports remain excluded.
+5. The owner decided the ownership question and released the code under the BSD 2-Clause License (`LICENSE`) on December 8, 2026. The license covers the code only: the figures are produced works from OpenStreetMap data and carry its attribution, and the map's simplified road data in `docs/data/` is offered under the Open Database License (ODbL) 1.0. Vendor roads and API exports remain excluded.
 6. Describe this as a network-building prototype tested on Dallas OpenStreetMap roads with modeled free-flow times. Traffic-aware routing and isochrone polygons remain unfinished.
-7. Keep the OpenStreetMap attribution with every published figure. The NCTCOG Roads 2024 layer was considered and not used: its terms prohibit reproduction or redistribution without NCTCOG's written consent.
+7. Keep the OpenStreetMap attribution with every published figure and with the published map. The NCTCOG Roads 2024 layer was considered and not used: its terms prohibit reproduction or redistribution without NCTCOG's written consent.
+8. Before the repository was made public, its full history (every commit and file) was checked for secret values, private local paths, personal e-mail addresses and internal hosts; none were found, and every commit uses the GitHub noreply address.
 
 No paid API request is required to demonstrate graph construction, routes, reachability, or mocked ingestion tests.

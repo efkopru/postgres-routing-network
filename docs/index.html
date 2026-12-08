@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en" data-appearance="auto" data-theme="light" data-tone="light">
+<head>
+<meta charset="utf-8">
+<title>Dallas Drive-Time Map</title>
+<meta name="description" content="Interactive map of the Dallas street network with modeled free-flow drive times: reach from City Hall, road near fire stations, and the effect of closing I-35E bridges.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<script>
+// Applies the stored or the system appearance before the first paint, so the page never flashes in the other one.
+(function () {
+  var root = document.documentElement, appearance = 'auto', basemap = '';
+  try {
+    var stored = window.localStorage.getItem('dallas-map-appearance');
+    if (stored === 'light' || stored === 'dark') appearance = stored;
+    basemap = window.localStorage.getItem('dallas-map-basemap') || '';
+  } catch (error) { /* no storage: the system setting decides */ }
+  var dark = appearance === 'dark' || (appearance === 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  root.setAttribute('data-appearance', appearance);
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  root.setAttribute('data-tone', dark || basemap === 'imagery' ? 'dark' : 'light');
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,600;1,600&amp;family=Public+Sans:ital,wght@0,400;0,600;1,400&amp;display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" integrity="sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+:root {
+  /* Layout: a reading panel beside a full-height map; under 760 px the map sits above the panel.
+     Appearance: every interface color is a token with a light value here and a dark value in the block below;
+     data-theme on the html element picks the set (Auto follows the system setting).
+     Map colors are a second set of tokens that follows the basemap's tone (data-tone), not the appearance.
+     The map's paint reads them, and the legend keys and small charts stand on an inset in the basemap's
+     surface color, so a key and its line cannot drift apart. */
+  color-scheme: light;
+  --page: #ffffff;
+  --ink: #101126;
+  --muted: #43505d;
+  --faint: #6b7884;
+  --hair: #d9e1e8;
+  --raised: #f2f5f8;
+  --pressed: #d9e1e8;
+  --focus: #101126;
+  --glass: rgba(255, 255, 255, .9);
+  --label-bg: rgba(255, 255, 255, .86);
+  --edge: rgba(16, 17, 38, .22);
+  --shadow: rgba(16, 17, 38, .16);
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #11161c;
+  --ink: #e9eef3;
+  --muted: #b3bec9;
+  --faint: #8794a1;
+  --hair: #27313b;
+  --raised: #1a2129;
+  --pressed: #27313b;
+  --focus: #e9eef3;
+  --glass: rgba(17, 22, 28, .9);
+  --label-bg: rgba(17, 22, 28, .86);
+  --edge: rgba(233, 238, 243, .3);
+  --shadow: rgba(0, 0, 0, .5);
+}
+/* Map colors on a light basemap ... */
+[data-tone="light"] {
+  --map: #f2f3f0;
+  --key-ink: #101126;
+  --key-muted: #43505d;
+  --band-1: #d6a100;
+  --band-2: #e04e00;
+  --band-3: #b81419;
+  --band-4: #6e061a;
+  --within: #0072b2;
+  --beyond: #d55e00;
+  --reached: #5d6b78;
+  --lost: #d55e00;
+  --closed: #b0103a;
+  --trip-open: #0072b2;
+  --trip-closed: #d55e00;
+  --limit: #101126;
+  --limit-opacity: .5;
+  --limit-opacity-imagery: .5;
+  --net: #9ba8b4;
+  --net-outside: #bcc5ce;
+  --net-minor: #c5cdd5;
+  --net-minor-outside: #d7dde3;
+  --water: #d3e2ee;
+  --water-line: #a9c3da;
+  --casing: rgba(16, 17, 38, .45);
+  --casing-imagery: rgba(16, 17, 38, .45);
+  --mark: #101126;
+  --mark-ring: #ffffff;
+  --route-ring: #ffffff;
+  --route-ring-imagery: #ffffff;
+}
+/* ... and on a dark basemap or on imagery. The hue order is the same: yellow nearest, dark red farthest. */
+[data-tone="dark"] {
+  --map: #14181d;
+  --key-ink: #e9eef3;
+  --key-muted: #b3bec9;
+  --band-1: #fff3b0;
+  --band-2: #ffb84a;
+  --band-3: #ff7433;
+  --band-4: #e5334a;
+  --within: #4aa3df;
+  --beyond: #e67d2a;
+  --reached: #8d9eae;
+  --lost: #e67d2a;
+  --closed: #dd2440;
+  --trip-open: #4aa3df;
+  --trip-closed: #e67d2a;
+  --limit: #ffffff;
+  --limit-opacity: .4;
+  --limit-opacity-imagery: .55;
+  --net: #5c6773;
+  --net-outside: #3d4650;
+  --net-minor: #414b55;
+  --net-minor-outside: #2f373f;
+  --water: #1c2a38;
+  --water-line: #2c4258;
+  --casing: rgba(0, 0, 0, .6);
+  --casing-imagery: rgba(0, 0, 0, .75);
+  --mark: #ffffff;
+  --mark-ring: #0b0e12;
+  --route-ring: #dfe5ea;
+  --route-ring-imagery: #0b0e12;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden; background: var(--page); color: var(--ink);
+  font: 400 15px/1.5 var(--font-body); font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.app { display: grid; grid-template-columns: minmax(340px, 404px) minmax(0, 1fr); height: 100%; }
+.panel {
+  min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 22px 24px 20px;
+  display: flex; flex-direction: column; gap: 18px;
+  background: var(--page); border-right: 1px solid var(--hair);
+}
+.map-wrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--map, var(--raised)); }
+#map { position: absolute; inset: 0; }
+
+/* Panel type */
+.eyebrow { margin: 0 0 6px; font: 600 12px/1.3 var(--font-body); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
+.lede { margin: 8px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.label { margin: 0 0 8px; padding: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.finding { margin: 0; font: 600 22px/1.18 var(--font-display); text-wrap: balance; }
+.note { margin: 0; max-width: 62ch; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.note strong { font-weight: 600; color: var(--ink); }
+.fine { margin: 0; max-width: 64ch; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fine strong { font-weight: 600; color: var(--ink); }
+.status { margin: 0; font-size: 14px; color: var(--muted); }
+.block { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.block > .label { margin-bottom: 0; }
+.view { display: flex; flex-direction: column; gap: 14px; }
+
+/* Radio groups drawn as joined segments: the view switch, the appearance and the basemap */
+.views { min-width: 0; margin: 0; padding: 0; border: 0; }
+.segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--page); }
+.segments label { position: relative; display: block; min-width: 0; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments span {
+  display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 4px;
+  font: 600 17px/1.1 var(--font-display); letter-spacing: .01em; text-align: center;
+  color: var(--ink); background: var(--page); border-left: 1px solid var(--ink);
+}
+.segments label:first-child span { border-left: 0; }
+.segments input:hover + span { background: var(--raised); }
+.segments input:checked + span { background: var(--ink); color: var(--page); }
+.segments input:disabled { cursor: default; }
+.segments input:disabled + span { color: var(--faint); background: var(--page); }
+.segments input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -6px; }
+.segments input:checked:focus-visible + span { outline-color: var(--page); }
+.segments.compact { display: inline-grid; grid-template-columns: repeat(3, auto); }
+.segments.compact span { min-height: 30px; padding: 4px 11px; font-size: 15px; }
+.segments.compact input:focus-visible + span { outline-offset: -4px; }
+.appearance { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.appearance .label { margin: 0; }
+
+/* Numbers */
+.kvs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: baseline; }
+.kv { display: contents; }
+.kv b { font: 600 26px/1.05 var(--font-display); white-space: nowrap; }
+.kv span { font-size: 14px; line-height: 1.4; color: var(--muted); }
+
+/* Legends. A key stands on a chip in the basemap's surface color, so it looks like its line on the map. */
+.legend { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.legend li { display: flex; align-items: center; gap: 10px; }
+.legend li > span:last-child { min-width: 0; }
+.legend .legend-note { display: block; color: var(--muted); }
+:root[data-roads="basemap"] .own-roads, :root[data-roads="own"] .basemap-roads { display: none; }
+.key { flex: none; width: 40px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: var(--map); box-shadow: 0 0 0 1px var(--hair); }
+.key-line { width: 30px; height: 4px; border-radius: 2px; background: var(--c); }
+.key-line.thin { height: 2px; }
+/* A trip line stands on a backing in the ring color; the trip with the bridges closed is dashed, as on the map. */
+.key-line.route { height: 6px; border-radius: 0; box-shadow: 0 0 0 2px var(--route-ring); }
+.key-line.route.dashed { background: repeating-linear-gradient(90deg, var(--c) 0 8px, var(--route-ring) 8px 11px); }
+:root[data-basemap="imagery"] .key-line.route { --route-ring: var(--route-ring-imagery); }
+.key-line.limit { height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--limit) 0 6px, transparent 6px 10px); opacity: var(--limit-opacity); }
+:root[data-basemap="imagery"] .key-line.limit { opacity: var(--limit-opacity-imagery); }
+.key-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 2px var(--mark-ring); }
+.key-ring { width: 13px; height: 13px; border-radius: 50%; background: var(--mark-ring); border: 2.2px solid var(--mark); }
+.key svg { display: block; }
+.mapkey { display: flex; flex-direction: column; gap: 10px; padding: 11px 10px; border-radius: 4px; background: var(--map); color: var(--key-ink); box-shadow: 0 0 0 1px var(--hair); }
+.bandkey { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.bandkey li { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.bandkey i { width: 12px; height: 4px; border-radius: 2px; background: var(--c); }
+
+/* Drive time: cumulative bars, all on one scale */
+.cum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; align-items: center; font-size: 14px; }
+.cum-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cum-bar { display: flex; flex: none; height: 14px; width: calc((100% - 84px) * var(--share)); min-width: 2px; }
+.cum-bar i { display: block; height: 100%; background: var(--c); flex: var(--part) 0 0px; }
+.cum-track b { font: 600 16px/1.2 var(--font-display); white-space: nowrap; }
+
+/* Fire stations: road length per modeled minute */
+.cols { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0 -8px; }
+.col { display: grid; grid-template-rows: 112px auto; min-width: 0; }
+.col-top { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 0 2px; }
+.col-v { font: 600 13px/1.5 var(--font-display); white-space: nowrap; }
+.col-bar { width: 100%; min-height: 1px; background: var(--c); }
+.col-k { padding-top: 4px; border-top: 1px solid var(--key-muted); font-size: 12px; line-height: 1.4; text-align: center; white-space: nowrap; color: var(--key-muted); }
+.axis { margin: -6px 0 0; font-size: 12px; text-align: center; color: var(--key-muted); }
+
+/* Buttons */
+.zoom-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.button {
+  appearance: none; margin: 0; padding: 6px 12px; min-height: 34px;
+  font: 600 15px/1.1 var(--font-display); letter-spacing: .01em; color: var(--ink);
+  background: var(--page); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer;
+}
+.button:hover { background: var(--raised); }
+.button:active { background: var(--pressed); }
+.button:focus-visible, .credits a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.button:disabled { color: var(--faint); border-color: var(--hair); background: var(--page); cursor: default; }
+
+/* How it's computed: closed at first, opened by its heading */
+.method { padding-top: 10px; border-top: 1px solid var(--hair); }
+.method > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border-radius: 2px; cursor: pointer; list-style: none; }
+.method > summary::-webkit-details-marker { display: none; }
+.method > summary::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin: -4px 5px 0 0;
+  border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s;
+}
+.method[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.method > summary .label { margin: 0; }
+.method > summary:hover .label { color: var(--ink); }
+.method > summary:hover::after { border-color: var(--ink); }
+.method > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.method-body { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+
+.credits { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.credits p { margin: 0; }
+.credits ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.credits a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Map overlays */
+.map-status { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: none; }
+.map-status p { margin: 0; max-width: 38ch; padding: 10px 14px; border-radius: 4px; font-size: 15px; line-height: 1.45; text-align: center; color: var(--muted); background: var(--glass); }
+.map-status.failed p { color: var(--ink); background: var(--page); box-shadow: 0 0 0 1px var(--hair); }
+.overlay { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.map-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; padding: 1px 5px; border-radius: 2px;
+  font: 600 13px/1.25 var(--font-display); letter-spacing: .03em; color: var(--muted); background: var(--label-bg);
+}
+.map-label.water { font-style: italic; }
+.map-label.callout { padding: 3px 7px; font-size: 14px; letter-spacing: .01em; color: var(--ink); background: var(--page); box-shadow: 0 0 0 1px var(--edge); }
+.map-label.station { padding: 0 4px; font-size: 12px; line-height: 1.4; letter-spacing: .01em; color: var(--ink); background: var(--label-bg); }
+.map-mark { position: absolute; left: 0; top: 0; }
+.map-mark svg { display: block; }
+.off { visibility: hidden; }
+.snap { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--mark-ring); border: 3px solid var(--mark); box-shadow: 0 0 0 1.5px var(--mark-ring); }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; z-index: 1; }
+.crosshair::before, .crosshair::after { content: ""; position: absolute; background: var(--mark); box-shadow: 0 0 0 1px var(--mark-ring); }
+.crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+.crosshair::after { left: 0; top: 10px; width: 22px; height: 2px; }
+
+.tip {
+  position: absolute; left: 0; top: 0; z-index: 4; width: max-content; max-width: min(290px, calc(100% - 16px));
+  padding: 8px 11px 9px; border-radius: 4px; pointer-events: none;
+  font-size: 14px; line-height: 1.35; color: var(--ink); background: var(--page);
+  box-shadow: 0 0 0 1px var(--edge), 0 4px 14px var(--shadow);
+}
+.tip-name { font: 600 17px/1.2 var(--font-display); }
+.tip-attr { font-size: 13px; color: var(--muted); }
+.tip-label { margin-top: 7px; font: 600 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tip-time b { font: 600 17px/1.2 var(--font-display); }
+.tip-flag { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-weight: 600; }
+.tip-flag::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--closed); }
+
+/* Map controls (MapLibre's own classes), in the page's appearance */
+.maplibregl-map { font: inherit; }
+.maplibregl-canvas-container.maplibregl-interactive { cursor: default; }
+.maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
+.maplibregl-canvas:focus { outline: none; }
+.maplibregl-canvas:focus-visible { outline: 3px solid var(--mark); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--mark-ring); }
+.maplibregl-ctrl-group { border-radius: 4px; background: var(--page); }
+.maplibregl-ctrl-group:not(:empty) { box-shadow: 0 0 0 1px var(--edge); }
+.maplibregl-ctrl-group button { width: 34px; height: 34px; background-color: var(--page); }
+.maplibregl-ctrl-group button:not(:disabled):hover { background-color: var(--raised); }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--hair); }
+.maplibregl-ctrl-group button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; box-shadow: none; }
+.maplibregl-ctrl-group button:focus:not(:focus-visible) { box-shadow: none; }
+:root[data-theme="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1) brightness(1.7); }
+.maplibregl-ctrl.reset-ctrl button { width: auto; padding: 0 11px; font: 600 15px/1 var(--font-display); letter-spacing: .01em; color: var(--ink); }
+.maplibregl-ctrl.basemap-ctrl .segments { box-shadow: 0 1px 5px var(--shadow); }
+.basemap-note { width: max-content; max-width: 100%; margin: 6px 0 0; padding: 3px 8px; border-radius: 3px; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--page); box-shadow: 0 0 0 1px var(--edge); }
+.maplibregl-ctrl-scale { padding: 0 5px; font: 400 12px/1.5 var(--font-body); color: var(--ink); border-color: var(--ink); background: var(--glass); }
+.maplibregl-ctrl.maplibregl-ctrl-attrib { margin: 0; padding: 1px 6px; font: 400 12px/1.6 var(--font-body); color: var(--muted); background: var(--glass); }
+.maplibregl-ctrl-attrib a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.maplibregl-ctrl-attrib a:hover { color: var(--ink); }
+.maplibregl-ctrl-attrib a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+@media (max-width: 759px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 54%) minmax(0, 1fr); }
+  .map-wrap { grid-row: 1; }
+  .panel { grid-row: 2; padding: 16px 16px 18px; gap: 16px; border-right: 0; border-top: 1px solid var(--hair); }
+  h1 { font-size: 27px; }
+  .finding { font-size: 21px; }
+  .map-label { font-size: 12px; }
+  .map-label.callout { font-size: 13px; }
+  .kvs { column-gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="panel" id="panel" aria-labelledby="title">
+    <header>
+      <p class="eyebrow">Dallas, Texas · modeled drive times</p>
+      <h1 id="title">Dallas Drive-Time Map</h1>
+      <p class="lede">The Dallas street network in three views. Pan and zoom, then point at a road or tap it to read its name and its modeled drive time.</p>
+      <div class="appearance" role="radiogroup" aria-labelledby="appearance-label">
+        <span class="label" id="appearance-label">Appearance</span>
+        <div class="segments compact">
+          <label><input type="radio" name="appearance" id="appearance-auto" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="appearance" id="appearance-light" value="light"><span>Light</span></label>
+          <label><input type="radio" name="appearance" id="appearance-dark" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+    </header>
+
+    <fieldset class="views" id="views">
+      <legend class="label">View</legend>
+      <div class="segments">
+        <label><input type="radio" name="view" id="view-drive-time" value="drive-time" checked><span>Drive time</span></label>
+        <label><input type="radio" name="view" id="view-fire-stations" value="fire-stations"><span>Fire stations</span></label>
+        <label><input type="radio" name="view" id="view-bridge-closure" value="bridge-closure"><span>Bridge closure</span></label>
+      </div>
+    </fieldset>
+
+    <div id="view-panels">
+      <p class="status" id="panel-status">Loading the numbers for this view.</p>
+    </div>
+
+    <details class="method" id="method">
+      <summary><h2 class="label" id="method-title">How it's computed</h2></summary>
+      <div class="method-body">
+      <p class="note"><strong>routing.reachable_edges</strong>, this project's SQL function on PostGIS and pgRouting, returns the pieces of road that a start can reach within a time budget, partial blocks included, with the modeled arrival time at both ends of each piece. The map colors the pieces by those times and reads the time under the pointer by interpolating between the two ends.</p>
+      <p class="note">Every road is driven at a free-flow speed, which is its posted limit where OpenStreetMap records one and a default for its road class elsewhere. The model has no traffic, no signals and no turn delays, so real drives usually take longer. The times are not response times, and the map does not show service coverage.</p>
+      <p class="fine" id="software" hidden></p>
+      </div>
+    </details>
+
+    <footer class="block credits" id="credits" hidden></footer>
+  </section>
+
+  <section class="map-wrap" id="map-wrap" aria-label="Map">
+    <div id="map"></div>
+    <div class="map-status" id="map-status" role="status"><p id="map-status-text">Loading the street network.</p></div>
+    <div class="tip" id="tooltip" role="tooltip" hidden></div>
+    <div class="sr-only" id="announce" aria-live="polite"></div>
+    <noscript><div class="map-status failed"><p>The map needs JavaScript, which is turned off in this browser.</p></div></noscript>
+  </section>
+</main>
+
+<!-- inline-data: build_page.py puts the four data files here in the single-file variant -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js" integrity="sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------ constants
+  const VIEWS = ['drive-time', 'fire-stations', 'bridge-closure'];
+  const VIEW_PREFIX = { 'drive-time': 'dt-', 'fire-stations': 'fs-', 'bridge-closure': 'bc-' };
+  const HOVER_PX = 8;             // a road this close to the mouse pointer is picked
+  const TOUCH_PX = 14;            // the same for a finger and for the keyboard crosshair
+  const ON_LINE_PX = 0.5;         // a pointer this close to a line's painted edge still counts as on the line
+  const MIN_DRAW_M = 1;           // shorter parts would show as dots under round line ends; they are not drawn
+  const M_PER_DEG_LON = 111320;   // local meters per degree of longitude at the equator ...
+  const M_PER_DEG_LAT = 110540;   // ... and of latitude, the lengths the data format notes use
+  const TIER_OF_CLASS = [0, 1, 1, 2, 2, 3];   // freeway lanes; ramps and highways; arterials; local streets
+  const TIERS = 4;
+  const GRID_SHIFT = 7;           // grid cells of 128 coordinate steps, about 400 feet
+  const MAX_ZOOM = 17;
+  const ROUND_ENDS_ZOOM = 13.5;   // below this zoom road lines get flat ends: too thin to tell, and half the triangles
+  const ARRAY_TYPES = { u8: Uint8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, f32: Float32Array };
+
+  const APPEARANCES = ['auto', 'light', 'dark'];
+  const BASEMAPS = ['light', 'dark', 'imagery'];
+  const BASEMAP_LABEL = { light: 'Light', dark: 'Dark', imagery: 'Imagery' };
+  const STORE_APPEARANCE = 'dallas-map-appearance', STORE_BASEMAP = 'dallas-map-basemap';
+  // Basemaps. Light and Dark are OpenFreeMap's vector styles. Imagery is The National Map of the USGS: its cached
+  // tiles end at level 16, so from NAIP_ZOOM on the sharper (and slower) NAIP service is drawn over them.
+  const OFM = 'https://tiles.openfreemap.org';
+  const OFM_STYLES = { light: OFM + '/styles/positron', dark: OFM + '/styles/dark' };
+  const STYLE_TIMEOUT_MS = 4000;
+  const IMAGERY_TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+  const NAIP_TILES = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image';
+  const NAIP_ZOOM = 15.5;
+  const BASEMAP_HOSTS = /tiles\.openfreemap\.org|nationalmap\.gov/;
+  const OFM_CREDIT = '<a href="https://openfreemap.org/">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const USGS_CREDIT = 'USDA, USGS The National Map: Orthoimagery';
+  const CASING_ZOOM = 11.5;       // from this zoom on a view's lines stand on a thin darker casing ...
+  const CASING_PX = 1.4;          // ... this much wider than the line
+  const IMAGERY_GRACE_MS = 1500;  // imagery whose first tile failed gets this long for another tile to arrive
+  const CITY_NAME = 'Dallas';     // the basemap's own label for the city is left out: the page's start mark stands there
+  const IDLE_CAP_MS = 4000;       // a basemap tile that never answers does not hold up a view
+
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  // The map colors of a tone ("light" or "dark"), read from that tone's block of the style sheet.
+  function readTone(tone) {
+    const probe = document.createElement('i');
+    probe.dataset.tone = tone;
+    probe.hidden = true;
+    document.body.append(probe);
+    const style = getComputedStyle(probe), token = name => style.getPropertyValue('--' + name).trim();
+    const colors = {
+      map: token('map'), bands: [token('band-1'), token('band-2'), token('band-3'), token('band-4')],
+      within: token('within'), beyond: token('beyond'), reached: token('reached'), lost: token('lost'), closed: token('closed'),
+      tripOpen: token('trip-open'), tripClosed: token('trip-closed'), limit: token('limit'), limitOpacity: parseFloat(token('limit-opacity')), limitOpacityImagery: parseFloat(token('limit-opacity-imagery')),
+      net: token('net'), netOutside: token('net-outside'), netMinor: token('net-minor'), netMinorOutside: token('net-minor-outside'),
+      water: token('water'), waterLine: token('water-line'), casing: token('casing'), casingImagery: token('casing-imagery'),
+      mark: token('mark'), markRing: token('mark-ring'), routeRing: token('route-ring'), routeRingImagery: token('route-ring-imagery')
+    };
+    probe.remove();
+    return colors;
+  }
+  const TONES = { light: readTone('light'), dark: readTone('dark') };
+  let COLOR = TONES.light;        // the colors of the basemap in use; applyTone() sets them
+  const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const state = {
+    view: viewFromHash(),       // the view the panel shows and the address names
+    mapView: null, turn: 0,     // the view drawn on the map (it follows a moment later), and a counter of switches
+    meta: null, net: null, reach: null, grid: null, map: null, mapReady: false,
+    built: {}, bounds: {}, viewLayers: [], roadLayers: [], roadsShown: false, overlays: [], overlayRoot: null, snap: null, crosshair: null,
+    appearance: 'auto', theme: 'light', basemap: 'light', basemapMode: 'tiles',   // "canvas" when the tile basemap cannot load
+    baseStyles: null, baseLayers: [], labelLayers: [], canvasLayers: [], toned: [], styleReady: false, tilesSeen: false, imagerySeen: false, imageryOff: false, imageryTimer: null,
+    context: null, canvasData: false, attribution: null,
+    hover: null, pinned: false, tipSide: null, pointer: null, pointerType: 'mouse'
+  };
+
+  // The handle the checks use. pick() returns the record the tooltip is built from (radius in pixels, 8 unless given);
+  // shown is the record of the tooltip that is open, or null. setBasemap() resolves when the basemap is drawn.
+  const api = window.__dallasMap = {
+    map: null, data: {}, view: state.view, timings: { steps: {}, views: {} }, ready: null,
+    setView: name => setView(name),
+    pick: (lon, lat, radiusPx) => pickRecord(lon, lat, radiusPx === undefined ? HOVER_PX : radiusPx),
+    edgePoint: (edge, fraction) => edgePoint(edge, fraction),
+    setAppearance: name => setAppearance(name),
+    setBasemap: name => setBasemap(name),
+    get shown() { return state.hover; },
+    get appearance() { return state.appearance; },
+    get theme() { return state.theme; },
+    get basemap() { return state.basemap; },
+    get basemapMode() { return state.basemapMode; }
+  };
+  let resolveReady, rejectReady;
+  api.ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
+  api.ready.catch(() => {});      // a failed start is shown in the map area
+
+  // ------------------------------------------------------------------ small helpers
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  const nb = text => esc(text).replace(/ /g, '&nbsp;');           // keeps "78.8 mi" on one line
+  const numberOf = value => value.shown.split(' ')[0];            // "78.8 mi" -> "78.8"
+  const wholeMinutes = seconds => String(Math.round(seconds / 60));
+  const stationNumber = num => String(Number(num));               // "01" -> "1"
+  const shortHall = meta => meta.scenarios.cityhall.place.name.replace(/^Dallas\s+/, '');   // "City Hall"
+
+  // Seconds as m:ss, rounded half to even like the figures' kit.minutes.
+  function minutesSeconds(seconds) {
+    let whole = Math.round(seconds);
+    if (Math.abs(seconds - Math.trunc(seconds)) === 0.5 && whole % 2 !== 0) whole -= 1;
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  }
+
+  // The tooltip's m:ss. Where a view's colors change at a limit, a time past it never reads as the limit itself:
+  // 240.3 seconds, drawn beyond 4 minutes, reads 4:01, not 4:00.
+  function tooltipTime(seconds, limits) {
+    const shown = minutesSeconds(seconds);
+    for (const limit of limits) if (seconds > limit && shown === minutesSeconds(limit)) return minutesSeconds(limit + 1);
+    return shown;
+  }
+
+  // The view an address hash names: '' without a hash, null for a hash that names no view.
+  function hashName() {
+    if (!location.hash) return '';
+    try { const name = decodeURIComponent(location.hash.slice(1)); return VIEWS.includes(name) ? name : null; }
+    catch (error) { return null; }
+  }
+
+  function viewFromHash() { return hashName() || VIEWS[0]; }
+
+  // ------------------------------------------------------------------ appearance and basemap
+  // The two choices are kept in the browser's storage; where that is not allowed they last for the visit.
+  function stored(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
+  function store(key, value) { try { window.localStorage.setItem(key, value); } catch (error) { /* kept for this visit only */ } }
+  let warned = false;
+  function warnOnce(text) { if (!warned) { warned = true; console.warn(text); } }
+  const themeOf = appearance => appearance === 'auto' ? (darkScheme.matches ? 'dark' : 'light') : appearance;
+
+  // At the start the basemap matches the appearance, unless Imagery was chosen on an earlier visit.
+  state.appearance = APPEARANCES.includes(stored(STORE_APPEARANCE)) ? stored(STORE_APPEARANCE) : 'auto';
+  state.theme = themeOf(state.appearance);
+  state.basemap = stored(STORE_BASEMAP) === 'imagery' ? 'imagery' : state.theme;
+
+  // The map colors follow the basemap, not the appearance: dark lines on the light basemap, bright lines on the
+  // dark one and on imagery. The page's own gray roads are drawn only where no basemap shows roads.
+  function applyTone() {
+    const tone = state.basemap === 'light' ? 'light' : 'dark';
+    root.dataset.tone = tone;
+    root.dataset.basemap = state.basemap;
+    root.dataset.roads = state.basemapMode === 'canvas' && state.basemap !== 'imagery' ? 'own' : 'basemap';
+    const T = TONES[tone];
+    COLOR = Object.assign({}, T, state.basemap === 'imagery' ? { casing: T.casingImagery, routeRing: T.routeRingImagery, limitOpacity: T.limitOpacityImagery } : null);
+  }
+
+  function applyTheme() {
+    root.dataset.appearance = state.appearance;
+    root.dataset.theme = state.theme;
+    const input = $('appearance-' + state.appearance);
+    if (input) input.checked = true;
+  }
+
+  // Auto follows the system setting. A Light or Dark basemap follows the appearance; Imagery stays.
+  function followTheme() {
+    const theme = themeOf(state.appearance), changed = theme !== state.theme;
+    state.theme = theme;
+    applyTheme();
+    return changed && state.basemap !== 'imagery' ? setBasemap(theme, false) : Promise.resolve();
+  }
+
+  function setAppearance(name) {
+    if (!APPEARANCES.includes(name)) return Promise.reject(new Error('Unknown appearance: ' + name));
+    state.appearance = name;
+    store(STORE_APPEARANCE, name);
+    return followTheme();
+  }
+
+  // A choice made on the basemap control is stored (keep); a basemap that only follows the appearance is not.
+  function setBasemap(name, keep) {
+    if (!BASEMAPS.includes(name)) return Promise.reject(new Error('Unknown basemap: ' + name));
+    if (name === 'imagery' && state.imageryOff) return Promise.reject(new Error('Imagery is not available right now'));
+    if (keep !== false) store(STORE_BASEMAP, name);
+    state.basemap = name;
+    applyTone();
+    const input = $('basemap-' + name);
+    if (input) input.checked = true;
+    if (!state.map || !state.styleReady) return api.ready.then(() => undefined, () => undefined);
+    applyBasemap();
+    return idle(state.map);
+  }
+
+  // Imagery whose tiles do not arrive is withdrawn. After a first failed tile the others get a moment; if none
+  // has come by then, the map goes back to the appearance's basemap, the choice is switched off and a note on
+  // the map says so. The failed choice is not kept for the next visit.
+  function imageryFailed() {
+    if (state.imageryOff || state.imageryTimer) return;
+    state.imageryTimer = setTimeout(() => {
+      state.imageryTimer = null;
+      if (state.imagerySeen) return;
+      state.imageryOff = true;
+      const input = $('basemap-imagery'), note = $('basemap-note');
+      if (input) input.disabled = true;
+      if (note) { note.textContent = 'Imagery is not available right now.'; note.hidden = false; }
+      if (stored(STORE_BASEMAP) === 'imagery') store(STORE_BASEMAP, state.theme);
+      if (state.basemap === 'imagery') setBasemap(state.theme, false).catch(() => {});
+    }, IMAGERY_GRACE_MS);
+  }
+
+  function bindAppearance() {
+    applyTheme();
+    applyTone();
+    for (const input of document.querySelectorAll('input[name="appearance"]')) {
+      input.addEventListener('change', () => { if (input.checked) setAppearance(input.value).catch(() => {}); });
+    }
+    darkScheme.addEventListener('change', () => { if (state.appearance === 'auto') followTheme().catch(() => {}); });
+  }
+
+  // The two OpenFreeMap styles, asked for before the map exists; null when either does not arrive in time.
+  async function fetchStyle(url) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), STYLE_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { signal: stop.signal });
+      if (!response.ok) throw new Error(url + ' answered ' + response.status);
+      const style = await response.json();
+      if (!style || !Array.isArray(style.layers) || !style.sources || !style.sources.openmaptiles) throw new Error(url + ' is not the expected style');
+      return style;
+    } finally { clearTimeout(timer); }
+  }
+  const baseStyles = Promise.all([fetchStyle(OFM_STYLES.light), fetchStyle(OFM_STYLES.dark)])
+    .then(([light, dark]) => ({ light, dark }), () => null);
+
+  // ------------------------------------------------------------------ loading and decoding
+  // Each data file is a JSON array with one record per line: next to the page, or inlined in the single-file variant.
+  async function loadRecords(name) {
+    const tag = $('data-' + name);
+    if (tag) return JSON.parse(tag.textContent);
+    const response = await fetch('data/' + name + '.json');
+    if (!response.ok) throw new Error('data/' + name + '.json answered ' + response.status);
+    return response.json();
+  }
+
+  function assembleMeta(records) {
+    const meta = {};
+    for (const { name, value } of records.slice(1)) {
+      const keys = name.split('.');
+      let node = meta;
+      for (const key of keys.slice(0, -1)) node = node[key] = node[key] || {};
+      node[keys[keys.length - 1]] = value;
+    }
+    return meta;
+  }
+
+  // Typed arrays arrive as little-endian bytes, gzip-compressed, then base64.
+  async function decodeRecord(record) {
+    const binary = atob(record.gzip_base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const buffer = await new Response(stream).arrayBuffer();
+    if (record.dtype === 'json') return JSON.parse(new TextDecoder().decode(buffer));
+    const array = new ARRAY_TYPES[record.dtype](buffer);
+    if (array.length !== record.length) throw new Error(record.name + ' holds ' + array.length + ' values, not ' + record.length);
+    return array;
+  }
+
+  async function decodeFile(name) {
+    const records = await loadRecords(name);
+    if (typeof DecompressionStream === 'undefined') {
+      throw withMessage(new Error('this browser cannot unpack the map data'),
+        'This browser cannot unpack the road data, so the map cannot be drawn. A current version of Chrome, Edge, Firefox or Safari can.' + PANEL_HINT);
+    }
+    if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) {
+      throw withMessage(new Error('the map data needs a little-endian device'), 'This device cannot read the road data, so the map cannot be drawn.' + PANEL_HINT);
+    }
+    const arrays = {};
+    await Promise.all(records.slice(1).map(async record => { arrays[record.name] = await decodeRecord(record); }));
+    return { header: records[0], arrays };
+  }
+
+  // ------------------------------------------------------------------ the road network
+  // Vertices are whole coordinate steps from the south-west corner; edge i owns vertices first[i] .. first[i + 1] - 1.
+  function buildNetwork(header, a) {
+    const E = header.edges, V = header.vertices;
+    const perDegree = Math.round(1 / header.step);
+    const lon0 = Math.round(header.lon0 * perDegree), lat0 = Math.round(header.lat0 * perDegree);
+    const X = new Uint16Array(V), Y = new Uint16Array(V), first = new Uint32Array(E + 1);
+    let v = 0, at = 0, maxCount = 2, maxX = 0, maxY = 0;
+    for (let e = 0; e < E; e++) {
+      first[e] = v;
+      let x = a.first_xy[2 * e], y = a.first_xy[2 * e + 1];
+      const count = a.vertex_count[e];
+      if (count > maxCount) maxCount = count;
+      for (let k = 0; k < count; k++) {
+        if (k) { x += a.delta_xy[at++]; y += a.delta_xy[at++]; }
+        X[v] = x; Y[v] = y; v++;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+    first[E] = v;
+    if (v !== V || at !== a.delta_xy.length) throw new Error('the coordinate streams do not match the header of network.json');
+    // Meters per coordinate step: east-west shrinks with latitude, north-south is constant.
+    const mPerX = new Float64Array(maxY + 2);
+    for (let y = 0; y < mPerX.length; y++) mPerX[y] = Math.cos((lat0 + y) / perDegree * Math.PI / 180) * M_PER_DEG_LON / perDegree;
+    return {
+      E, V, X, Y, first, perDegree, lon0, lat0, maxX, maxY, mPerX, mPerY: M_PER_DEG_LAT / perDegree,
+      nameIdx: a.name_idx, names: a.names, mph: a.mph, cls: a.cls, flags: a.flags,
+      cum: new Float64Array(maxCount),
+      lon: x => (lon0 + x) / perDegree, lat: y => (lat0 + y) / perDegree
+    };
+  }
+
+  // Length of edge e in local meters; fills net.cum with the running length at each vertex.
+  function edgeLength(e) {
+    const N = state.net, a = N.first[e], n = N.first[e + 1] - a, cum = N.cum;
+    let total = 0;
+    cum[0] = 0;
+    for (let k = 1; k < n; k++) {
+      const v = a + k;
+      const dx = (N.X[v] - N.X[v - 1]) * N.mPerX[(N.Y[v] + N.Y[v - 1]) >> 1];
+      const dy = (N.Y[v] - N.Y[v - 1]) * N.mPerY;
+      total += Math.sqrt(dx * dx + dy * dy);
+      cum[k] = total;
+    }
+    return total;
+  }
+
+  function wholeLine(e) {
+    const N = state.net, a = N.first[e], n = N.first[e + 1] - a, line = new Array(n);
+    for (let k = 0; k < n; k++) line[k] = [N.lon(N.X[a + k]), N.lat(N.Y[a + k])];
+    return line;
+  }
+
+  // The point at distance d along edge e, inside the segment that ends at vertex k (edgeLength(e) ran before).
+  function pointOnSegment(e, k, d) {
+    const N = state.net, v = N.first[e] + k, span = N.cum[k] - N.cum[k - 1];
+    const u = span > 0 ? Math.min(1, Math.max(0, (d - N.cum[k - 1]) / span)) : 0;
+    const x = N.X[v - 1] + u * (N.X[v] - N.X[v - 1]), y = N.Y[v - 1] + u * (N.Y[v] - N.Y[v - 1]);
+    const scale = N.perDegree * 10;                               // one more decimal than the vertices, about 4 inches
+    return [Math.round((N.lon0 + x) * 10) / scale, Math.round((N.lat0 + y) * 10) / scale];
+  }
+
+  // The part of edge e between fractions fa < fb of its length (edgeLength(e) ran before).
+  function cutLine(e, total, fa, fb) {
+    const N = state.net, a = N.first[e], n = N.first[e + 1] - a, cum = N.cum;
+    const da = fa * total, db = fb * total, line = [];
+    let k = 1;
+    while (k < n - 1 && cum[k] <= da) k++;
+    line.push(pointOnSegment(e, k, da));
+    while (k < n - 1 && cum[k] < db) { line.push([N.lon(N.X[a + k]), N.lat(N.Y[a + k])]); k++; }
+    line.push(pointOnSegment(e, k, db));
+    return line;
+  }
+
+  function edgePoint(e, fraction) {
+    const N = state.net;
+    if (!N || !(e >= 0 && e < N.E)) return null;
+    const total = edgeLength(e), n = N.first[e + 1] - N.first[e];
+    if (!(total > 0)) return [N.lon(N.X[N.first[e]]), N.lat(N.Y[N.first[e]])];
+    const d = Math.min(1, Math.max(0, fraction)) * total;
+    let k = 1;
+    while (k < n - 1 && N.cum[k] < d) k++;
+    return pointOnSegment(e, k, d);
+  }
+
+  function edgeOfVertex(v) {
+    const first = state.net.first;
+    let lo = 0, hi = state.net.E - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (first[mid] <= v) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+
+  // ------------------------------------------------------------------ spatial index
+  // A uniform grid over the coordinate steps; every cell lists the segments (by their first vertex) that cross it.
+  function buildGrid(N) {
+    const cols = (N.maxX >> GRID_SHIFT) + 1, rows = (N.maxY >> GRID_SHIFT) + 1, size = 1 << GRID_SHIFT;
+    function eachCell(visit) {
+      for (let e = 0; e < N.E; e++) {
+        for (let v = N.first[e]; v < N.first[e + 1] - 1; v++) {
+          const x1 = N.X[v], y1 = N.Y[v], x2 = N.X[v + 1], y2 = N.Y[v + 1];
+          const low = Math.min(y1, y2), high = Math.max(y1, y2);
+          for (let r = low >> GRID_SHIFT; r <= high >> GRID_SHIFT; r++) {
+            let xa = x1, xb = x2;
+            if (y1 !== y2) {                                      // the stretch of the segment inside this row of cells
+              const ya = Math.max(r * size, low), yb = Math.min((r + 1) * size, high);
+              xa = x1 + (ya - y1) / (y2 - y1) * (x2 - x1);
+              xb = x1 + (yb - y1) / (y2 - y1) * (x2 - x1);
+            }
+            const c2 = Math.min(cols - 1, Math.floor(Math.max(xa, xb)) >> GRID_SHIFT);
+            for (let c = Math.floor(Math.min(xa, xb)) >> GRID_SHIFT; c <= c2; c++) visit(r * cols + c, v);
+          }
+        }
+      }
+    }
+    const start = new Uint32Array(cols * rows + 1);
+    eachCell(cell => { start[cell + 1]++; });
+    for (let i = 0; i < cols * rows; i++) start[i + 1] += start[i];
+    const items = new Uint32Array(start[cols * rows]), next = start.slice(0, cols * rows);
+    eachCell((cell, v) => { items[next[cell]++] = v; });
+    return { cols, rows, start, items };
+  }
+
+  // Painted width in pixels of a view's line of each tier at a zoom (the map interpolates the same table).
+  function pieceWidths(zoom) {
+    let i = 1;
+    while (i < PIECE_WIDTHS.length - 1 && PIECE_WIDTHS[i][0] < zoom) i++;
+    const a = PIECE_WIDTHS[i - 1], b = PIECE_WIDTHS[i], u = Math.min(1, Math.max(0, (zoom - a[0]) / (b[0] - a[0])));
+    return a[1].map((width, tier) => width + u * (b[1][tier] - width));
+  }
+
+  // The road at a position: the nearest one within radiusPx on screen at the map's zoom. Where the position is also
+  // on the painted line of a road of a higher tier, that road is taken instead: its line is the one drawn on top.
+  function nearestRoad(lon, lat, radiusPx) {
+    const N = state.net, G = state.grid;
+    if (!N || !G) return null;
+    const qx = lon * N.perDegree - N.lon0, qy = lat * N.perDegree - N.lat0;
+    const zoom = state.map ? state.map.getZoom() : 12;
+    const sx = 512 * Math.pow(2, zoom) / 360 / N.perDegree;       // screen pixels per step east-west ...
+    const sy = sx / Math.cos(lat * Math.PI / 180);                // ... and north-south (Web Mercator)
+    const c1 = Math.max(0, Math.floor(qx - radiusPx / sx) >> GRID_SHIFT), c2 = Math.min(G.cols - 1, Math.floor(qx + radiusPx / sx) >> GRID_SHIFT);
+    const r1 = Math.max(0, Math.floor(qy - radiusPx / sy) >> GRID_SHIFT), r2 = Math.min(G.rows - 1, Math.floor(qy + radiusPx / sy) >> GRID_SHIFT);
+    let best = -1, bestD2 = radiusPx * radiusPx, bestU = 0, bestTier = TIERS;
+    const onLine = pieceWidths(zoom).map(width => Math.pow(Math.min(radiusPx, width / 2 + ON_LINE_PX), 2));
+    // The first pass finds the nearest segment, the second the top line under the position.
+    for (let pass = 0; pass < 2; pass++) {
+      if (pass) {
+        if (best < 0) break;
+        bestTier = TIER_OF_CLASS[N.cls[edgeOfVertex(best)]];
+        if (bestTier === 0) break;
+      }
+      for (let r = r1; r <= r2; r++) {
+        for (let c = c1; c <= c2; c++) {
+          const cell = r * G.cols + c;
+          for (let i = G.start[cell]; i < G.start[cell + 1]; i++) {
+            const v = G.items[i];
+            const ax = (N.X[v] - qx) * sx, ay = (N.Y[v] - qy) * sy;
+            const dx = (N.X[v + 1] - N.X[v]) * sx, dy = (N.Y[v + 1] - N.Y[v]) * sy;
+            const len2 = dx * dx + dy * dy;
+            const u = len2 > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2)) : 0;
+            const px = ax + u * dx, py = ay + u * dy, d2 = px * px + py * py;
+            if (!pass) {
+              if (d2 < bestD2 || (d2 === bestD2 && (best < 0 || v < best))) { best = v; bestD2 = d2; bestU = u; }
+            } else if (d2 <= onLine[0] && v !== best) {
+              const tier = TIER_OF_CLASS[N.cls[edgeOfVertex(v)]];
+              if (d2 <= onLine[tier] && (tier < bestTier || (tier === bestTier && (d2 < bestD2 || (d2 === bestD2 && v < best))))) { best = v; bestD2 = d2; bestU = u; bestTier = tier; }
+            }
+          }
+        }
+      }
+    }
+    if (best < 0) return null;
+    const edge = edgeOfVertex(best), k = best - N.first[edge];
+    const total = edgeLength(edge);
+    const along = N.cum[k] + bestU * (N.cum[k + 1] - N.cum[k]);
+    return {
+      edge, fraction: total > 0 ? along / total : 0, distancePx: Math.sqrt(bestD2),
+      lon: (N.lon0 + N.X[best] + bestU * (N.X[best + 1] - N.X[best])) / N.perDegree,
+      lat: (N.lat0 + N.Y[best] + bestU * (N.Y[best + 1] - N.Y[best])) / N.perDegree
+    };
+  }
+
+  // ------------------------------------------------------------------ reach pieces
+  function buildReach(header, a) {
+    const sets = {};
+    for (const name of Object.keys(header.pieces)) {
+      sets[name] = { n: header.pieces[name], edge: a[name + '_edge'], f: a[name + '_f'], t: a[name + '_t'], station: a[name + '_station'] || null };
+    }
+    return { sets, fractionSteps: header.fraction_steps, timeScale: header.time_scale, notReached: header.not_reached, noStation: header.no_station };
+  }
+
+  // Index of the piece of a set that holds fraction f of edge e, or -1. A never-reached piece one stored step long
+  // (a stretch shorter than a step, widened to one) gives way to another piece that holds the fraction.
+  function pieceAt(set, e, f) {
+    const F = f * state.reach.fractionSteps, edge = set.edge;
+    let lo = 0, hi = set.n;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (edge[mid] < e) lo = mid + 1; else hi = mid; }
+    let near = -1;
+    for (let k = lo; k < set.n && edge[k] === e; k++) {
+      const f0 = set.f[2 * k], f1 = set.f[2 * k + 1];
+      if (F >= f0 && F <= f1 && (f1 - f0 > 1 || set.t[2 * k] !== state.reach.notReached)) return k;
+      if (near < 0 && F >= f0 - 1 && F <= f1 + 1) near = k;       // within one stored step of a piece end
+    }
+    return near;
+  }
+
+  // Modeled seconds at fraction f inside piece k (time is linear along a piece); null where no start reaches.
+  function secondsAt(set, k, f) {
+    const R = state.reach, t0 = set.t[2 * k], t1 = set.t[2 * k + 1];
+    if (t0 === R.notReached || t1 === R.notReached) return null;
+    const f0 = set.f[2 * k], f1 = set.f[2 * k + 1];
+    const F = Math.min(f1, Math.max(f0, f * R.fractionSteps));
+    return (t0 + (F - f0) / (f1 - f0) * (t1 - t0)) / R.timeScale;
+  }
+
+  // Cuts every piece of a set along its edge and where its time crosses a limit, and files the parts into groups.
+  // groupOf(edge, band, reached) names the group (or -1 to leave the part out); band counts the limits below the part.
+  // Returns the [west, south, east, north] box of the edges that were drawn.
+  function drawPieces(set, limits, groups, groupOf) {
+    const R = state.reach, N = state.net, cuts = [];
+    let lastEdge = -1, total = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let k = 0; k < set.n; k++) {
+      const e = set.edge[k];
+      if (e !== lastEdge) { total = edgeLength(e); lastEdge = e; }
+      if (!(total > 0)) continue;                                 // an edge shorter than one coordinate step
+      const f0 = set.f[2 * k] / R.fractionSteps, f1 = set.f[2 * k + 1] / R.fractionSteps;
+      const t0 = set.t[2 * k], t1 = set.t[2 * k + 1], reached = t0 !== R.notReached;
+      cuts.length = 0;
+      cuts.push(f0);
+      if (reached && t0 !== t1) {
+        for (const limit of limits) {
+          if ((t0 < limit && limit < t1) || (t1 < limit && limit < t0)) cuts.push(f0 + (limit - t0) / (t1 - t0) * (f1 - f0));
+        }
+      }
+      cuts.push(f1);
+      if (cuts.length > 3) cuts.sort((p, q) => p - q);
+      let drawn = false;
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const fa = cuts[i], fb = cuts[i + 1];
+        if ((fb - fa) * total < MIN_DRAW_M) continue;
+        const middle = reached ? t0 + ((fa + fb) / 2 - f0) / (f1 - f0) * (t1 - t0) : Infinity;
+        let band = 0;
+        while (band < limits.length && middle > limits[band]) band++;
+        const group = groupOf(e, band, reached);
+        if (group < 0) continue;
+        groups[group].push(fa <= 0 && fb >= 1 ? wholeLine(e) : cutLine(e, total, fa, fb));
+        drawn = true;
+      }
+      if (drawn) {
+        for (let v = N.first[e]; v < N.first[e + 1]; v++) {
+          if (N.X[v] < minX) minX = N.X[v];
+          if (N.X[v] > maxX) maxX = N.X[v];
+          if (N.Y[v] < minY) minY = N.Y[v];
+          if (N.Y[v] > maxY) maxY = N.Y[v];
+        }
+      }
+    }
+    return minX <= maxX ? [N.lon(minX), N.lat(minY), N.lon(maxX), N.lat(maxY)] : null;
+  }
+
+  // ------------------------------------------------------------------ GeoJSON for the map
+  // A handful of MultiLineString features per source, never one feature per edge.
+  const collection = features => ({ type: 'FeatureCollection', features });
+  const lines = (properties, coordinates) => ({ type: 'Feature', properties, geometry: { type: 'MultiLineString', coordinates } });
+  const point = (properties, lon, lat) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lon, lat] } });
+  const emptyGroups = count => Array.from({ length: count }, () => []);
+  const tierOf = e => TIER_OF_CLASS[state.net.cls[e]];
+  const setData = (source, data) => state.map.getSource(source).setData(data);
+
+  // The lines of the base map and of each view go to the map in parts by road tier, each part a source of its own,
+  // so that the map's worker threads prepare the parts side by side. A part lists its tiers from the bottom of the
+  // drawing to the top.
+  const ROAD_PARTS = [['local', [3]], ['mid', [2]], ['major', [1, 0]]];
+  const PIECE_PARTS = [['local', [3]], ['major', [2, 1, 0]]];
+
+  // One feature per tier and class; within a tier the last class comes first (the farthest time band lies under the nearest).
+  function tieredFeatures(groups, classes, properties, tiers) {
+    const features = [];
+    for (const tier of tiers) {
+      for (let c = classes - 1; c >= 0; c--) {
+        const group = groups[c * TIERS + tier];
+        if (group.length) features.push(lines(Object.assign({ tier }, properties(c)), group));
+      }
+    }
+    return features;
+  }
+  function setParts(prefix, parts, groups, classes, properties) {
+    for (const [part, tiers] of parts) setData(prefix + '-' + part, collection(tieredFeatures(groups, classes, properties, tiers)));
+  }
+
+  function setRoads() {
+    const N = state.net, groups = emptyGroups(2 * TIERS);
+    for (let e = 0; e < N.E; e++) {
+      const a = N.first[e];
+      if (N.first[e + 1] - a === 2 && N.X[a] === N.X[a + 1] && N.Y[a] === N.Y[a + 1]) continue;   // no length on the map
+      groups[((N.flags[e] >> 2) & 1) * TIERS + tierOf(e)].push(wholeLine(e));
+    }
+    setParts('roads', ROAD_PARTS, groups, 2, city => ({ city }));
+  }
+
+  function contextFeatures(records, mainRiver) {
+    const water = [], creeks = [], river = [], limit = [];
+    for (const record of records.slice(1)) {
+      if (record.kind === 'water') for (const polygon of record.polygons) water.push(polygon);
+      else if (record.kind === 'river') for (const line of record.lines) (record.name === mainRiver ? river : creeks).push(line);
+      else if (record.kind === 'city_limit') for (const polygon of record.polygons) for (const ring of polygon) limit.push(ring);
+    }
+    return {
+      water: collection([{ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: water } }]),
+      rivers: collection([lines({ main: 0 }, creeks), lines({ main: 1 }, river)]),
+      city: collection([lines({}, limit)])
+    };
+  }
+
+  const viewBuilders = {
+    'drive-time'() {
+      const C = state.meta.scenarios.cityhall, R = state.reach;
+      const limits = C.cumulative.slice(0, -1).map(c => c.seconds * R.timeScale);
+      const bands = limits.length + 1, groups = emptyGroups(bands * TIERS);
+      state.bounds.reach = drawPieces(R.sets.open, limits, groups, (e, band) => band * TIERS + tierOf(e));
+      setParts('dt', PIECE_PARTS, groups, bands, band => ({ band }));
+    },
+    'fire-stations'() {
+      const S = state.meta.scenarios.stations, R = state.reach, N = state.net;
+      const groups = emptyGroups(2 * TIERS);
+      // Roads closed both ways in the model (the reversible express lanes) are never reached and are not drawn,
+      // as in the figure: they run in freeway medians and would color a reached corridor.
+      drawPieces(R.sets.stations, [S.threshold_seconds * R.timeScale], groups,
+        (e, band, reached) => (!reached && (N.flags[e] & 3) === 3) ? -1 : band * TIERS + tierOf(e));
+      setParts('fs', PIECE_PARTS, groups, 2, beyond => ({ beyond }));
+      setData('fs-stations', collection(S.stations.map(s => point({ num: s.num }, s.lon, s.lat))));
+    },
+    'bridge-closure'() {
+      const B = state.meta.scenarios.closure, R = state.reach;
+      const groups = emptyGroups(2 * TIERS);
+      drawPieces(R.sets.closed, [], groups, e => tierOf(e));
+      state.bounds.lost = drawPieces(R.sets.lost, [], groups, e => TIERS + tierOf(e));
+      setParts('bc', PIECE_PARTS, groups, 2, lost => ({ lost }));
+      setData('bc-extra', collection([
+        lines({ kind: 'bridge' }, B.closed_edge_indices.map(wholeLine)),
+        lines({ kind: 'route-closed' }, [B.routes.closed]),
+        lines({ kind: 'route-open' }, [B.routes.open]),
+        point({ kind: 'end' }, B.start.lon, B.start.lat),
+        point({ kind: 'end' }, B.end.lon, B.end.lat)
+      ]));
+      const all = B.routes.open.concat(B.routes.closed);
+      state.bounds.trip = [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))];
+    }
+  };
+
+  // ------------------------------------------------------------------ picking: the record behind the tooltip
+  function pickRecord(lon, lat, radiusPx) {
+    const hit = nearestRoad(lon, lat, radiusPx);
+    if (!hit) return null;
+    const N = state.net, R = state.reach, M = state.meta, e = hit.edge, f = hit.fraction;
+    const direction = N.flags[e] & 3, closedInModel = direction === 3;
+    const named = N.nameIdx[e] !== 0;
+    const record = {
+      edge: e, fraction: f, lon: hit.lon, lat: hit.lat, distancePx: hit.distancePx,
+      name: named ? N.names[N.nameIdx[e]] : (N.cls[e] === 1 ? 'Unnamed ramp' : 'Unnamed road'),
+      named, mph: N.mph[e], oneWay: direction === 1 || direction === 2, closedInModel,
+      insideCity: (N.flags[e] & 4) !== 0, bridge: (N.flags[e] & 8) !== 0, tunnel: (N.flags[e] & 16) !== 0,
+      closedInScenario: (N.flags[e] & 32) !== 0, tier: tierOf(e),
+      view: state.mapView || state.view, seconds: null, secondsClosed: null, station: null, time: '', note: ''
+    };
+    record.detail = record.mph + ' mph modeled speed' + (record.oneWay ? ' · one-way' : '') + (closedInModel ? ' · closed in the model' : '');
+    const budget = wholeMinutes(M.scenarios.cityhall.budget_seconds);
+    const never = 'Closed in the model, never reached';
+    const timeIn = name => { const set = R.sets[name], k = pieceAt(set, e, f); return k < 0 ? null : { k, seconds: secondsAt(set, k, f) }; };
+    if (record.view === 'drive-time') {
+      const open = timeIn('open');
+      record.seconds = open ? open.seconds : null;
+      record.time = record.seconds !== null ? tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds)) + ' from ' + shortHall(M)
+        : closedInModel ? never : 'Beyond ' + budget + ' minutes';
+    } else if (record.view === 'fire-stations') {
+      const S = M.scenarios.stations, piece = timeIn('stations');
+      if (!piece) record.time = 'Outside the city limits, not counted';
+      else if (piece.seconds === null) record.time = closedInModel ? never : 'Beyond ' + wholeMinutes(S.budget_seconds) + ' minutes from every station';
+      else {
+        record.seconds = piece.seconds;
+        const index = R.sets.stations.station[piece.k];
+        record.station = index === R.noStation ? null : stationNumber(S.stations[index].num);
+        record.time = tooltipTime(piece.seconds, [S.threshold_seconds]) + ' from the nearest fire station' + (record.station ? ' (Station ' + record.station + ')' : '');
+      }
+    } else {
+      const open = timeIn('open'), closed = timeIn('closed');
+      record.seconds = open ? open.seconds : null;
+      record.secondsClosed = closed ? closed.seconds : null;
+      const a = record.seconds !== null ? minutesSeconds(record.seconds) : null;
+      const b = record.secondsClosed !== null ? minutesSeconds(record.secondsClosed) : null;
+      if (record.closedInScenario) {
+        record.note = 'Closed in this scenario';
+        record.time = a ? a + ' with the bridges open' : closedInModel ? 'Closed in the model with the bridges open too' : 'Beyond ' + budget + ' minutes with the bridges open';
+      } else if (a && b) record.time = 'Bridges open ' + a + ' · closed ' + b;
+      else if (a) record.time = a + ' with the bridges open; beyond ' + budget + ' minutes when closed';
+      else if (b) record.time = 'Beyond ' + budget + ' minutes with the bridges open; ' + b + ' when closed';
+      else record.time = closedInModel ? never : 'Beyond ' + budget + ' minutes';
+    }
+    record.lines = [record.name, record.detail, 'Modeled time: ' + record.time].concat(record.note ? [record.note] : []);
+    record.text = record.lines.join('\n');
+    return record;
+  }
+
+  // ------------------------------------------------------------------ the panel
+  const keyLine = (color, kind) => '<span class="key"><span class="key-line' + (kind ? ' ' + kind : '') + '"' + (color ? ' style="--c:' + color + '"' : '') + '></span></span>';
+  const KEY_DOT = '<span class="key"><span class="key-dot"></span></span>';
+  const KEY_RING = '<span class="key"><span class="key-ring"></span></span>';
+  const CROSS = size => 'M-' + size + ',-' + size + ' L' + size + ',' + size + ' M-' + size + ',' + size + ' L' + size + ',-' + size;
+  const KEY_CROSS = '<span class="key"><svg width="30" height="16" viewBox="-15 -8 30 16" aria-hidden="true">'
+    + '<path d="M-13,0 L13,0" style="stroke:var(--closed)" stroke-width="4" stroke-linecap="round"/>'
+    + '<path d="' + CROSS(4.5) + '" style="stroke:var(--mark-ring)" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="' + CROSS(4.5) + '" style="stroke:var(--closed)" stroke-width="2.8" stroke-linecap="round"/></svg></span>';
+  // A row marked "own-roads" shows only where the page draws the gray roads itself; the note stands in elsewhere.
+  const legendRow = (key, text, only) => '<li' + (only ? ' class="' + only + '"' : '') + '>' + key + '<span>' + text + '</span></li>';
+  const legendNote = text => '<li class="legend-note basemap-roads">' + text + '</li>';
+
+  function driveTimePanel(M) {
+    const C = M.scenarios.cityhall, budget = wholeMinutes(C.budget_seconds), total = C.cumulative[C.cumulative.length - 1].meters;
+    const bandKey = C.cumulative.map((c, i) => '<li><i style="--c:var(--band-' + (i + 1) + ')"></i>' + (i ? C.cumulative[i - 1].minutes : 0) + '–' + c.minutes + '&nbsp;min</li>').join('');
+    const rows = C.cumulative.map((c, i) => {
+      const parts = C.cumulative.slice(0, i + 1).map((d, j) => '<i style="--c:var(--band-' + (j + 1) + ');--part:' + (d.meters - (j ? C.cumulative[j - 1].meters : 0)).toFixed(0) + '"></i>').join('');
+      return '<span>Within ' + c.minutes + '&nbsp;min</span><span class="cum-track"><span class="cum-bar" style="--share:' + (c.meters / total).toFixed(5) + '">' + parts + '</span><b>' + nb(c.shown) + '</b></span>';
+    }).join('');
+    return '<section class="view" id="panel-drive-time" aria-labelledby="finding-drive-time">'
+      + '<h2 class="finding" id="finding-drive-time">From ' + esc(C.place.name) + ', ' + budget + ' modeled minutes reach ' + nb(C.total.shown_long) + ' of road</h2>'
+      + '<p class="note">Road reached from the network node nearest ' + esc(shortHall(M)) + ', colored by modeled free-flow drive time. A block is colored only as far as the time allows, so a color can stop mid-block.</p>'
+      + '<div class="block"><h3 class="label">Road reached, by modeled drive time</h3>'
+      + '<div class="mapkey"><ul class="bandkey">' + bandKey + '</ul>'
+      + '<div class="cum">' + rows + '</div></div>'
+      + '<p class="fine">Includes ' + nb(C.outside_city.shown_long) + ' outside the Dallas city limits.</p></div>'
+      + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
+      + legendRow(KEY_DOT, 'Start: network node ' + nb(C.start.snap.shown) + ' from ' + esc(C.place.name))
+      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + budget + ' minutes', 'own-roads')
+      + legendRow(keyLine('', 'limit'), 'Dallas city limit')
+      + legendNote('Roads without color: beyond ' + budget + ' minutes, or not part of the drivable network.')
+      + '</ul><div class="zoom-row"><button type="button" class="button" id="zoom-reach" data-zoom="reach" disabled>Zoom to the reach</button></div></div>'
+      + '</section>';
+  }
+
+  function fireStationsPanel(M) {
+    const S = M.scenarios.stations, limit = wholeMinutes(S.threshold_seconds);
+    const tallest = Math.max(...S.bars.map(bar => bar.meters));
+    const columns = S.bars.map(bar => '<div class="col"><div class="col-top"><span class="col-v">' + esc(numberOf(bar)) + '</span>'
+      + '<span class="col-bar" style="height:' + (bar.meters / tallest * 84).toFixed(1) + 'px;--c:var(--' + (bar.within ? 'within' : 'beyond') + ')"></span></div>'
+      + '<span class="col-k">' + nb(bar.label) + '</span></div>').join('');
+    const chartText = 'Road length in miles by modeled minutes from the nearest station: ' + S.bars.map(bar => bar.label + ' minutes, ' + numberOf(bar)).join('; ') + '.';
+    return '<section class="view" id="panel-fire-stations" aria-labelledby="finding-fire-stations">'
+      + '<h2 class="finding" id="finding-fire-stations">' + esc(S.share.shown) + ' of Dallas road length lies within ' + limit + ' modeled minutes of a fire station</h2>'
+      + '<p class="note">One routing call from all ' + S.station_count + ' City of Dallas fire stations gives each road inside the city limits its modeled drive time from the nearest station.</p>'
+      + '<div class="kvs">'
+      + '<div class="kv"><b>' + nb(S.within.shown) + '</b><span>of the city\'s ' + nb(S.total.shown) + ' of road are within ' + limit + '&nbsp;min</span></div>'
+      + '<div class="kv"><b>' + nb(S.beyond.shown) + '</b><span>beyond ' + limit + '&nbsp;min; ' + nb(S.freeway_beyond.shown) + ' of it freeway lanes, incl. ' + nb(S.closed_express_lanes.shown) + ' of closed express lanes</span></div>'
+      + '</div>'
+      + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
+      + legendRow(keyLine('var(--within)'), 'Road within ' + limit + ' modeled minutes')
+      + legendRow(keyLine('var(--beyond)'), 'Road beyond ' + limit + ' modeled minutes')
+      + legendRow(KEY_DOT, 'Fire station, City of Dallas list (' + S.station_count + ')')
+      + legendRow(keyLine('', 'limit'), 'Dallas city limit')
+      + legendRow(keyLine('var(--net-outside)', 'thin'), 'Road outside the city limits, not counted', 'own-roads')
+      + legendNote('Roads without color: outside the city limits (not counted), or not part of the drivable network.')
+      + '</ul></div>'
+      + '<div class="block"><h3 class="label">Road length (<span style="text-transform:none">mi</span>) by modeled minutes from the nearest station</h3>'
+      + '<div class="mapkey"><div class="cols" role="img" aria-label="' + esc(chartText) + '">' + columns + '</div>'
+      + '<p class="axis">modeled minutes from the nearest station</p></div></div>'
+      + '<p class="fine">The times are modeled free-flow driving with no turnout time and no emergency-vehicle behavior, so they are not response times or service coverage. Stations of neighboring cities are not origins, so times near the city limits can be overstated. Freeway lanes are entered only by ramps in their direction, and '
+      + nb(S.closed_express_lanes.shown_long) + ' of reversible express lanes, closed in the model, are never reached and are not drawn.</p>'
+      + '</section>';
+  }
+
+  function bridgeClosurePanel(M) {
+    const B = M.scenarios.closure, budget = wholeMinutes(B.budget_seconds), already = B.already_closed_edge_ids.length;
+    const pair = (from, to) => nb(from + ' → ' + to);
+    const bridges = nb(B.corridor + '\'s') + ' ' + esc(B.river) + ' bridges';
+    return '<section class="view" id="panel-bridge-closure" aria-labelledby="finding-bridge-closure">'
+      + '<h2 class="finding" id="finding-bridge-closure">Closing ' + bridges + ' cuts ' + esc(shortHall(M)) + '\'s <span style="white-space:nowrap">' + budget + '-minute</span> reach by ' + nb(B.lost.shown_long) + '</h2>'
+      + '<p class="note">A what-if on the stored network: the bridge segments are closed, the graph is rebuilt, the same reach and trip are computed again, and the change is rolled back.</p>'
+      + '<div class="kvs">'
+      + '<div class="kv"><b>' + nb(B.lost.change_shown) + '</b><span>Road within ' + budget + ' modeled minutes: ' + pair(numberOf(B.reach_open), B.reach_closed.shown) + ' (' + esc(B.lost.change_percent_shown) + '); ' + esc(B.lost_south_of_river.shown) + ' of the lost road is south of the ' + esc(B.river) + '</span></div>'
+      + '<div class="kv"><b>' + nb(B.trip.added.shown) + '</b><span>Trip to ' + esc(B.end.name) + ': ' + pair(B.trip.open.time.shown, B.trip.closed.time.shown) + ', ' + pair(numberOf(B.trip.open.length), B.trip.closed.length.shown) + '</span></div>'
+      + '<div class="kv"><b>' + nb(B.return_trip.added.shown) + '</b><span>Return trip: ' + pair(B.return_trip.open.time.shown, B.return_trip.closed.time.shown) + '</span></div>'
+      + '</div>'
+      + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
+      + legendRow(keyLine('var(--reached)', 'thin'), 'Road still within ' + budget + ' modeled minutes')
+      + legendRow(keyLine('var(--lost)'), 'Road lost with the bridges closed')
+      + legendRow(KEY_CROSS, bridges + ', closed (' + B.closed_edge_ids.length + ' OpenStreetMap segments' + (already ? ', ' + already + ' of them closed in both runs' : '') + ')')
+      + legendRow(keyLine('var(--trip-open)', 'route'), 'Trip, bridges open')
+      + legendRow(keyLine('var(--trip-closed)', 'route dashed'), 'Trip, bridges closed')
+      + legendRow(KEY_RING, 'Trip start and end')
+      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + budget + ' minutes', 'own-roads')
+      + legendRow(keyLine('', 'limit'), 'Dallas city limit')
+      + legendNote('Roads without color: beyond ' + budget + ' minutes, or not part of the drivable network.')
+      + '</ul><div class="zoom-row"><button type="button" class="button" id="zoom-trip" data-zoom="trip" disabled>Zoom to the trip</button>'
+      + '<button type="button" class="button" id="zoom-lost" data-zoom="lost" disabled>Zoom to the lost road</button></div></div>'
+      + '<p class="fine">Rebuilding the graph after the closure, <strong>routing.rebuild_network()</strong> on all ' + esc(B.compute.rebuild_edges_shown) + ' edges, took ' + nb(B.compute.rebuild_shown) + ' in the run behind this map and ' + nb(B.compute.figure_rebuild_shown) + ' in the run behind the project\'s closure figure. Both are measured times and change from run to run.</p>'
+      + '</section>';
+  }
+
+  function renderPanel(M) {
+    $('view-panels').innerHTML = driveTimePanel(M) + fireStationsPanel(M) + bridgeClosurePanel(M);
+    const software = M.snapshot.software;
+    $('software').textContent = Object.keys(software).map(name => name + ' ' + software[name]).join(', ') + '.';
+    $('software').hidden = false;
+    $('credits').innerHTML = '<p>' + esc(M.credits.statement) + '</p><ul>'
+      + M.credits.links.map(link => '<li><a href="' + esc(link.href) + '">' + esc(link.text) + '</a></li>').join('') + '</ul>'
+      + '<p id="basemap-credits">Basemaps: <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, data from OpenStreetMap. '
+      + 'Imagery: USDA and USGS, <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">The National Map</a>: Orthoimagery; '
+      + 'map services and data available from U.S. Geological Survey, National Geospatial Program.</p>';
+    $('credits').hidden = false;
+    for (const button of document.querySelectorAll('[data-zoom]')) {
+      button.addEventListener('click', () => { const box = state.bounds[button.dataset.zoom]; if (box) fitTo(box, 16, true); });
+    }
+    showPanel(state.view);
+  }
+
+  function showPanel(name) {
+    for (const view of VIEWS) { const section = $('panel-' + view); if (section) section.hidden = view !== name; }
+    $('view-' + name).checked = true;
+  }
+
+  // ------------------------------------------------------------------ the map
+  const zoomRamp = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+  function widthByTier(table) {
+    const ramp = ['interpolate', ['linear'], ['zoom']];
+    for (const [zoom, w] of table) ramp.push(zoom, ['match', ['get', 'tier'], 0, w[0], 1, w[1], 2, w[2], w[3]]);
+    return ramp;
+  }
+  const scaled = (table, factor, extra) => table.map(([zoom, w]) => [zoom, w.map(x => +(x * factor + (extra || 0)).toFixed(2))]);
+  // Line widths in pixels by zoom for [freeway lanes, ramps and highways, arterials, local streets].
+  const BASE_WIDTHS = [[8, [1.0, 0.5, 0.38, 0.3]], [10, [1.5, 0.75, 0.55, 0.44]], [12, [2.2, 1.25, 0.95, 0.75]], [14, [3.6, 2.5, 2.1, 1.6]], [16, [7.5, 6, 5.5, 4.4]], [17, [11.5, 9.5, 8.5, 7]]];
+  const PIECE_WIDTHS = [[8, [1.6, 0.9, 0.75, 0.6]], [10, [2.3, 1.3, 1.1, 0.9]], [12, [3.2, 2.1, 1.8, 1.5]], [14, [4.8, 3.6, 3.2, 2.7]], [16, [8.5, 7, 6.5, 5.4]], [17, [12.5, 10.5, 9.5, 8]]];
+  const ROUND = { 'line-cap': 'round', 'line-join': 'round' };
+
+  const mercatorX = lon => (lon + 180) / 360;
+  const mercatorY = lat => (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2;
+  const lonOfX = x => x * 360 - 180;
+  const latOfY = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+
+  // Center and zoom at which a [west, south, east, north] box fits a width x height viewport with a margin, or fits
+  // the part of the viewport given as area ([left, top, right, bottom] in pixels), and no closer than maxZoom.
+  // right and top say where the box's upper right corner then lies on screen.
+  function fitCamera(box, width, height, pad, area, maxZoom) {
+    const [left, top, right, bottom] = area || [pad, pad, width - pad, height - pad];
+    const x1 = mercatorX(box[0]), x2 = mercatorX(box[2]), y1 = mercatorY(box[3]), y2 = mercatorY(box[1]);
+    const scale = Math.min(Math.max(40, right - left) / (x2 - x1), Math.max(40, bottom - top) / (y2 - y1), maxZoom ? 512 * Math.pow(2, maxZoom) : Infinity);
+    const cx = (x1 + x2) / 2 + (width - left - right) / 2 / scale, cy = (y1 + y2) / 2 + (height - top - bottom) / 2 / scale;
+    return { center: [lonOfX(cx), latOfY(cy)], zoom: Math.log2(scale / 512), cx, cy,
+      right: (left + right) / 2 + (x2 - x1) * scale / 2, top: (top + bottom) / 2 - (y2 - y1) * scale / 2 };
+  }
+  const fitPad = (width, height) => Math.round(Math.min(width, height) * 0.04) + 10;
+
+  // The whole extract fits at the lowest zoom, whatever the shape of the map area. Panning stops just outside that
+  // frame: the frame's margin is wider than the play the pan limits leave, so at the lowest zoom nothing can be pushed out of view.
+  function cameraLimits(width, height) {
+    const margin = Math.max(12, Math.round(Math.min(width, height) * 0.025));
+    const fit = fitCamera(state.meta.bounds.network, width, height, margin), world = 512 * Math.pow(2, fit.zoom);
+    const halfW = width / 2 / world * 1.02, halfH = height / 2 / world * 1.02;
+    return {
+      minZoom: Math.min(fit.zoom, MAX_ZOOM - 1),
+      maxBounds: [[lonOfX(fit.cx - halfW), latOfY(fit.cy + halfH)], [lonOfX(fit.cx + halfW), latOfY(fit.cy - halfH)]]
+    };
+  }
+
+  // Moves the map so that a box fits. With clearOfButtons, a box that would reach under the map's buttons in the
+  // upper right corner is fitted beside them or below them instead, whichever shows it larger.
+  function fitTo(box, maxZoom, clearOfButtons) {
+    const map = state.map;
+    if (!map) return;
+    const el = map.getContainer(), width = el.clientWidth, height = el.clientHeight, pad = fitPad(width, height), closest = maxZoom || MAX_ZOOM;
+    let camera = fitCamera(box, width, height, pad, null, closest);
+    const buttons = clearOfButtons ? [...el.querySelectorAll('.maplibregl-ctrl-top-right .maplibregl-ctrl')].map(button => button.getBoundingClientRect()) : [];
+    if (buttons.length) {
+      const frame = el.getBoundingClientRect();
+      const edge = Math.min(...buttons.map(b => b.left)) - frame.left - 8, foot = Math.max(...buttons.map(b => b.bottom)) - frame.top + 8;
+      if (camera.right > edge && camera.top < foot) {
+        const beside = fitCamera(box, width, height, pad, [pad, pad, edge, height - pad], closest);
+        const under = fitCamera(box, width, height, pad, [pad, foot, width - pad, height - pad], closest);
+        camera = beside.zoom >= under.zoom ? beside : under;
+      }
+    }
+    const target = { center: camera.center, zoom: camera.zoom };
+    if (reducedMotion.matches) map.jumpTo(target); else map.easeTo(Object.assign({ duration: 700 }, target));
+  }
+  const resetView = () => fitTo(state.meta.bounds.city);
+
+  // ------------------------------------------------------------------ the basemaps
+  const baseVisible = (entry, name) => entry.shown && (entry.set === name || (name === 'imagery' && entry.set === 'dark' && entry.labels));
+  // The basemap's names lie above the colored roads, so each gets a halo: white on the light basemap, where the
+  // street names, which stand right on the colored lines, are also darkened; black on the dark one, whose names
+  // are brightened and turn white where they stand on imagery.
+  const lightLabelPaint = (paint, street) => Object.assign({}, paint, street
+    ? { 'text-color': '#2b2f36', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8, 'text-halo-blur': 0 }
+    : { 'text-halo-color': 'rgba(255, 255, 255, .85)', 'text-halo-width': 1.3 });
+  const darkLabelPaint = imagery => ({ 'text-color': imagery ? '#ffffff' : '#9aa3ad', 'text-halo-color': imagery ? 'rgba(0, 0, 0, .85)' : 'rgba(0, 0, 0, .8)', 'text-halo-width': imagery ? 1.6 : 1.2, 'text-halo-blur': 0 });
+
+  // A filter of the basemap's styles that compares a property with a number makes MapLibre warn in the console
+  // for every feature without that property. Such a filter first asks whether the property is there; the outcome
+  // is the same, since the feature is left out either way.
+  function guardedFilter(filter) {
+    if (!Array.isArray(filter) || filter[0] !== 'all') return filter;
+    const guarded = ['all'];
+    for (const part of filter.slice(1)) {
+      if (Array.isArray(part) && ['<', '<=', '>', '>='].includes(part[0]) && Array.isArray(part[1]) && part[1][0] === 'get' && typeof part[2] === 'number') guarded.push(['has', part[1][1]]);
+      guarded.push(part);
+    }
+    return guarded;
+  }
+
+  // One style holds all three basemaps, so that a switch only flips visibility and the page's own sources stay.
+  // It starts with everything that lies below the page's lines: the surface, the two vector basemaps without their
+  // names (ids with "bl-" and "bd-"), and the imagery. The names (state.labelLayers) are added above the lines later.
+  function mapStyle() {
+    const style = { version: 8, transition: { duration: 0, delay: 0 }, sources: {}, layers: [{ id: 'surface', type: 'background', paint: { 'background-color': COLOR.map } }] };
+    state.toned.push({ id: 'surface', tone: C => ({ 'background-color': C.map }) });
+    const base = state.baseStyles;
+    if (base) {
+      style.glyphs = base.light.glyphs;
+      style.sprite = base.light.sprite;
+      style.sources.openmaptiles = base.light.sources.openmaptiles;
+      for (const [set, prefix] of [['light', 'bl-'], ['dark', 'bd-']]) {
+        for (const source of base[set].layers) {
+          if (source.source && source.source !== 'openmaptiles') continue;
+          const labels = source.type === 'symbol', text = labels && !!(source.paint && source.paint['text-color']);
+          const entry = { id: prefix + source.id, set, labels, text, shown: !(source.layout && source.layout.visibility === 'none') };
+          const layer = Object.assign({}, source, { id: entry.id, layout: Object.assign({}, source.layout, { visibility: baseVisible(entry, state.basemap) ? 'visible' : 'none' }) });
+          if (layer.filter) layer.filter = guardedFilter(layer.filter);
+          // The basemap's label for the city itself would stand under the page's start mark and its callout.
+          if (labels && source['source-layer'] === 'place' && (!layer.filter || JSON.stringify(layer.filter).includes('["get",'))) {
+            const notTheCity = ['!', ['all', ['==', ['get', 'class'], 'city'], ['==', ['get', 'name'], CITY_NAME]]];
+            layer.filter = layer.filter ? ['all', notTheCity, layer.filter] : notTheCity;
+          }
+          if (text) layer.paint = set === 'light' ? lightLabelPaint(source.paint, /^highway-name/.test(source.id)) : Object.assign({}, source.paint, darkLabelPaint(state.basemap === 'imagery'));
+          state.baseLayers.push(entry);
+          (labels ? state.labelLayers : style.layers).push(layer);
+        }
+      }
+    }
+    // Imagery is muted a little, so that the lines read on the photos.
+    const shown = state.basemap === 'imagery' ? 'visible' : 'none';
+    const paint = { 'raster-saturation': -0.3, 'raster-brightness-max': 0.86, 'raster-fade-duration': 0 };
+    style.sources['usgs-imagery'] = { type: 'raster', tiles: [IMAGERY_TILES], tileSize: 256, maxzoom: 16 };
+    style.sources['usgs-naip'] = { type: 'raster', tiles: [NAIP_TILES], tileSize: 512, maxzoom: MAX_ZOOM };
+    style.layers.push({ id: 'imagery', type: 'raster', source: 'usgs-imagery', layout: { visibility: shown }, paint });
+    style.layers.push({ id: 'imagery-naip', type: 'raster', source: 'usgs-naip', minzoom: NAIP_ZOOM, layout: { visibility: shown }, paint });
+    return style;
+  }
+
+  // Shows the chosen basemap: flips the visibility of the basemap layers, repaints the page's lines and marks in
+  // the colors of the basemap's tone, and renews the credit line.
+  function applyBasemap() {
+    const map = state.map, name = state.basemap, ownBase = state.basemapMode === 'canvas' && name !== 'imagery';
+    for (const layer of state.baseLayers) {
+      map.setLayoutProperty(layer.id, 'visibility', baseVisible(layer, name) ? 'visible' : 'none');
+      if (layer.text && layer.set === 'dark') { const paint = darkLabelPaint(name === 'imagery'); for (const key of Object.keys(paint)) map.setPaintProperty(layer.id, key, paint[key]); }
+    }
+    for (const id of ['imagery', 'imagery-naip']) map.setLayoutProperty(id, 'visibility', name === 'imagery' ? 'visible' : 'none');
+    for (const id of state.canvasLayers) map.setLayoutProperty(id, 'visibility', ownBase ? 'visible' : 'none');
+    for (const item of state.toned) { const paint = item.tone(COLOR); for (const key of Object.keys(paint)) map.setPaintProperty(item.id, key, paint[key]); }
+    setAttribution();
+    layoutOverlays();
+  }
+
+  // Without the basemap's tiles the page draws its own base map: surface, water, the road network and place names.
+  function toCanvas(reason) {
+    if (state.basemapMode === 'canvas') return;
+    state.basemapMode = 'canvas';
+    warnOnce('The basemap did not load (' + reason + '). The map draws its own roads, water and place names instead.');
+    applyTone();
+    if (!state.map || !state.styleReady) return;
+    dropBaseLayers();
+    ensureCanvasData();
+    applyBasemap();
+  }
+
+  function dropBaseLayers() {
+    const map = state.map;
+    for (const layer of state.baseLayers) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+    if (map.getSource('openmaptiles')) map.removeSource('openmaptiles');
+    state.baseLayers = [];
+  }
+
+  // The gray road network and the water are handed to the map only where the page has to draw them itself.
+  function ensureCanvasData() {
+    if (state.canvasData || state.basemapMode !== 'canvas' || !state.styleReady || !state.net || !state.context) return;
+    state.canvasData = true;
+    setData('water', state.context.water);
+    setData('rivers', state.context.rivers);
+    setRoads();
+  }
+
+  // The credit line on the map: the road data always, then whatever basemap is showing.
+  function setAttribution() {
+    if (!state.attribution) return;
+    const M = state.meta, parts = ['<a href="' + esc(M.credits.links[0].href) + '">Road data ' + esc(M.credits.map) + '</a>'];
+    if (state.basemapMode === 'tiles') parts.push(OFM_CREDIT);
+    if (state.basemap === 'imagery') parts.push(USGS_CREDIT);
+    state.attribution.innerHTML = parts.join(' | ');
+    layoutCredits();
+  }
+
+  // Where the credit line reaches over the scale bar (a narrow map), the scale bar moves up above it.
+  function layoutCredits() {
+    const map = state.map;
+    if (!map || !state.attribution) return;
+    const el = map.getContainer(), box = state.attribution.parentElement, corner = el.querySelector('.maplibregl-ctrl-bottom-left');
+    if (!corner) return;
+    corner.style.bottom = '';
+    if (box.getBoundingClientRect().left - el.getBoundingClientRect().left < 150) corner.style.bottom = box.offsetHeight + 'px';
+  }
+
+  // MapLibre prints an error event that finds no listener to the console. A basemap request that is cut short
+  // when its source or the map is taken away ends as such an event, on an object the map no longer listens to,
+  // so the style and the basemap's sources get a listener of their own.
+  function quietBasemap(map) {
+    const quiet = () => {};
+    try {
+      map.style.on('error', quiet);
+      for (const id of ['openmaptiles', 'usgs-imagery', 'usgs-naip']) if (map.style.sourceCaches[id]) map.style.sourceCaches[id].on('error', quiet);
+    } catch (error) { /* the library keeps these elsewhere: such an event is then printed, nothing else changes */ }
+  }
+
+  function createMap() {
+    const M = state.meta, el = $('map'), width = el.clientWidth, height = el.clientHeight;
+    const limits = cameraLimits(width, height), start = fitCamera(M.bounds.city, width, height, fitPad(width, height));
+    if (maplibregl.setWorkerCount) maplibregl.setWorkerCount(Math.max(2, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))));
+    const map = new maplibregl.Map({
+      container: el,
+      style: mapStyle(),
+      center: start.center, zoom: Math.max(start.zoom, limits.minZoom),
+      minZoom: limits.minZoom, maxZoom: MAX_ZOOM, maxBounds: limits.maxBounds,
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false, fadeDuration: 0,
+      attributionControl: false, locale: { 'Map.Title': 'Map of the Dallas street network' }
+    });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    const control = (className, fill) => ({
+      onAdd() { this.box = document.createElement('div'); this.box.className = 'maplibregl-ctrl ' + className; fill(this.box); return this.box; },
+      onRemove() { this.box.remove(); }
+    });
+    map.addControl(control('basemap-ctrl', box => {
+      box.innerHTML = '<fieldset class="views" id="basemaps"><legend class="sr-only">Basemap</legend><div class="segments compact">'
+        + BASEMAPS.map(name => '<label><input type="radio" name="basemap" id="basemap-' + name + '" value="' + name + '"><span>' + BASEMAP_LABEL[name] + '</span></label>').join('')
+        + '</div></fieldset><p class="basemap-note" id="basemap-note" role="status" hidden></p>';
+      for (const input of box.querySelectorAll('input')) {
+        input.checked = input.value === state.basemap;
+        input.addEventListener('change', () => { if (input.checked) setBasemap(input.value).catch(() => {}); });
+      }
+    }), 'top-left');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(control('maplibregl-ctrl-group reset-ctrl', box => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.id = 'reset-view'; button.textContent = 'Reset view';
+      button.addEventListener('click', resetView);
+      box.append(button);
+    }), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
+    // The credit line is the page's own, so that it names exactly the basemap that is showing.
+    map.addControl(control('maplibregl-ctrl-attrib', box => {
+      state.attribution = document.createElement('div');
+      state.attribution.className = 'maplibregl-ctrl-attrib-inner';
+      box.append(state.attribution);
+    }), 'bottom-right');
+    setAttribution();
+    // An icon or pattern that the basemap's style names but its sprite lacks is left out without a warning.
+    map.on('styleimagemissing', event => { if (!map.hasImage(event.id)) map.addImage(event.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
+    map.on('sourcedata', event => {
+      if (!event.tile) return;
+      if (event.sourceId === 'openmaptiles') state.tilesSeen = true;
+      else if (event.sourceId === 'usgs-imagery') state.imagerySeen = true;
+    });
+    // A basemap that cannot load is not an error of the page: before its first tile arrived the page falls back to
+    // its own drawing (imagery is withdrawn), later it keeps what it has. Either way one warning is logged, and the
+    // map goes on. The page's own sources are inline, so a failed request that names no source (the sprite, the
+    // glyphs) is the basemap's as well.
+    map.on('error', event => {
+      const error = event && event.error, text = error ? error.message || String(error) : 'unknown error';
+      if (error && error.name === 'AbortError') return;          // a request the map itself cut short
+      const source = event && event.sourceId, remote = BASEMAP_HOSTS.test(text + ' ' + (error && error.url || ''));
+      if (source === 'openmaptiles' && !state.tilesSeen) setTimeout(() => toCanvas(text), 0);
+      else if (source === 'openmaptiles' || source === 'usgs-imagery' || source === 'usgs-naip' || remote || (state.baseStyles && !source && /fetch/i.test(text))) {
+        warnOnce('A basemap request failed: ' + text);
+        if (source === 'usgs-imagery' && !state.imagerySeen) imageryFailed();
+      }
+      else console.error('Map error:', text);
+    });
+    map.on('resize', () => {
+      const size = map.getContainer(), next = cameraLimits(size.clientWidth, size.clientHeight);
+      map.setMinZoom(null); map.setMaxBounds(next.maxBounds); map.setMinZoom(next.minZoom);
+      layoutCredits();
+    });
+    return map;
+  }
+
+  // The page's own sources and layers, bottom to top, above the basemap. The view sources start empty and are filled
+  // on first use. Sources are handed to the worker threads in turn, so the order below keeps the heavy ones apart.
+  // A layer's colors come from a function of the tone's colors (state.toned), so a basemap switch can repaint it.
+  function addLayers(map) {
+    for (const name of ['water', 'roads-local', 'roads-mid', 'roads-major', 'rivers', 'fs-local', 'fs-major', 'dt-local', 'dt-major',
+      'bc-local', 'bc-major', 'city', 'hover', 'fs-stations', 'dt-start', 'bc-extra']) {
+      map.addSource(name, { type: 'geojson', data: collection([]), maxzoom: MAX_ZOOM, buffer: 32 });
+    }
+    const ownBase = state.basemapMode === 'canvas' && state.basemap !== 'imagery';
+    const add = (layer, tone, canvasOnly) => {
+      const view = VIEWS.find(v => layer.id.startsWith(VIEW_PREFIX[v]));
+      if (view) { layer.layout = Object.assign({ visibility: 'none' }, layer.layout); state.viewLayers.push({ id: layer.id, view, type: layer.type, source: layer.source }); }
+      if (canvasOnly) { layer.layout = Object.assign({}, layer.layout, { visibility: ownBase ? 'visible' : 'none' }); state.canvasLayers.push(layer.id); }
+      if (tone) { layer.paint = Object.assign({}, layer.paint, tone(COLOR)); state.toned.push({ id: layer.id, tone }); }
+      map.addLayer(layer);
+    };
+    const line = (id, source, filter, paint, tone, canvasOnly) => add(Object.assign({ id, type: 'line', source, layout: Object.assign({}, ROUND), paint }, filter ? { filter } : {}), tone, canvasOnly);
+    // The many lines of the roads and of a view's pieces come as two layers: flat ends up to ROUND_ENDS_ZOOM, round ends from there.
+    const streets = (id, source, filter, paint, tone, canvasOnly, minzoom) => {
+      add(Object.assign({ id, type: 'line', source, minzoom: minzoom || 0, maxzoom: ROUND_ENDS_ZOOM, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: Object.assign({}, paint) }, filter ? { filter } : {}), tone, canvasOnly);
+      add(Object.assign({ id: id + '-near', type: 'line', source, minzoom: ROUND_ENDS_ZOOM, layout: Object.assign({}, ROUND), paint: Object.assign({}, paint) }, filter ? { filter } : {}), tone, canvasOnly);
+    };
+    const circle = (id, source, filter, paint, tone) => add(Object.assign({ id, type: 'circle', source, paint }, filter ? { filter } : {}), tone);
+    const is = (key, value) => ['==', ['get', key], value];
+    const tierColor = (major, minor) => ['match', ['get', 'tier'], [0, 1], major, minor];
+
+    // The page's own base map, shown only without a tile basemap. Its roads stay unseen (opacity 0) until they and
+    // the first view are loaded, then all appear in one frame.
+    add({ id: 'water', type: 'fill', source: 'water', paint: {} }, C => ({ 'fill-color': C.water }), true);
+    line('creeks', 'rivers', is('main', 0), { 'line-width': zoomRamp(9, 0.5, 12, 0.9, 15, 1.8, 17, 3) }, C => ({ 'line-color': C.waterLine }), true);
+    line('river', 'rivers', is('main', 1), { 'line-width': zoomRamp(9, 1.6, 12, 2.6, 15, 5, 17, 9) }, C => ({ 'line-color': C.waterLine }), true);
+    const roads = (id, source, filter, tone) => {
+      streets(id, source, filter, { 'line-opacity': 0, 'line-width': widthByTier(BASE_WIDTHS) }, tone, true);
+      state.roadLayers.push({ id, type: 'line', source }, { id: id + '-near', type: 'line', source });
+    };
+    for (const [part] of ROAD_PARTS) {
+      roads('roads-' + part + '-outside', 'roads-' + part, is('city', 0), C => ({ 'line-color': tierColor(C.netOutside, C.netMinorOutside) }));
+      roads('roads-' + part + '-inside', 'roads-' + part, is('city', 1), C => ({ 'line-color': tierColor(C.net, C.netMinor) }));
+    }
+
+    // A view's pieces. From CASING_ZOOM on they stand on a thin darker casing, which keeps the light end of the
+    // time ramp and lines over photos legible; a view's casings lie under all of its colored lines.
+    const pieces = (id, prefix, filter, widths, tone) => { for (const [part] of PIECE_PARTS) streets(id + '-' + part, prefix + '-' + part, filter, { 'line-width': widthByTier(widths) }, tone); };
+    const casing = (id, prefix, filter, widths) => {
+      for (const [part] of PIECE_PARTS) streets(id + '-' + part, prefix + '-' + part, filter, { 'line-width': widthByTier(scaled(widths, 1, CASING_PX)) }, C => ({ 'line-color': C.casing }), false, CASING_ZOOM);
+    };
+    const reachedWidths = scaled(PIECE_WIDTHS, 0.8), lostWidths = scaled(PIECE_WIDTHS, 1.1);
+    casing('dt-casing', 'dt', null, PIECE_WIDTHS);
+    pieces('dt-bands', 'dt', null, PIECE_WIDTHS, C => ({ 'line-color': ['match', ['get', 'band'], 0, C.bands[0], 1, C.bands[1], 2, C.bands[2], C.bands[3]] }));
+    // Beyond and within share one width; within is drawn on top, as in the figure.
+    casing('fs-casing', 'fs', null, PIECE_WIDTHS);
+    pieces('fs-beyond', 'fs', is('beyond', 1), PIECE_WIDTHS, C => ({ 'line-color': C.beyond }));
+    pieces('fs-within', 'fs', is('beyond', 0), PIECE_WIDTHS, C => ({ 'line-color': C.within }));
+    casing('bc-reached-casing', 'bc', is('lost', 0), reachedWidths);
+    casing('bc-lost-casing', 'bc', is('lost', 1), lostWidths);
+    pieces('bc-reached', 'bc', is('lost', 0), reachedWidths, C => ({ 'line-color': C.reached }));
+    pieces('bc-lost', 'bc', is('lost', 1), lostWidths, C => ({ 'line-color': C.lost }));
+
+    add({ id: 'city-limit', type: 'line', source: 'city', layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-width': zoomRamp(9, 1.1, 13, 1.5, 17, 2.4), 'line-dasharray': [4, 3] } }, C => ({ 'line-color': C.limit, 'line-opacity': C.limitOpacity }));
+
+    // The basemap's names lie above the colored roads, and the page's own marks above the names.
+    for (const layer of state.labelLayers) map.addLayer(layer);
+
+    // The two routes share their first streets; each is shifted to its own side so both stay visible there, and
+    // each stands on a backing in the ring color. The trip with the bridges closed is dashed, because lost road
+    // has the same orange.
+    const routeWidth = zoomRamp(9, 2.6, 13, 4.2, 17, 7), routeBacking = zoomRamp(9, 5.8, 13, 7.8, 17, 11.4);
+    const closedSide = zoomRamp(9, 1.5, 13, 2.3, 17, 3.7), openSide = zoomRamp(9, -1.5, 13, -2.3, 17, -3.7);
+    line('bc-route-closed-casing', 'bc-extra', is('kind', 'route-closed'), { 'line-width': routeBacking, 'line-offset': closedSide }, C => ({ 'line-color': C.routeRing }));
+    line('bc-route-open-casing', 'bc-extra', is('kind', 'route-open'), { 'line-width': routeBacking, 'line-offset': openSide }, C => ({ 'line-color': C.routeRing }));
+    add({ id: 'bc-route-closed', type: 'line', source: 'bc-extra', filter: is('kind', 'route-closed'), layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-width': routeWidth, 'line-offset': closedSide, 'line-dasharray': [2, 0.9] } }, C => ({ 'line-color': C.tripClosed }));
+    line('bc-route-open', 'bc-extra', is('kind', 'route-open'), { 'line-width': routeWidth, 'line-offset': openSide }, C => ({ 'line-color': C.tripOpen }));
+    line('bc-bridge-casing', 'bc-extra', is('kind', 'bridge'), { 'line-width': zoomRamp(9, 5, 13, 7.5, 17, 13) }, C => ({ 'line-color': C.markRing }));
+    line('bc-bridge', 'bc-extra', is('kind', 'bridge'), { 'line-width': zoomRamp(9, 2.6, 13, 4.2, 17, 8.5) }, C => ({ 'line-color': C.closed }));
+
+    // The road under the pointer gets an outline on both sides, so its own colors and any cut stay visible inside it.
+    const outline = (id, width, tone) => add({ id, type: 'line', source: 'hover', layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-width': width, 'line-gap-width': widthByTier(scaled(PIECE_WIDTHS, 1, 1.5)) } }, tone);
+    outline('hover-halo', 4, C => ({ 'line-color': C.markRing }));
+    outline('hover-outline', 2.5, C => ({ 'line-color': C.mark }));
+
+    // Marks: ink with a white ring on the light basemap, white with a dark ring on the dark one and on imagery.
+    circle('fs-stations', 'fs-stations', null, { 'circle-radius': zoomRamp(8.5, 2.1, 10, 2.9, 11, 3.2, 14, 5, 17, 7), 'circle-stroke-width': zoomRamp(8.5, 1.1, 10, 1.8, 11, 2, 17, 2.5) }, C => ({ 'circle-color': C.mark, 'circle-stroke-color': C.markRing }));
+    circle('bc-ends', 'bc-extra', is('kind', 'end'), { 'circle-radius': zoomRamp(9, 4.6, 13, 5.6, 17, 7), 'circle-stroke-width': 2.2 }, C => ({ 'circle-color': C.markRing, 'circle-stroke-color': C.mark }));
+    circle('dt-start', 'dt-start', null, { 'circle-radius': zoomRamp(9, 5, 13, 6, 17, 7.5), 'circle-stroke-width': 2 }, C => ({ 'circle-color': C.mark, 'circle-stroke-color': C.markRing }));
+  }
+
+  // Resolves when the map has drawn everything it has asked for, or after IDLE_CAP_MS where a basemap tile is slow.
+  const idle = map => new Promise(resolve => {
+    const timer = setTimeout(resolve, IDLE_CAP_MS);
+    map.once('idle', () => { clearTimeout(timer); resolve(); });
+    map.triggerRepaint();
+  });
+
+  // Resolves when the tiles of the given sources are loaded for the area in view.
+  function sourcesLoaded(map, sources) {
+    return new Promise(resolve => {
+      const test = () => { if (sources.every(id => map.isSourceLoaded(id))) { map.off('render', test); resolve(); } };
+      map.on('render', test);
+      map.triggerRepaint();
+    });
+  }
+
+  function setOpacity(layer, value) {
+    for (const property of layer.type === 'circle' ? ['circle-opacity', 'circle-stroke-opacity'] : ['line-opacity']) state.map.setPaintProperty(layer.id, property, value);
+  }
+
+  // Draws a view. Its layers load their tiles unseen (opacity 0) while the map still shows the view before;
+  // when they are ready the two are exchanged in one frame, together with the labels and marks.
+  // A view that was shown once keeps its tiles (its layers stay in the style at opacity 0, which costs no drawing),
+  // so going back to it takes a single frame.
+  // The first view waits for the roads as well and appears with them: until then a frame costs next to nothing,
+  // which keeps the start short where WebGL runs without a graphics chip.
+  async function showViewOnMap(name) {
+    const map = state.map, started = performance.now(), turn = ++state.turn;
+    const mine = state.viewLayers.filter(layer => layer.view === name);
+    if (!state.built[name]) {
+      viewBuilders[name]();
+      for (const layer of mine) { setOpacity(layer, 0); map.setLayoutProperty(layer.id, 'visibility', 'visible'); }
+      state.built[name] = true;
+    }
+    const sources = [...new Set((state.roadsShown ? mine : mine.concat(state.roadLayers)).map(layer => layer.source))];
+    if (state.mapView !== name && !sources.every(id => map.isSourceLoaded(id))) await sourcesLoaded(map, sources);
+    if (turn === state.turn) {                                    // unless a later switch took over
+      clearHover();
+      for (const layer of state.viewLayers) if (state.built[layer.view]) setOpacity(layer, layer.view === name ? 1 : 0);
+      if (!state.roadsShown) { for (const layer of state.roadLayers) setOpacity(layer, 1); state.roadsShown = true; }
+      state.mapView = name;
+      layoutOverlays();
+    }
+    await idle(map);
+    api.timings.views[name] = Math.round(performance.now() - started);
+  }
+
+  // ------------------------------------------------------------------ labels and marks over the map
+  // Plain HTML positioned from the map's projection. A place label gives way to anything placed before it
+  // and to the map's controls.
+  // A view's own label stands beside its mark: on its own side or, where the map's edge, a control of the map,
+  // another of the view's labels or one of its marks is in the way, on the other side, below or above.
+  function addOverlay(item) {
+    const el = document.createElement('div');
+    el.className = item.className + ' off';
+    if (item.html) el.innerHTML = item.html; else el.textContent = item.text;
+    state.overlayRoot.append(el);
+    state.overlays.push(Object.assign({ ax: 0.5, ay: 0.5, dx: 0, dy: 0, w: 0, h: 0, el }, item));
+  }
+
+  function createOverlays(map) {
+    const M = state.meta, C = M.scenarios.cityhall, B = M.scenarios.closure, S = M.scenarios.stations;
+    const root = state.overlayRoot = document.createElement('div');
+    root.className = 'overlay';
+    map.getCanvasContainer().append(root);
+    const cross = '<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true">'
+      + '<path d="' + CROSS(6) + '" style="stroke:var(--mark-ring)" stroke-width="7" stroke-linecap="round"/>'
+      + '<path d="' + CROSS(6) + '" style="stroke:var(--closed)" stroke-width="3.2" stroke-linecap="round"/></svg>';
+    addOverlay({ className: 'map-mark', html: cross, lon: B.marker.lon, lat: B.marker.lat, views: ['bridge-closure'], own: true });
+    addOverlay({ className: 'map-label callout', text: B.corridor + ' bridges closed', lon: B.marker.lon, lat: B.marker.lat, views: ['bridge-closure'], ax: 1, dx: -15, own: true });
+    addOverlay({ className: 'map-label callout', text: C.place.name, lon: C.start.lon, lat: C.start.lat, views: ['drive-time'], ax: 0, dx: 12, own: true });
+    addOverlay({ className: 'map-label callout', text: B.start.name, lon: B.start.lon, lat: B.start.lat, views: ['bridge-closure'], ax: 0, dx: 12, own: true });
+    addOverlay({ className: 'map-label callout', text: B.end.name, lon: B.end.lon, lat: B.end.lat, views: ['bridge-closure'], ax: 0, dx: 12, own: true });
+    // The page's own place names are shown only where no tile basemap brings names.
+    for (const label of M.labels) addOverlay({ className: 'map-label ' + (label.kind === 'water' ? 'water' : 'place'), text: label.name, lon: label.lon, lat: label.lat, canvasOnly: true });
+    for (const station of S.stations) addOverlay({ className: 'map-label station', text: 'Station ' + stationNumber(station.num), lon: station.lon, lat: station.lat, views: ['fire-stations'], minZoom: 12.4, ax: 0, dx: 12 });
+    state.snap = document.createElement('div');
+    state.snap.className = 'map-mark off';
+    state.snap.innerHTML = '<div class="snap"></div>';
+    root.append(state.snap);
+    state.crosshair = document.createElement('div');
+    state.crosshair.className = 'crosshair';
+    state.crosshair.hidden = true;
+    root.append(state.crosshair);
+    measureOverlays();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureOverlays);
+  }
+
+  function measureOverlays() {
+    for (const item of state.overlays) { item.w = item.el.offsetWidth; item.h = item.el.offsetHeight; }
+    layoutOverlays();
+  }
+
+  function layoutOverlays() {
+    const map = state.map;
+    if (!map || !state.overlayRoot) return;
+    const S = state.meta.scenarios, width = map.getContainer().clientWidth, height = map.getContainer().clientHeight, zoom = map.getZoom();
+    const taken = [], ownLabels = [], marks = [];
+    const frame = map.getContainer().getBoundingClientRect();
+    const controls = [...map.getContainer().querySelectorAll('.maplibregl-ctrl')].map(el => el.getBoundingClientRect()).filter(b => b.width > 0)
+      .map(b => [b.left - frame.left, b.top - frame.top, b.right - frame.left, b.bottom - frame.top]);
+    // Place names keep a clear space around everything placed before them, wider on a small map, where they crowd sooner.
+    const space = Math.max(4, Math.round(40 - Math.min(width, height) / 22));
+    const touches = (boxes, x1, y1, x2, y2, gap) => boxes.some(b => x1 < b[2] + gap && x2 > b[0] - gap && y1 < b[3] + gap * 0.75 && y2 > b[1] - gap * 0.75);
+    const view = state.mapView || state.view;
+    const dots = view === 'fire-stations' ? S.stations.stations : view === 'drive-time' ? [S.cityhall.start] : [S.closure.start, S.closure.end];
+    for (const dot of dots) { const p = map.project([dot.lon, dot.lat]), box = [p.x - 6, p.y - 6, p.x + 6, p.y + 6]; taken.push(box); marks.push(box); }
+    for (const item of state.overlays) {
+      let show = (!item.views || item.views.includes(view)) && zoom >= (item.minZoom || 0) && (!item.canvasOnly || state.basemapMode === 'canvas'), x = 0, y = 0;
+      if (show) {
+        const p = map.project([item.lon, item.lat]);
+        x = Math.round(p.x + item.dx - item.w * item.ax);
+        y = Math.round(p.y + item.dy - item.h * item.ay);
+        if (item.own && item.text) {
+          show = false;
+          if (p.x >= 0 && p.y >= 0 && p.x <= width && p.y <= height) {           // else its mark is out of view
+            const off = Math.abs(item.dx), level = p.y - item.h / 2, mid = Math.max(4, Math.min(width - item.w - 4, p.x - item.w / 2));
+            for (const [sx, sy] of [[p.x + item.dx - item.w * item.ax, level], [p.x - item.dx - item.w * (1 - item.ax), level], [mid, p.y + off], [mid, p.y - off - item.h]]) {
+              x = Math.round(sx); y = Math.round(sy);
+              const x2 = x + item.w, y2 = y + item.h;
+              if (x >= 4 && y >= 4 && x2 <= width - 4 && y2 <= height - 4 && !touches(controls, x, y, x2, y2, 4)
+                && !touches(ownLabels, x, y, x2, y2, 4) && !touches(marks, x, y, x2, y2, 2)) { show = true; break; }
+            }
+          }
+        }
+        else if (x + item.w < 0 || y + item.h < 0 || x > width || y > height) show = false;
+        else if (item.own) show = true;
+        else if (x < 2 || y < 2 || x + item.w > width - 2 || y + item.h > height - 2) show = false;   // no place name cut by the map's edge
+        else show = !touches(taken, x, y, x + item.w, y + item.h, item.minZoom ? 4 : space) && !touches(controls, x, y, x + item.w, y + item.h, 4);
+      }
+      if (show) {
+        taken.push([x, y, x + item.w, y + item.h]);
+        if (item.own) (item.text ? ownLabels : marks).push([x, y, x + item.w, y + item.h]);
+        item.el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      }
+      item.el.classList.toggle('off', !show);
+    }
+    placeTooltip();
+  }
+
+  // ------------------------------------------------------------------ hover, tap and keyboard picks
+  const tooltip = $('tooltip');
+
+  function showPick(lon, lat, radiusPx) {
+    const record = pickRecord(lon, lat, radiusPx);
+    if (!record) { clearHover(); return null; }
+    if (!state.hover || state.hover.edge !== record.edge) {
+      setData('hover', collection([lines({ tier: record.tier }, [wholeLine(record.edge)])]));
+    }
+    state.hover = record;
+    tooltip.innerHTML = '<div class="tip-name">' + esc(record.name) + '</div><div class="tip-attr">' + esc(record.detail) + '</div>'
+      + '<div class="tip-label">Modeled time</div><div class="tip-time">' + esc(record.time).replace(/\d+:\d\d/g, '<b>$&</b>') + '</div>'
+      + (record.note ? '<div class="tip-flag">' + esc(record.note) + '</div>' : '');
+    tooltip.hidden = false;
+    placeTooltip();
+    return record;
+  }
+
+  function clearHover() {
+    if (state.hover && state.map) setData('hover', collection([]));
+    state.hover = null;
+    state.pinned = false;
+    state.tipSide = null;
+    tooltip.hidden = true;
+    if (state.snap) state.snap.classList.add('off');
+  }
+
+  // The tooltip stands beside the picked point, on the side where it hides least of the highlighted road: above or
+  // below a road that runs across, left or right of one that runs up and down, in a corner beside a slanted one.
+  // It stays inside the map and, where there is room, off the map's buttons, scale and credit.
+  function placeTooltip() {
+    const record = state.hover, map = state.map;
+    if (!record || !map) return;
+    const N = state.net, p = map.project([record.lon, record.lat]), wrap = $('map-wrap').getBoundingClientRect();
+    state.snap.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+    state.snap.classList.remove('off');
+    const w = tooltip.offsetWidth, h = tooltip.offsetHeight;
+    const controls = [...document.querySelectorAll('#map .maplibregl-ctrl')].map(el => el.getBoundingClientRect()).filter(b => b.width > 0);
+    const road = [];                                              // points along the highlighted road, about 6 pixels apart
+    for (let v = N.first[record.edge], last = null; v < N.first[record.edge + 1]; v++) {
+      const q = map.project([N.lon(N.X[v]), N.lat(N.Y[v])]);
+      const steps = last ? Math.max(1, Math.min(200, Math.ceil(Math.hypot(q.x - last.x, q.y - last.y) / 6))) : 1;
+      for (let i = 1; i <= steps; i++) road.push(last ? last.x + (q.x - last.x) * i / steps : q.x, last ? last.y + (q.y - last.y) * i / steps : q.y);
+      last = q;
+    }
+    const hold = (value, size, room) => Math.max(8, Math.min(room - size - 8, value));
+    // Above, right, left, below, then the four corners; the first of the places that hide least is taken.
+    const places = [[p.x - w / 2, p.y - h - 16], [p.x + 20, p.y - h / 2], [p.x - w - 16, p.y - h / 2], [p.x - w / 2, p.y + 20],
+      [p.x + 12, p.y - h - 12], [p.x - w - 12, p.y - h - 12], [p.x + 16, p.y + 16], [p.x - w - 12, p.y + 12]].map(place => {
+      const x = hold(place[0], w, wrap.width), y = hold(place[1], h, wrap.height);
+      let hides = 0;
+      if (p.x > x - 10 && p.x < x + w + 10 && p.y > y - 10 && p.y < y + h + 10) hides = 1e6;      // the picked point itself
+      else {
+        for (let i = 0; i < road.length; i += 2) if (road[i] > x - 6 && road[i] < x + w + 6 && road[i + 1] > y - 6 && road[i + 1] < y + h + 6) hides++;
+        if (controls.some(b => x < b.right - wrap.left + 6 && x + w > b.left - wrap.left - 6 && y < b.bottom - wrap.top + 6 && y + h > b.top - wrap.top - 6)) hides += 1e4;
+      }
+      return { x, y, hides };
+    });
+    let best = 0;
+    for (let i = 1; i < places.length; i++) if (places[i].hides < places[best].hides) best = i;
+    // While the pointer follows one road the tooltip keeps its side, unless another side is clearly better.
+    if (state.tipSide && state.tipSide.edge === record.edge && places[state.tipSide.index].hides <= places[best].hides + 2) best = state.tipSide.index;
+    state.tipSide = { edge: record.edge, index: best };
+    tooltip.style.transform = 'translate(' + Math.round(places[best].x) + 'px,' + Math.round(places[best].y) + 'px)';
+  }
+
+  function bindPointer(map) {
+    const canvas = map.getCanvas(), container = map.getContainer(), announce = $('announce');
+    let frame = 0;
+    const pickAtPointer = () => {
+      frame = 0;
+      if (!state.pointer || state.pinned) return;
+      const at = map.unproject(state.pointer);
+      showPick(at.lng, at.lat, HOVER_PX);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(pickAtPointer); };
+    const notePointer = event => { state.pointerType = event.pointerType || 'mouse'; };
+    container.addEventListener('pointerdown', notePointer, true);
+    container.addEventListener('pointermove', notePointer, true);
+    map.on('mousemove', event => {
+      if (state.pointerType === 'touch') return;                  // a tap is handled by its click
+      state.pointer = event.point;
+      state.pinned = false;
+      schedule();
+    });
+    map.on('mouseout', () => { state.pointer = null; if (!state.pinned) clearHover(); });
+    map.on('click', event => {
+      const touch = state.pointerType === 'touch';
+      const record = showPick(event.lngLat.lng, event.lngLat.lat, touch ? TOUCH_PX : HOVER_PX);
+      state.pinned = touch && !!record;
+      if (touch) announce.textContent = record ? record.text : '';
+    });
+    map.on('move', () => { layoutOverlays(); if (state.pointer && !state.pinned) schedule(); });
+
+    // With keyboard focus on the map, a crosshair marks the center and the road under it is read out after each move.
+    const pickAtCenter = () => {
+      if (state.crosshair.hidden) return;
+      const center = map.getCenter(), record = showPick(center.lng, center.lat, TOUCH_PX);
+      state.pinned = !!record;
+      announce.textContent = record ? record.text : 'No road at the center of the map.';
+    };
+    canvas.addEventListener('focus', () => { state.crosshair.hidden = !canvas.matches(':focus-visible'); pickAtCenter(); });
+    canvas.addEventListener('blur', () => { if (!state.crosshair.hidden) { state.crosshair.hidden = true; clearHover(); } });
+    map.on('moveend', pickAtCenter);
+  }
+
+  // ------------------------------------------------------------------ views and the address hash
+  function setView(name, fromHash) {
+    if (!VIEWS.includes(name)) return Promise.reject(new Error('Unknown view: ' + name));
+    const changed = name !== state.view;
+    state.view = api.view = name;
+    showPanel(name);
+    if (!fromHash && changed && location.hash.slice(1) !== name) location.hash = name;
+    if (!state.mapReady) return api.ready.then(() => undefined);
+    return showViewOnMap(name);
+  }
+
+  function bindViews() {
+    for (const input of document.querySelectorAll('input[name="view"]')) {
+      input.addEventListener('change', () => { if (input.checked) setView(input.value).catch(() => {}); });
+    }
+    window.addEventListener('hashchange', () => {
+      const name = hashName();
+      if (name === null) tidyHash();
+      else if ((name || VIEWS[0]) !== state.view) setView(name || VIEWS[0], true).catch(() => {});
+    });
+    $('view-' + state.view).checked = true;
+    tidyHash();
+  }
+
+  // A hash that names no view is replaced by the name of the view shown, without a new history entry.
+  function tidyHash() {
+    if (hashName() !== null) return;
+    try { history.replaceState(history.state, '', '#' + state.view); } catch (error) { /* the view shown is right either way */ }
+  }
+
+  // ------------------------------------------------------------------ start
+  function mapFailed(text) {
+    if (state.map) { try { state.map.remove(); } catch (error) { /* the message below still shows */ } state.map = api.map = null; }
+    $('map').innerHTML = '';
+    $('map-status').classList.add('failed');
+    $('map-status').hidden = false;
+    $('map-status-text').textContent = text;
+  }
+
+  const withMessage = (error, shown) => Object.assign(error instanceof Error ? error : new Error(String(error)), { shown });
+  const PANEL_HINT = ' The numbers for each view are in the panel.';
+
+  // Milliseconds since navigation at which each step of the start was done (window.__dallasMap.timings.steps).
+  const mark = step => { api.timings.steps[step] = Math.round(performance.now()); };
+
+  async function startMap() {
+    const M = state.meta;
+    if (typeof maplibregl === 'undefined') throw withMessage(new Error('MapLibre GL JS did not load'), 'The map library did not load, so the map cannot be drawn.' + PANEL_HINT);
+    const pending = { context: loadRecords('context'), network: decodeFile('network'), reach: decodeFile('reach') };
+    for (const name of Object.keys(pending)) pending[name].catch(() => {});      // a failure is reported once, below
+    state.baseStyles = await baseStyles;
+    if (!state.baseStyles) toCanvas('its style did not arrive');
+    applyTone();
+    const drawnWith = state.basemap;
+    let map;
+    try { map = createMap(); }
+    catch (error) { throw withMessage(error, 'This browser did not provide WebGL, which the map needs.' + PANEL_HINT); }
+    state.map = api.map = map;
+    await new Promise(resolve => map.once('style.load', resolve));
+    quietBasemap(map);
+    addLayers(map);
+    state.styleReady = true;
+    if (state.basemapMode === 'canvas') dropBaseLayers();        // the tiles failed while the style was loading
+    if (state.basemap !== drawnWith || state.basemapMode === 'canvas') applyBasemap();
+    createOverlays(map);
+    mark('mapCreated');
+    try {
+      const context = api.data.context = await pending.context;
+      const features = state.context = contextFeatures(context, M.scenarios.closure.river);
+      setData('city', features.city);
+      const network = await pending.network;
+      mark('networkDecoded');
+      state.net = api.data.network = buildNetwork(network.header, network.arrays);
+      ensureCanvasData();
+      setData('dt-start', collection([point({}, M.scenarios.cityhall.start.lon, M.scenarios.cityhall.start.lat)]));
+      mark('roadsHandedOver');
+      const reach = await pending.reach;
+      state.reach = api.data.reach = buildReach(reach.header, reach.arrays);
+    } catch (error) {
+      throw error && error.shown ? error : withMessage(error, 'The road data did not load, so the map cannot be drawn. Reload the page to try again.' + PANEL_HINT);
+    }
+    state.mapReady = true;
+    const drawn = showViewOnMap(state.view);                    // hands the view's lines to the map ...
+    mark('viewHandedOver');
+    state.grid = buildGrid(state.net);                          // ... and the index for pointing is built while they load
+    bindPointer(map);
+    mark('indexBuilt');
+    await drawn;
+    $('map-status').hidden = true;
+    for (const button of document.querySelectorAll('[data-zoom]')) button.disabled = false;
+    mark('ready');
+    api.timings.ready = api.timings.steps.ready;
+  }
+
+  async function main() {
+    bindAppearance();
+    bindViews();
+    try { state.meta = api.data.meta = assembleMeta(await loadRecords('meta')); }
+    catch (error) {
+      $('panel-status').textContent = 'The numbers did not load. Reload the page to try again.';
+      mapFailed('The map data did not load. Reload the page to try again.');
+      console.error('Loading meta.json failed:', error);
+      rejectReady(error);
+      return;
+    }
+    renderPanel(state.meta);
+    mark('panelFilled');
+    $('map-status-text').textContent = 'Loading ' + state.meta.counts.edges.toLocaleString('en-US') + ' road segments.';
+    try {
+      await startMap();
+      resolveReady({ view: state.view, timings: api.timings });
+    } catch (error) {
+      mapFailed(error.shown || 'The map could not start.' + PANEL_HINT);
+      console.error('The map could not start:', error);
+      rejectReady(error);
+    }
+  }
+
+  main();
+})();
+</script>
+</body>
+</html>

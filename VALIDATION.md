@@ -133,7 +133,7 @@ The real-database Python check verifies the sampling query, SQL parameter compat
 
 ### Demonstration results
 
-On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approximately **186.906 meters**, and costs **18.691 seconds** at 36 km/h. The reverse trip uses `[3, 4, 5]` and costs approximately **40.871 seconds** because edge 2 permits travel only in its forward direction. These are fixture expectations, not real-world travel-time estimates.
+On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approximately **613.2 feet (186.906 m)**, and costs **18.691 seconds** at 22.4 mph (36 km/h). The reverse trip uses `[3, 4, 5]` and costs approximately **40.871 seconds** because edge 2 permits travel only in its forward direction. These are fixture expectations, not real-world travel-time estimates.
 
 ### Hosted Python checks
 

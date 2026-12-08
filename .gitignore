@@ -24,9 +24,9 @@ portfolio-screenshots/versions/
 # Figure pages embed the full OSM-derived road geometry; they are rebuilt by
 # tools/figures/*.py and only the PNGs and per-figure numbers are kept.
 portfolio-screenshots/pages/
-.codex/
-.agents/
 data/
+# The published map's data, served by GitHub Pages from docs/
+!docs/data/
 outputs/
 *.log
 *.dump

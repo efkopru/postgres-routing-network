@@ -7,10 +7,12 @@ Data and tools for a pan-and-zoom map of the Dallas network with three views tha
 | `tools/interactive_map/export_map_data.py` | Reads the Dallas database and writes the four data files, after checking every displayed number against the figures |
 | `tools/interactive_map/page/index.html` | The page source: one HTML document with inline CSS and JavaScript and no data |
 | `tools/interactive_map/build_page.py` | Copies the page next to the data and writes the single-file variant |
+| `tools/interactive_map/publish_pages.py` | Copies the page and its four data files into `docs/`, which GitHub Pages publishes |
 | `tools/interactive_map/check_page.mjs` | Opens the built page in headless Chrome, checks it and saves screenshots (Node, no dependencies) |
 | `tools/interactive_map/README.md` | This file: rebuild commands, the data format, the page (appearance, basemaps, colors) and its checks, licensing |
 | `tests/test_interactive_map.py` | Unit tests of the exporter's helpers and of its agreement with the figure scripts (no database) |
 | `tests/test_interactive_map_page.py` | Unit tests of the page source and of the build step (no database, no browser) |
+| `docs/` | The published map: `index.html`, `data/` and `.nojekyll`, served at https://efkopru.github.io/postgres-routing-network/ |
 | `outputs/dallas-map/data/` | `meta.json`, `context.json`, `network.json`, `reach.json` (`outputs/` is ignored by Git) |
 | `outputs/dallas-map/index.html` | The built page, next to `data/`; it fetches the four files by relative path |
 | `outputs/dallas-drive-time-map.html` | The single-file variant: the same page with the four files inlined, opens from disk |
@@ -19,7 +21,7 @@ Data and tools for a pan-and-zoom map of the Dallas network with three views tha
 
 ## Open the map
 
-The map is a local page; nothing is hosted.
+The published map is at https://efkopru.github.io/postgres-routing-network/: GitHub Pages serves `docs/` from `main`. The local builds:
 
 - `outputs/dallas-drive-time-map.html` holds the page and its data in one file. It opens from disk: double-click it.
 - `outputs/dallas-map/` is the same page with its data in four separate files, for a web server. To look at it locally:
@@ -238,7 +240,7 @@ Notes for drawing and lookups:
 
 ## Rebuild and check
 
-The page is `page/index.html`: one HTML document with inline CSS and JavaScript and no data. It draws with MapLibre GL JS 4.7.1 and sets its text in Barlow Semi Condensed and Public Sans. Those come from `cdnjs.cloudflare.com`, `fonts.googleapis.com` and `fonts.gstatic.com`. The basemaps come from three more hosts: `tiles.openfreemap.org` (two style documents, vector tiles, glyphs and a sprite), `basemap.nationalmap.gov` and `imagery.nationalmap.gov` (imagery). The page asks no other host for anything. Everything the views show (colored roads, marks, the city limit, the numbers) is drawn from the four data files; the basemap lies under and around it, and its names above the colored roads.
+The page is `page/index.html`: one HTML document with inline CSS and JavaScript and no data. It draws with MapLibre GL JS 4.7.1 and sets its text in Barlow Semi Condensed and Public Sans. Those come from `cdnjs.cloudflare.com`, `fonts.googleapis.com` and `fonts.gstatic.com`; the map library's script and stylesheet carry integrity hashes, so a browser refuses a changed file. The basemaps come from three more hosts: `tiles.openfreemap.org` (two style documents, vector tiles, glyphs and a sprite), `basemap.nationalmap.gov` and `imagery.nationalmap.gov` (imagery). The page asks no other host for anything. Everything the views show (colored roads, marks, the city limit, the numbers) is drawn from the four data files; the basemap lies under and around it, and its names above the colored roads.
 
 ```powershell
 .\.venv\Scripts\python.exe -B tools\interactive_map\build_page.py    # no database; writes the two outputs below
@@ -254,7 +256,7 @@ node tools\interactive_map\check_page.mjs --software-gl              # the same 
 | `outputs/dallas-map/index.html` | A copy of the page next to `data/`. It fetches `data/meta.json`, `data/context.json`, `data/network.json` and `data/reach.json` by relative path, so it needs a web server. To publish the page, serve this file and the four data files; `checks/` is not part of it |
 | `outputs/dallas-drive-time-map.html` | The single-file variant (4.4 MB): the same page with each data file in a `<script type="application/json" id="data-meta">` tag (`data-context`, `data-network`, `data-reach`) where the page source has its `inline-data` comment. It opens from disk. The files' text is unchanged except that every `<` is written as the JSON escape `\u003c`, so no name in the data can end the tag; the parsed values are the same. The page's loader uses a tag when it finds one and fetches the file otherwise |
 
-Run `build_page.py` again after every change to the page or to the data; `check_page.mjs` fails when the built files do not match the page source.
+Run `build_page.py` again after every change to the page or to the data; `check_page.mjs` fails when the built files do not match the page source. Then run `publish_pages.py`, which copies the page and the four data files into `docs/`, and commit `docs/` with the change; a unit test fails while `docs/index.html` differs from the page source.
 
 ### Appearance
 
@@ -358,6 +360,6 @@ Basemaps: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Imagery: USDA a
 - [OpenFreeMap](https://openfreemap.org/)
 - [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map)
 
-`meta.json` carries the road-data statement and its links under `credits`; the map must show them, and `© OpenStreetMap contributors` on the map itself. The data files in `outputs/` are derived from the OpenStreetMap extract and stay out of Git with it.
+`meta.json` carries the road-data statement and its links under `credits`; the map must show them, and `© OpenStreetMap contributors` on the map itself. The data files are derived from the OpenStreetMap extract. The copies in `docs/data/` are published with the map under the ODbL; those in `outputs/` stay out of Git.
 
 The page shows the statement, taken from `credits`, with both links as plain `<a href>` at the foot of its panel, followed by the basemap credits with their two links, and `Road data © OpenStreetMap contributors`, linked to the copyright page, in the corner of the map together with the credit of the basemap that is showing (see *Basemaps*). The single-file variant contains the simplified road data and is covered by the same statement. The page loads MapLibre GL JS (BSD 3-Clause license), the typefaces Barlow Semi Condensed and Public Sans (SIL Open Font License 1.1), the OpenFreeMap styles, tiles, glyphs and sprite and the USGS imagery from the hosts named above; none of them is stored in this repository.
