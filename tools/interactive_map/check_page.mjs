@@ -16,7 +16,7 @@
 //   4. the single file at 390x844 with touch emulation: layout, a real tap, the 375 px width;
 //   5. outputs/dallas-map/index.html over a local HTTP server, fetching its four data files;
 //   6. the page when it cannot start: map library blocked, a data file blocked, meta.json blocked, a browser
-//      without WebGL.
+//      that cannot unpack the data, a browser without WebGL.
 // Parts 2 to 6 fail on any console error, uncaught exception, failed request or request to a host other than
 // the map library's, the typefaces' and the three basemap hosts (the requests a part blocks on purpose excepted).
 // Parts 3 to 5 load basemap tiles, so the run needs the network.
@@ -191,6 +191,7 @@ class Browser {
       });
     }
     if (options.blocked) await page.send('Network.setBlockedURLs', { urls: options.blocked });
+    if (options.init) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: options.init });
     return page;
   }
 
@@ -369,6 +370,11 @@ const IN_PAGE = `(() => {
       if (!alone(s, k) || !straightLocal(e) || s.f[2 * k] !== 0 || s.f[2 * k + 1] !== R.fractionSteps || !(t0 < limit && limit < t1)) continue;
       const cut = (limit - t0) / (t1 - t0), length = meters(e);
       if (cut > 0.35 && cut < 0.65 && length > 150 && length < 400) return Object.assign(piece('open', k), { meters: length, cut }); } return null; },
+    // A straight local block in the city with a piece of the set whose time crosses the limit (hundredths of a second) near its middle.
+    crossing(name, limit) { const s = R.sets[name]; for (let k = 0; k < s.n; k++) { const e = s.edge[k], t0 = s.t[2 * k], t1 = s.t[2 * k + 1];
+      if (!straightLocal(e) || t0 === R.notReached || t1 === R.notReached || !((t0 < limit && limit < t1) || (t1 < limit && limit < t0))) continue;
+      const p = piece(name, k), length = meters(e), cut = p.f0 + (limit - t0) / (t1 - t0) * (p.f1 - p.f0);
+      if (cut > 0.3 && cut < 0.7 && length > 150 && length < 400 && (p.f1 - p.f0) * length > 100) return Object.assign(p, { meters: length, cut }); } return null; },
     // An in-city stretch that no station reaches, on a road that is open in the model.
     neverReached() { const s = R.sets.stations; for (let k = 0; k < s.n; k++) { const e = s.edge[k];
       if (s.t[2 * k] === R.notReached && (N.flags[e] & 3) !== 3 && (s.f[2 * k + 1] - s.f[2 * k]) / R.fractionSteps * meters(e) > 60) return piece('stations', k); } return null; },
@@ -403,11 +409,19 @@ const IN_PAGE = `(() => {
 })()`;
 
 // m:ss rounded half to even, written again here so the page's own formatter is checked against it.
+// tooltipTime adds the page's rule for limits where a view's colors change: a time past one never reads as the limit.
 function minutesSeconds(seconds) {
   let whole = Math.round(seconds);
   if (Math.abs(seconds - Math.trunc(seconds)) === 0.5 && whole % 2) whole -= 1;
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
+
+function tooltipTime(seconds, limits) {
+  const shown = minutesSeconds(seconds);
+  for (const limit of limits) if (seconds > limit && shown === minutesSeconds(limit)) return minutesSeconds(limit + 1);
+  return shown;
+}
+const bandLimits = meta => meta.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds);
 
 function assembleMeta(records) {
   const meta = {};
@@ -732,6 +746,16 @@ async function desktopChecks(browser, meta, source) {
   await page.evaluate('document.getElementById("view-bridge-closure").focus()');
   await page.key('ArrowRight', 'ArrowRight', 39);
   await page.waitFor('window.__dallasMap.view === "drive-time" && location.hash === "#drive-time"', 'the arrow key to wrap around');
+  await page.evaluate('location.hash = "#bridge-closure"');
+  await page.waitFor('window.__dallasMap.view === "bridge-closure"', 'the view to follow the hash');
+  const entries = await page.evaluate('history.length');
+  await page.evaluate('location.hash = "#no-such-view"');
+  await page.waitFor('location.hash === "#bridge-closure"', 'the unknown hash to give way to the view shown');
+  check('a hash that names no view keeps the view and is replaced by its name', await page.evaluate('window.__dallasMap.view') === 'bridge-closure'
+    && await page.evaluate('document.getElementById("view-bridge-closure").checked') && await page.evaluate('history.length') === entries + 1,
+    'one history entry for the typed hash, rewritten in place');
+  await page.evaluate('location.hash = "#drive-time"');
+  await page.waitFor('window.__dallasMap.view === "drive-time"', 'the view to follow the hash');
   await page.idle();
 
   // Real mouse: hover a road at neighborhood scale.
@@ -748,7 +772,7 @@ async function desktopChecks(browser, meta, source) {
   check('hover: the tooltip shows the picked road with name, modeled speed, the word "modeled" and a time',
     tip.shown.edge === hoverTarget.edge && tip.lines[0] === tip.shown.lines[0] && tip.lines[1] === tip.shown.lines[1] && /\d+ mph modeled speed/.test(tip.lines[1]) && tip.lines[2] === 'Modeled time' && `Modeled time: ${tip.lines[3]}` === tip.shown.lines[2] && /^\d:\d\d from City Hall$/.test(tip.lines[3]),
     tip.lines.join(' | '));
-  check('hover: the time is the linear interpolation of the piece\'s end times', Math.abs(tip.shown.seconds - await page.evaluate(`window.__check.seconds("open", ${hoverTarget.k}, ${tip.shown.fraction})`)) < 0.02 && tip.lines[3].startsWith(minutesSeconds(tip.shown.seconds)), `${tip.shown.seconds.toFixed(2)} s at fraction ${tip.shown.fraction.toFixed(3)}`);
+  check('hover: the time is the linear interpolation of the piece\'s end times', Math.abs(tip.shown.seconds - await page.evaluate(`window.__check.seconds("open", ${hoverTarget.k}, ${tip.shown.fraction})`)) < 0.02 && tip.lines[3].startsWith(tooltipTime(tip.shown.seconds, bandLimits(meta))), `${tip.shown.seconds.toFixed(2)} s at fraction ${tip.shown.fraction.toFixed(3)}`);
   check('hover: the tooltip stays inside the map', tip.inside);
   const hoverShot = decodePng(await page.screenshot('desktop-tooltip.png'));
   const onRoad = await page.evaluate(`window.__dallasMap.edgePoint(${hoverTarget.edge}, 0.8)`).then(p => page.at(p[0], p[1]));
@@ -781,7 +805,7 @@ async function desktopChecks(browser, meta, source) {
     say('inside the reached part of the block', recordIn);
     say('past the cut on the same block', recordOut);
     check('partial block: the time inside is interpolated and the far part is beyond the budget',
-      !!recordIn && recordIn.edge === partial.edge && Math.abs(recordIn.seconds - expected) < 0.02 && recordIn.time === `${minutesSeconds(expected)} from City Hall` && Math.abs(recordIn.fraction - partial.f1 * 0.8) < 0.01
+      !!recordIn && recordIn.edge === partial.edge && Math.abs(recordIn.seconds - expected) < 0.02 && recordIn.time === `${tooltipTime(expected, bandLimits(meta))} from City Hall` && Math.abs(recordIn.fraction - partial.f1 * 0.8) < 0.01
       && !!recordOut && recordOut.edge === partial.edge && recordOut.time === `Beyond ${budget / 60} minutes`,
       recordIn && recordOut ? `${recordIn.time} at ${(recordIn.fraction * 100).toFixed(1)}% of the block; ${recordOut.time} at ${(recordOut.fraction * 100).toFixed(1)}%` : 'no record');
     const near = await page.at(justIn[0], justIn[1]);
@@ -809,6 +833,24 @@ async function desktopChecks(browser, meta, source) {
       && !!recordA && !!recordB && recordA.seconds < 240 && recordA.seconds > 236 && recordB.seconds > 240 && recordB.seconds < 244,
       recordA && recordB ? `${rgb(pixel(image, a.x, a.y))} at ${recordA.seconds.toFixed(1)} s, ${rgb(pixel(image, b.x, b.y))} at ${recordB.seconds.toFixed(1)} s` : 'no record');
   }
+
+  // A time just past a limit where the colors change reads one second past it, and one just before it reads the limit.
+  for (const [view, set, limit, suffix] of [['drive-time', 'open', meta.scenarios.cityhall.cumulative[1].seconds, ' from City Hall'],
+    ['fire-stations', 'stations', meta.scenarios.stations.threshold_seconds, ' from the nearest fire station']]) {
+    await switchView(page, view);
+    const p = await page.evaluate(`window.__check.crossing("${set}", ${limit * 100})`);
+    if (!check(`${view}: the data holds a straight local block where the time crosses ${minutesSeconds(limit)} near the middle`, !!p)) continue;
+    const at = hundredths => p.f0 + (hundredths - p.t0) / (p.t1 - p.t0) * (p.f1 - p.f0);
+    const past = await page.evaluate(`window.__dallasMap.edgePoint(${p.edge}, ${at(limit * 100 + 25)})`);
+    const before = await page.evaluate(`window.__dallasMap.edgePoint(${p.edge}, ${at(limit * 100 - 25)})`);
+    await page.jump(past[0], past[1], 17);
+    const recordPast = await page.pick(past[0], past[1], 2), recordBefore = await page.pick(before[0], before[1], 2);
+    check(`${view}: ${(limit + 0.25).toFixed(2)} s reads ${minutesSeconds(limit + 1)} and ${(limit - 0.25).toFixed(2)} s reads ${minutesSeconds(limit)}`,
+      !!recordPast && !!recordBefore && recordPast.edge === p.edge && recordBefore.edge === p.edge && recordPast.seconds > limit && recordBefore.seconds < limit
+      && recordPast.time.startsWith(minutesSeconds(limit + 1) + suffix) && recordBefore.time.startsWith(minutesSeconds(limit) + suffix),
+      recordPast && recordBefore ? `${recordPast.seconds.toFixed(2)} s: ${recordPast.time} | ${recordBefore.seconds.toFixed(2)} s: ${recordBefore.time}` : 'no record');
+  }
+  await switchView(page, 'drive-time');
 
   // Keyboard on the map, and reduced motion.
   await page.jump(start.lon, start.lat, 13);
@@ -1097,6 +1139,12 @@ async function fallbackChecks(browser, meta) {
   const noLibrary = await browser.newPage(DESKTOP, { ownFile, blocked: [LIBRARY], expected: ['ERR_BLOCKED_BY_CLIENT', 'The map could not start', '(inspector)'] });
   await withoutMap(noLibrary, meta, ownFile, /map library did not load/, 'fallback-no-library.png');
   await noLibrary.finish('blocked library (its own failed request is expected)');
+
+  section('Single file in a browser that cannot unpack the data');
+  const noUnpack = await browser.newPage(DESKTOP, { ownFile, init: 'window.DecompressionStream = undefined;', expected: ['The map could not start', 'cannot unpack'] });
+  await withoutMap(noUnpack, meta, ownFile, /cannot unpack the road data/, 'fallback-no-unpack.png');
+  check('the message names the cause and does not ask for a reload', !/[Rr]eload/.test(await noUnpack.evaluate('document.getElementById("map-status").innerText')));
+  await noUnpack.finish('no DecompressionStream (the refused start is expected)');
 
   section('Page over HTTP with one data file blocked');
   const server = await startServer(), origin = `http://127.0.0.1:${server.address().port}`;

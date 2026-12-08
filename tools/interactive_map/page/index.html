@@ -501,11 +501,22 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
   }
 
-  function viewFromHash() {
-    let name = '';
-    try { name = decodeURIComponent(location.hash.slice(1)); } catch (error) { name = ''; }
-    return VIEWS.includes(name) ? name : VIEWS[0];
+  // The tooltip's m:ss. Where a view's colors change at a limit, a time past it never reads as the limit itself:
+  // 240.3 seconds, drawn beyond 4 minutes, reads 4:01, not 4:00.
+  function tooltipTime(seconds, limits) {
+    const shown = minutesSeconds(seconds);
+    for (const limit of limits) if (seconds > limit && shown === minutesSeconds(limit)) return minutesSeconds(limit + 1);
+    return shown;
   }
+
+  // The view an address hash names: '' without a hash, null for a hash that names no view.
+  function hashName() {
+    if (!location.hash) return '';
+    try { const name = decodeURIComponent(location.hash.slice(1)); return VIEWS.includes(name) ? name : null; }
+    catch (error) { return null; }
+  }
+
+  function viewFromHash() { return hashName() || VIEWS[0]; }
 
   // ------------------------------------------------------------------ appearance and basemap
   // The two choices are kept in the browser's storage; where that is not allowed they last for the visit.
@@ -643,8 +654,13 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
 
   async function decodeFile(name) {
     const records = await loadRecords(name);
-    if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the map data');
-    if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) throw new Error('the map data needs a little-endian device');
+    if (typeof DecompressionStream === 'undefined') {
+      throw withMessage(new Error('this browser cannot unpack the map data'),
+        'This browser cannot unpack the road data, so the map cannot be drawn. A current version of Chrome, Edge, Firefox or Safari can.' + PANEL_HINT);
+    }
+    if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) {
+      throw withMessage(new Error('the map data needs a little-endian device'), 'This device cannot read the road data, so the map cannot be drawn.' + PANEL_HINT);
+    }
     const arrays = {};
     await Promise.all(records.slice(1).map(async record => { arrays[record.name] = await decodeRecord(record); }));
     return { header: records[0], arrays };
@@ -1022,7 +1038,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     if (record.view === 'drive-time') {
       const open = timeIn('open');
       record.seconds = open ? open.seconds : null;
-      record.time = record.seconds !== null ? minutesSeconds(record.seconds) + ' from ' + shortHall(M)
+      record.time = record.seconds !== null ? tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds)) + ' from ' + shortHall(M)
         : closedInModel ? never : 'Beyond ' + budget + ' minutes';
     } else if (record.view === 'fire-stations') {
       const S = M.scenarios.stations, piece = timeIn('stations');
@@ -1032,7 +1048,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
         record.seconds = piece.seconds;
         const index = R.sets.stations.station[piece.k];
         record.station = index === R.noStation ? null : stationNumber(S.stations[index].num);
-        record.time = minutesSeconds(piece.seconds) + ' from the nearest fire station' + (record.station ? ' (Station ' + record.station + ')' : '');
+        record.time = tooltipTime(piece.seconds, [S.threshold_seconds]) + ' from the nearest fire station' + (record.station ? ' (Station ' + record.station + ')' : '');
       }
     } else {
       const open = timeIn('open'), closed = timeIn('closed');
@@ -1792,8 +1808,19 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     for (const input of document.querySelectorAll('input[name="view"]')) {
       input.addEventListener('change', () => { if (input.checked) setView(input.value).catch(() => {}); });
     }
-    window.addEventListener('hashchange', () => { const name = viewFromHash(); if (name !== state.view) setView(name, true).catch(() => {}); });
+    window.addEventListener('hashchange', () => {
+      const name = hashName();
+      if (name === null) tidyHash();
+      else if ((name || VIEWS[0]) !== state.view) setView(name || VIEWS[0], true).catch(() => {});
+    });
     $('view-' + state.view).checked = true;
+    tidyHash();
+  }
+
+  // A hash that names no view is replaced by the name of the view shown, without a new history entry.
+  function tidyHash() {
+    if (hashName() !== null) return;
+    try { history.replaceState(history.state, '', '#' + state.view); } catch (error) { /* the view shown is right either way */ }
   }
 
   // ------------------------------------------------------------------ start
@@ -1845,7 +1872,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
       const reach = await pending.reach;
       state.reach = api.data.reach = buildReach(reach.header, reach.arrays);
     } catch (error) {
-      throw withMessage(error, 'The road data did not load, so the map cannot be drawn. Reload the page to try again.' + PANEL_HINT);
+      throw error && error.shown ? error : withMessage(error, 'The road data did not load, so the map cannot be drawn. Reload the page to try again.' + PANEL_HINT);
     }
     state.mapReady = true;
     const drawn = showViewOnMap(state.view);                    // hands the view's lines to the map ...
