@@ -6,7 +6,7 @@ Travel times are **modeled free-flow times** from posted speed limits or documen
 
 ## Capabilities
 
-The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows. An [interactive map](tools/interactive_map/README.md) of the reach, fire-station and closure results is built from the same database as a local page.
+The [portfolio figure gallery](portfolio-screenshots/index.html) contains six 2400 × 1350 figures computed from the Dallas network. [Captions and usage](portfolio-screenshots/README.md) explain what each one shows. An [interactive map](tools/interactive_map/README.md) of the reach, fire-station and closure results is built from the same database as a local page. [tools/report/build_report.py](tools/report/README.md) builds a local report page that brings the results, the figures and the map together.
 
 - OpenStreetMap import for one city: ways split only at shared OSM nodes (so bridges never join the roads beneath them), explicit direction and speed rules, and a per-road record of every mapping decision.
 - Validated road inputs with explicit geometry, speed, and direction rules.
