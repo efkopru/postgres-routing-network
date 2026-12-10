@@ -36,7 +36,7 @@ Both need an internet connection, because the page loads its map library, its ty
 
 ## Rebuild the data
 
-The exporter needs the isolated database that holds the imported Dallas extract and the fire stations (see *Real roads: Dallas from OpenStreetMap* in the project README), the extract's `data/osm/dallas/manifest.json`, and the figures' recorded numbers in `portfolio-screenshots/figure-data/`.
+The exporter needs the isolated database that holds the imported Dallas extract and the fire stations (see *Real roads: Dallas from OpenStreetMap* in [DETAILS.md](../../DETAILS.md#real-roads-dallas-from-openstreetmap)), the extract's `data/osm/dallas/manifest.json`, and the figures' recorded numbers in `portfolio-screenshots/figure-data/`.
 
 ```powershell
 $env:ROUTING_DSN = 'host=localhost port=5441 dbname=routing_dallas user=postgres'

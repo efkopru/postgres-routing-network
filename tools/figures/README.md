@@ -12,7 +12,7 @@ Each script in this folder renders one 2400 × 1350 PNG from the Dallas OpenStre
 
 ## Rebuild
 
-Use an isolated database that holds the imported Dallas extract and, for figure 05, the fire stations loaded with `tools/load_fire_stations.py` (see the README section *Real roads: Dallas from OpenStreetMap*):
+Use an isolated database that holds the imported Dallas extract and, for figure 05, the fire stations loaded with `tools/load_fire_stations.py` (see the [DETAILS.md](../../DETAILS.md#real-roads-dallas-from-openstreetmap) section *Real roads: Dallas from OpenStreetMap*):
 
 ```powershell
 $env:ROUTING_DSN = 'host=localhost port=5441 dbname=routing_dallas user=postgres'

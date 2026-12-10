@@ -312,7 +312,7 @@ def tiles(v: dict) -> list:
 
 
 def findings(v: dict) -> list:
-    """Question, result and the figures that show it, in the README table's order."""
+    """Question, result and the figures that show it, in the DETAILS.md table's order."""
     return [
         (say("q_size"), say("a_size", ways=v["ways"], edges=v["edges"], vertices=v["vertices"], city=v["city"],
                             city_edges=v["city_edges"]), ["01", "02"]),
