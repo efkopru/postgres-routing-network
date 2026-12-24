@@ -28,6 +28,13 @@ psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f find_shor
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f tests/test_network.sql
 ```
 
+Without a PostgreSQL server, start one in Docker first, from an image the hosted checks use, and give it a few seconds. `docker rm -f routing-demo` removes it again.
+
+```powershell
+$env:PGPASSWORD = 'choose-a-password'
+docker run -d --name routing-demo -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=$env:PGPASSWORD pgrouting/pgrouting:18-3.7-4.0.3
+```
+
 ## Limits
 
 The model omits turn and vehicle restrictions, junction delays, signals, departure-time routing, verified traffic matching, and isochrone polygons. The Dallas run shows the workflow at city scale; it is not a measured travel-time study or a production deployment.

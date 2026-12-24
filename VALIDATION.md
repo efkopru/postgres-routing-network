@@ -1,6 +1,21 @@
 # Validation record
 
-Two local runs are recorded here. The December 7, 2026 run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 run validated the synthetic fixture and the collector. Both used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+Two local runs and a hosted database run are recorded here. The December 24, 2026 hosted run tested the SQL on two versions of the database software; the December 7, 2026 local run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 local run validated the synthetic fixture and the collector. Both local runs used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+
+## December 24, 2026: hosted database checks
+
+[GitHub Actions run 51526765034](https://github.com/efkopru/postgres-routing-network/actions/runs/51526765034) passed on December 24, 2026 (UTC) for commit `1f859f30e7b61030c6ff9a3ebf640bb001df03df`. It was the first hosted run to use a database: two containers on Ubuntu 24.04, each starting from an empty database.
+
+| Component | Older setup | Current setup |
+| --- | --- | --- |
+| Image | `pgrouting/pgrouting:15-3.5-3.8.0` | `pgrouting/pgrouting:18-3.7-4.0.3` |
+| PostgreSQL | 15.13 | 18.7 |
+| PostGIS | 3.5.2 | 3.7.0 |
+| pgRouting | 3.8.0 | 4.0.3 |
+
+On both setups the schema and the synthetic fixture were installed, the four example query files ran, and `tests/test_network.sql` and `tests/check_database_integration.py` passed. The A-to-C route measured 613.2 feet (186.906 m) and took 18.691 seconds on both, the same as the local result below. The Python jobs of the same run passed the 154 Python tests and the dry run in all four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13.
+
+These checks use only the eight-segment synthetic fixture: they do not load the Dallas network or measure speed. PostGIS 3.4, the lowest version the README names, was not run, because the oldest `pgrouting/pgrouting` image with pgRouting 3.8 has PostGIS 3.5.
 
 ## December 7, 2026: Dallas OpenStreetMap network
 
@@ -89,11 +104,11 @@ On the full network, a budget that ran out a hair past a junction produced a cut
 
 [GitHub Actions run 48179858830](https://github.com/efkopru/postgres-routing-network/actions/runs/48179858830) passed on December 8, 2026 (UTC) for commit `913e81bba0c54b1dcef8a0465f3a40ef2dab8ff4`, the commit GitHub Pages first published. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 154 Python tests (21 collector, 15 importer, 3 fire-station loader, 58 map export, 44 map page, build and published-copy tests, and 13 report tests) and the default collector dry run. The runs for the earlier December commits passed in the same four combinations: [run 47932674311](https://github.com/efkopru/postgres-routing-network/actions/runs/47932674311) for `8b3028c` with 39 tests, [run 47978369339](https://github.com/efkopru/postgres-routing-network/actions/runs/47978369339) for `6cb5100` with 125, [run 47988100383](https://github.com/efkopru/postgres-routing-network/actions/runs/47988100383) for `e182d32` with 132, [run 48093530723](https://github.com/efkopru/postgres-routing-network/actions/runs/48093530723) for `c0d04e2` and [run 48101968760](https://github.com/efkopru/postgres-routing-network/actions/runs/48101968760) for `5838e1c` with 135 each, and [run 48120940352](https://github.com/efkopru/postgres-routing-network/actions/runs/48120940352) for `704ec36` with 148.
 
-These jobs run only the Python tests and the dry run: they connect to no database and open no browser. The Dallas results, the figures and the map's browser check (`check_page.mjs`) rest on the local runs recorded above.
+These runs covered only the Python tests and the dry run: they connected to no database and opened no browser. The Dallas results, the figures and the map's browser check (`check_page.mjs`) rest on the local runs recorded above.
 
 ### Limits of this evidence
 
-The Dallas results come from modeled free-flow costs on OpenStreetMap data. They were not compared with measured travel times, and the OSM tags were not audited against an authoritative road inventory. No hosted database checks were run.
+The Dallas results come from modeled free-flow costs on OpenStreetMap data. They were not compared with measured travel times, and the OSM tags were not audited against an authoritative road inventory. The [hosted database checks](#december-24-2026-hosted-database-checks) cover the synthetic fixture only, not the Dallas network.
 
 ## October 6, 2026: synthetic fixture and collector
 
@@ -111,7 +126,7 @@ Executed October 6, 2026 on Windows using an isolated temporary PostgreSQL clust
 | requests | 2.34.2 |
 | python-dotenv | 1.2.4 |
 
-Dependency ranges are in `requirements.txt`; this record identifies the versions used for this run, not a cross-platform lockfile. pgRouting 3.8 API compatibility is intended but that runtime was not executed.
+Dependency ranges are in `requirements.txt`; this record identifies the versions used for this run, not a cross-platform lockfile. pgRouting 3.8 was not executed in this run; the [hosted run of December 24, 2026](#december-24-2026-hosted-database-checks) covers it.
 
 ### Results
 
@@ -140,7 +155,7 @@ On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approxi
 
 [GitHub Actions run 37569014071](https://github.com/efkopru/postgres-routing-network/actions/runs/37569014071) passed on October 7, 2026 (UTC) for commit `181a37b113034810b736063d7d63e8d63a64470b`. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 21 mocked Python tests and the default collector dry run.
 
-These hosted jobs do not connect to a database or call TomTom. Database integration evidence remains limited to the local Windows environment recorded above.
+These hosted jobs did not connect to a database or call TomTom. Until the [hosted run of December 24, 2026](#december-24-2026-hosted-database-checks), database integration evidence was limited to the local Windows environment recorded above.
 
 ### Limits of the evidence
 
