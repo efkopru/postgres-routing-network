@@ -4,7 +4,7 @@ Two local runs and a hosted database run are recorded here. The December 24, 202
 
 ## December 24, 2026: hosted database checks
 
-[GitHub Actions run 51526765034](https://github.com/efkopru/postgres-routing-network/actions/runs/51526765034) passed on December 24, 2026 (UTC) for commit `1f859f30e7b61030c6ff9a3ebf640bb001df03df`. It was the first hosted run to use a database: two containers on Ubuntu 24.04, each starting from an empty database.
+[GitHub Actions run 51683370349](https://github.com/efkopru/postgres-routing-network/actions/runs/51683370349) passed on December 24, 2026 (UTC) for commit `6473c7f04558ac167d9ea71135822717708bbdf6`. Hosted runs first used a database that day: two containers on Ubuntu 24.04, each starting from an empty database.
 
 | Component | Older setup | Current setup |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Each figure's numbers were re-derived by an independent reviewer with separate S
 | Tooltips under a real mouse pointer | 59 positions at street zoom and the same 59 at the opening zoom, in headless Chrome, repeated on the final build on each of the three basemaps against a fresh `routing.reachable_edges` call (equal to the rows the export saved) and the saved fire-station and closure rows. At street zoom the page picked the intended edge at all 59 positions, and street name, speed, nearest station and time matched the database (largest time difference 0.48 s, from rounding to the second; names differ only by the documented hyphen in `I-35E Express`). At the opening zoom every reading matched the database at the edge and position the page picked (largest time difference 0.50 s), which lay within 1.8 pixels of the pointer. The three basemaps gave identical tooltips |
 | Browser check (`check_page.mjs`) | 161 checks passed on the final build: the three views, the panel numbers against `meta.json`, hover, tap and keyboard picks, the light and dark appearance with Auto, the three basemaps with their credit lines, the fallback to the page's own base map when the basemap host is blocked, the withdrawal of imagery that does not load, a time just past a limit where the colors change, an address hash that names no view, layouts at 1440, 390 and 375 px, and the page's messages when the map library, a data file or WebGL is missing or the browser cannot unpack the data |
 | Python tests | 154 passed on Python 3.11.6: the 39 earlier tests, 102 for the map's export helpers, page source, build step and published copy, and 13 for the report page. The page and report tests also passed on Python 3.12 and 3.14 |
-| Published map | On December 8, 2026 the repository was made public and GitHub Pages built `docs/` from commit `913e81b`. The page and its four data files were served with status 200 and were byte for byte equal to the committed copies. Opened in a browser, the map was ready in 1.8 s with its tile basemaps, loaded its map library through the integrity hashes, and logged no console message |
+| Published map | On December 8, 2026 the repository was made public and GitHub Pages first built `docs/`. The page and its four data files were served with status 200 and were byte for byte equal to the committed copies. Opened in a browser, the map was ready in 1.8 s with its tile basemaps, loaded its map library through the integrity hashes, and logged no console message |
 
 The tooltip readings were first taken before two rounds of changes and then repeated on the final build. The first round followed the review: labels move instead of being cut at the map's edge, the tooltip stands beside the road it describes, and a pointer on a freeway line at the opening zoom names the freeway (1,436 of 1,436 lane midpoints; 1,023 before). The second added the appearance switch, the basemaps and the new colors. A last change makes a time just past a limit where the colors change read one second past it (4:01, not 4:00), so a tooltip never contradicts the color of the road under it.
 
@@ -102,7 +102,7 @@ On the full network, a budget that ran out a hair past a junction produced a cut
 
 ### Hosted Python checks
 
-[GitHub Actions run 48179858830](https://github.com/efkopru/postgres-routing-network/actions/runs/48179858830) passed on December 8, 2026 (UTC) for commit `913e81bba0c54b1dcef8a0465f3a40ef2dab8ff4`, the commit GitHub Pages first published. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 154 Python tests (21 collector, 15 importer, 3 fire-station loader, 58 map export, 44 map page, build and published-copy tests, and 13 report tests) and the default collector dry run. The runs for the earlier December commits passed in the same four combinations: [run 47932674311](https://github.com/efkopru/postgres-routing-network/actions/runs/47932674311) for `8b3028c` with 39 tests, [run 47978369339](https://github.com/efkopru/postgres-routing-network/actions/runs/47978369339) for `6cb5100` with 125, [run 47988100383](https://github.com/efkopru/postgres-routing-network/actions/runs/47988100383) for `e182d32` with 132, [run 48093530723](https://github.com/efkopru/postgres-routing-network/actions/runs/48093530723) for `c0d04e2` and [run 48101968760](https://github.com/efkopru/postgres-routing-network/actions/runs/48101968760) for `5838e1c` with 135 each, and [run 48120940352](https://github.com/efkopru/postgres-routing-network/actions/runs/48120940352) for `704ec36` with 148.
+A GitHub Actions run passed on December 8, 2026 (UTC) for the version GitHub Pages first published. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 154 Python tests (21 collector, 15 importer, 3 fire-station loader, 58 map export, 44 map page, build and published-copy tests, and 13 report tests) and the default collector dry run. The runs for the six earlier December commits passed in the same four combinations, as the suite grew from 39 to 148 tests.
 
 These runs covered only the Python tests and the dry run: they connected to no database and opened no browser. The Dallas results, the figures and the map's browser check (`check_page.mjs`) rest on the local runs recorded above.
 
@@ -153,7 +153,7 @@ On the synthetic fixture, the A-to-C route uses edges `[1, 2]`, measures approxi
 
 ### Hosted Python checks
 
-[GitHub Actions run 37569014071](https://github.com/efkopru/postgres-routing-network/actions/runs/37569014071) passed on October 7, 2026 (UTC) for commit `181a37b113034810b736063d7d63e8d63a64470b`. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 21 mocked Python tests and the default collector dry run.
+A GitHub Actions run passed on October 7, 2026 (UTC) for the project's first commit. All four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13 passed the 21 mocked Python tests and the default collector dry run.
 
 These hosted jobs did not connect to a database or call TomTom. Until the [hosted run of December 24, 2026](#december-24-2026-hosted-database-checks), database integration evidence was limited to the local Windows environment recorded above.
 
