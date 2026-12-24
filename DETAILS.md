@@ -54,6 +54,7 @@ psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f sql/traff
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 --single-transaction -f sql/demo_roads.sql
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f find_shortest_path.sql
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f sql/reachable_nodes.sql
+psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f sql/reachable_edges.sql
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f sql/network_diagnostics.sql
 psql -X -h localhost -U postgres -d routing_demo -v ON_ERROR_STOP=1 -f tests/test_network.sql
 ```
@@ -153,7 +154,7 @@ Use a database role restricted to the required tables for collection. `DB_SSLMOD
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Python tests cover the OpenStreetMap mapping rules on small synthetic OSM records, mock HTTP and database access for the collector, and the interactive map's export helpers, page source and build step. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database, including partial-edge reach. The GitHub workflow covers Python on Windows and Linux; database validation is separate. Passed hosted checks are recorded in [VALIDATION.md](VALIDATION.md#hosted-python-checks).
+Python tests cover the OpenStreetMap mapping rules on small synthetic OSM records, mock HTTP and database access for the collector, and the interactive map's export helpers, page source and build step. SQL tests exercise the synthetic fixture in a real PostGIS/pgRouting database, including partial-edge reach. The GitHub workflow runs the Python tests on Windows and Linux. On Linux it also runs the synthetic demonstration, the SQL tests and the integration check below in two database containers: PostgreSQL 15 with PostGIS 3.5 and pgRouting 3.8, and PostgreSQL 18 with PostGIS 3.7 and pgRouting 4.0. Passed hosted checks are recorded in [VALIDATION.md](VALIDATION.md#hosted-python-checks).
 
 For the additional real-database ingestion and concurrent-reader checks, use a dedicated, unchanged synthetic fixture with empty observation tables. Standard PostgreSQL password handling applies:
 

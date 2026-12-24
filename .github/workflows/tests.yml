@@ -1,4 +1,4 @@
-name: Python checks
+name: Python and database checks
 
 on:
   push:
@@ -27,3 +27,65 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -p "test_*.py" -v
       - run: python flow.py
+
+  # The synthetic demonstration, the SQL tests and the integration check from DETAILS.md,
+  # on the oldest pgRouting the README names and on a current release.
+  database:
+    name: database (${{ matrix.versions }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - versions: PostgreSQL 15, PostGIS 3.5, pgRouting 3.8
+            image: pgrouting/pgrouting:15-3.5-3.8.0@sha256:8c984fc1148cdc356d10ac4ea4a10fb1952ce82676a6ab52a07c8a42e99af456
+          - versions: PostgreSQL 18, PostGIS 3.7, pgRouting 4.0
+            image: pgrouting/pgrouting:18-3.7-4.0.3@sha256:d65c2c6ee109372b566a0cdbe2a6b65cdeff47707613049aa0b498a7dccdedd3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The server holds only synthetic roads. It and its password end with the job.
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: run-${{ github.run_id }}
+      PGDATABASE: routing_demo
+    services:
+      postgres:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_PASSWORD: run-${{ github.run_id }}
+        ports:
+          - 5432:5432
+        # Asked over TCP, because the image sets itself up with a server that listens only on a socket.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 24
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Install the schema and load the synthetic roads
+        run: |
+          createdb routing_demo
+          psql -X -v ON_ERROR_STOP=1 -f create_routing_network.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql/traffic_schema.sql
+          psql -X -v ON_ERROR_STOP=1 --single-transaction -f sql/demo_roads.sql
+          psql -X -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version') AS postgresql, postgis_lib_version() AS postgis, pgr_version() AS pgrouting"
+      - name: Run the example queries
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f find_shortest_path.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql/reachable_nodes.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql/reachable_edges.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql/network_diagnostics.sql
+      - name: Run the SQL tests
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/test_network.sql
+      - name: Run the integration check
+        run: python tests/check_database_integration.py
+        env:
+          ROUTING_TEST_DSN: dbname=routing_demo
