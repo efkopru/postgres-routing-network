@@ -3,6 +3,8 @@
 //
 //   node tools/interactive_map/check_page.mjs                 # Chrome picks the WebGL backend
 //   node tools/interactive_map/check_page.mjs --software-gl   # force software WebGL (SwiftShader)
+//   node tools/interactive_map/check_page.mjs --only=desktop  # some parts only, so that runs can go side by side:
+//                                                             # timings, desktop, basemaps, phone, served, fallback
 //
 // The run works on the built files (build first: python tools/interactive_map/build_page.py):
 //   1. timings: outputs/dallas-drive-time-map.html (the single-file variant) is loaded a few times in pages
@@ -46,13 +48,16 @@ const LIGHT_SCHEME = { name: 'prefers-color-scheme', value: 'light' };   // ever
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 const SOFTWARE_GL = process.argv.includes('--software-gl');
+const PARTS = ['timings', 'desktop', 'basemaps', 'phone', 'served', 'fallback'];
+const ONLY = (process.argv.find(argument => argument.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const wanted = part => !ONLY.length || ONLY.includes(part);
 const READY_TIMEOUT_MS = 120000;
 
 // ---------------------------------------------------------------------------- results
-let failures = 0;
+let failures = 0, passes = 0;
 const timings = [];
 function check(name, passed, detail = '') {
-  if (!passed) failures++;
+  if (passed) passes++; else failures++;
   console.log(`  ${passed ? 'ok    ' : 'FAILED'} ${name}${detail ? `: ${detail}` : ''}`);
   return passed;
 }
@@ -395,12 +400,14 @@ const IN_PAGE = `(() => {
         for (const el of key.querySelectorAll('*')) if (el.getClientRects().length && el.getBoundingClientRect().right > edge) wide.push('past the map key: ' + el.tagName.toLowerCase() + ' "' + el.textContent.trim().slice(0, 16) + '" by ' + (el.getBoundingClientRect().right - edge + 0.5).toFixed(1) + ' px'); }
       const panel = document.getElementById('panel');
       return { wide, smallest, smallestIn, pageScroll: document.documentElement.scrollWidth - width, bodyScroll: document.body.scrollWidth - width, panelScroll: panel.scrollWidth - panel.clientWidth, vertical: document.documentElement.scrollHeight - document.documentElement.clientHeight }; },
-    // Meters of line in a map source, per value of one property, measured on the coordinates handed to the map.
-    drawnMeters(prefix, key) { const sums = {}, sources = api.map.getStyle().sources;
-      for (const feature of Object.keys(sources).filter(name => name.startsWith(prefix + '-')).flatMap(name => sources[name].data.features)) { if (feature.geometry.type !== 'MultiLineString') continue; let total = 0;
+    // Meters of line in a map source per value of one property, measured on the coordinates handed to the map. With a
+    // time limit, only the lines that the layers of that kind show at it (their filter's rule, written again here).
+    drawnMeters(prefix, key, kind, limit) { const sums = {}, sources = api.map.getStyle().sources;
+      const shown = { within: p => p.t <= limit, beyond: p => p.t > limit, reached: p => p.lost === 0 && p.t <= limit, lost: p => p.lost === 1 && p.from <= limit && p.until > limit }[kind] || (() => true);
+      for (const feature of Object.keys(sources).filter(name => name.startsWith(prefix + '-')).flatMap(name => sources[name].data.features)) { if (feature.geometry.type !== 'MultiLineString' || !feature.properties || feature.properties.kind || !shown(feature.properties)) continue; let total = 0;
         for (const line of feature.geometry.coordinates) for (let i = 1; i < line.length; i++) { const lat = (line[i][1] + line[i - 1][1]) / 2;
           total += Math.hypot((line[i][0] - line[i - 1][0]) * Math.cos(lat * Math.PI / 180) * 111320, (line[i][1] - line[i - 1][1]) * 110540); }
-        sums[feature.properties[key]] = (sums[feature.properties[key]] || 0) + total; }
+        const group = key ? feature.properties[key] : 'all'; sums[group] = (sums[group] || 0) + total; }
       return sums; },
     labels() { return [...document.querySelectorAll('.map-label:not(.off)')].map(el => { const box = el.getBoundingClientRect(); return { text: el.textContent, x1: box.left, y1: box.top, x2: box.right, y2: box.bottom }; }); },
     renderer() { const canvas = api.map.getCanvas(), gl = canvas.getContext('webgl2') || canvas.getContext('webgl'); if (!gl) return 'unknown'; const info = gl.getExtension('WEBGL_debug_renderer_info'); return String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); }
@@ -460,6 +467,88 @@ function panelStrings(meta, view) {
     B.trip.added.shown, `${B.trip.open.time.shown} → ${B.trip.closed.time.shown}`, `${number(B.trip.open.length)} → ${B.trip.closed.length.shown}`,
     B.return_trip.added.shown, `${B.return_trip.open.time.shown} → ${B.return_trip.closed.time.shown}`, B.end.name,
     `${B.closed_edge_ids.length} OpenStreetMap segments`, B.compute.rebuild_edges_shown, B.compute.rebuild_shown, B.compute.figure_rebuild_shown];
+}
+
+// The time limit of each view: the slider's start, the numbers beside it, the road drawn at several limits against the
+// curves in meta.json, the layers' filters, the legend, the colors on the map, and the slider by key, pointer and button.
+async function checkTimeLimit(page, meta, tokens) {
+  console.log('  time limit');
+  const C = meta.scenarios.cityhall, S = meta.scenarios.stations, B = meta.scenarios.closure, step = C.curve.step_seconds;
+  const read = view => page.evaluate(`(() => { const block = document.getElementById("limit-${view}"), input = document.getElementById("limit-range-${view}"); return { value: Number(input.value), min: Number(input.min), max: Number(input.max), step: Number(input.step),
+    text: block.querySelector(".limit-read").innerText, said: input.getAttribute("aria-valuetext"), back: getComputedStyle(block.querySelector("[data-limit-reset]")).visibility, legend: [...new Set([...document.querySelectorAll('#panel-${view} [data-limit-of="${view}"]')].map(el => el.textContent))].join(),
+    marker: block.querySelector(".marker").getBoundingClientRect().left, plot: (({ left, width }) => ({ left, width }))(block.querySelector(".curve").getBoundingClientRect()) }; })()`);
+  const filters = view => page.evaluate(`JSON.stringify(window.__dallasMap.map.getStyle().layers.filter(layer => layer.id.startsWith("${{ 'drive-time': 'dt-', 'fire-stations': 'fs-', 'bridge-closure': 'bc-' }[view]}") && layer.filter).map(layer => layer.filter))`);
+  const strings = {
+    'drive-time': k => [C.curve.shown[k]],
+    'fire-stations': k => [S.curve.share_shown[k], S.curve.shown[k], S.curve.beyond_shown[k]],
+    'bridge-closure': k => [B.curve.lost_shown[k], `${B.curve.open.shown[k].split(' ')[0]} → ${B.curve.closed.shown[k]}`]
+  };
+  const starts = { 'drive-time': C.budget_seconds, 'fire-stations': S.threshold_seconds, 'bridge-closure': B.budget_seconds };
+  for (const view of VIEWS) {
+    await switchView(page, view);
+    const first = await read(view);
+    check(`${view}: the time limit starts at the finding's value, in steps of ${step} s up to ${S.budget_seconds} s`, first.value === starts[view] && first.min === 0 && first.max === 480 && first.step === step && first.back === 'hidden', `${first.value} s; ${first.text}`);
+    const wrong = [];
+    for (const seconds of [step, 60, 150, 240, 285, 420, 480]) {
+      await page.evaluate(`window.__dallasMap.setLimit(${seconds})`);
+      const now = await read(view), k = seconds / step, time = minutesSeconds(seconds), text = plain(now.text);
+      const legend = seconds % 60 || seconds === 60 ? time : String(seconds / 60);
+      const at = now.plot.left + now.plot.width * seconds / 480;
+      if (now.value !== seconds || !text.includes(time) || !strings[view](k).every(expected => text.includes(plain(expected))) || !now.said.startsWith(time + ', ')
+        || now.legend !== legend || Math.abs(now.marker - at) > 1.5 || (now.back === 'hidden') !== (seconds === starts[view]) || !(await filters(view)).includes(String(seconds))) wrong.push(`${time}: ${text} | legend ${now.legend} | ${now.said}`);
+    }
+    check(`${view}: at seven limits the slider, the sentence, the legend, the marker and the layers' filters agree with meta.json`, wrong.length === 0, wrong.join('; '));
+    await page.evaluate(`window.__dallasMap.setLimit(${starts[view]})`);
+  }
+  // The road the map draws at a limit adds up to the curve (the lines are simplified: about 0.25% shorter).
+  const compare = [];
+  for (const seconds of [120, 210, 240, 330, 480]) {
+    const k = seconds / step, drawn = await page.evaluate(`[["dt", "within"], ["fs", "within"], ["fs", "beyond"], ["bc", "reached"], ["bc", "lost"]].map(([prefix, kind]) => window.__check.drawnMeters(prefix, "", kind, ${seconds}).all || 0)`);
+    const expected = [C.curve.meters[k], S.curve.meters[k], S.total.meters - S.curve.meters[k] - S.closed_express_lanes.meters, B.curve.closed.meters[k], B.curve.open.meters[k] - B.curve.closed.meters[k]];
+    drawn.forEach((meters, i) => compare.push({ what: ['reach', 'near a station', 'beyond', 'reach with the bridges closed', 'lost'][i] + ' at ' + minutesSeconds(seconds), ratio: meters / expected[i], miles: expected[i] / 1609.344 }));
+  }
+  // Short parts at the cuts are left out, so small totals may miss a little more.
+  const off = compare.filter(c => c.ratio > 1.002 || c.ratio < (c.miles < 60 ? 0.985 : 0.992));
+  check('the road drawn at 2:00, 3:30, 4:00, 5:30 and 8:00 adds up to the curves in all three views', off.length === 0,
+    off.length ? off.map(c => `${c.what} ${(c.ratio * 100).toFixed(2)}%`).join('; ') : `${compare.length} totals, ${(Math.min(...compare.map(c => c.ratio)) * 100).toFixed(2)}% to ${(Math.max(...compare.map(c => c.ratio)) * 100).toFixed(2)}% of meta.json`);
+
+  const features = await page.evaluate('Object.fromEntries(Object.entries(window.__dallasMap.map.getStyle().sources).filter(([name, source]) => /^(dt|fs|bc)-(local|major)$/.test(name)).map(([name, source]) => [name, source.data.features.length]))');
+  check('no source of a view holds more than 500 features', Math.max(...Object.values(features)) <= 500, JSON.stringify(features));
+
+  // On the map: with the limit at 4:00 a block that is crossed at 4:00 is colored up to the cut and bare past it.
+  await switchView(page, 'drive-time');
+  const block = await page.evaluate(`window.__check.bandBlock(${C.cumulative[1].seconds * 100})`), point = fraction => page.evaluate(`window.__dallasMap.edgePoint(${block.edge}, ${fraction})`);
+  const middle = await point(block.cut), before = await point(block.cut - 10 / block.meters), after = await point(block.cut + 14 / block.meters);
+  await page.evaluate(`window.__dallasMap.setLimit(${C.cumulative[1].seconds})`);
+  await page.jump(middle[0], middle[1], 17);
+  const image = decodePng(await page.screenshot('desktop-time-limit.png')), a = await page.at(before[0], before[1]), b = await page.at(after[0], after[1]);
+  const bands = ['--band-1', '--band-2', '--band-3', '--band-4'].map(name => hexColor(tokens[name]));
+  check('at a limit of 4:00 a block crossed at 4:00 is colored up to the cut and bare past it', colorGap(pixel(image, a.x, a.y), bands[1]) <= 8 && bands.every(color => colorGap(pixel(image, b.x, b.y), color) > 40), `${rgb(pixel(image, a.x, a.y))} then ${rgb(pixel(image, b.x, b.y))}`);
+  const past = await page.pick(after[0], after[1], 3);
+  check('road past the limit still reads its time', !!past && past.edge === block.edge && /^4:\d\d from City Hall$/.test(past.time), past ? past.time : 'no record');
+  await page.evaluate('document.getElementById("reset-view").click()');
+  await page.waitFor('!window.__dallasMap.map.isMoving()', 'the reset view', 8000);
+
+  // The slider by keyboard, the graph by pointer, and the way back.
+  await page.evaluate('document.getElementById("limit-range-drive-time").focus()');
+  await page.key('ArrowLeft', 'ArrowLeft', 37);
+  await page.waitFor(`window.__dallasMap.limit === ${C.cumulative[1].seconds - step}`, 'the arrow key to move the limit');
+  const keyed = await read('drive-time');
+  check('an arrow key moves the limit by one step', keyed.text.includes(minutesSeconds(C.cumulative[1].seconds - step)) && keyed.back === 'visible', keyed.text);
+  await page.evaluate('document.getElementById("limit-drive-time").scrollIntoView({ block: "center" })');
+  const plot = await page.evaluate('(() => { const box = document.querySelector("#limit-drive-time .curve").getBoundingClientRect(); return { x: box.left, y: box.top + box.height / 3, width: box.width }; })()');
+  await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: plot.x + plot.width * 0.75, y: plot.y, button: 'left', clickCount: 1 });
+  await page.waitFor('window.__dallasMap.limit === 360', 'a press on the graph to set the limit');
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: plot.x + plot.width * 0.5, y: plot.y, button: 'left', buttons: 1 });
+  await page.waitFor('window.__dallasMap.limit === 240', 'a drag on the graph to move the limit');
+  await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: plot.x + plot.width * 0.5, y: plot.y, button: 'left', clickCount: 1 });
+  check('pressing and dragging on the graph set the limit', true, '6:00, then 4:00');
+  await page.evaluate('document.querySelector(\'[data-limit-reset="drive-time"]\').click()');
+  await page.waitFor(`window.__dallasMap.limit === ${C.budget_seconds}`, 'the button to restore the limit');
+  const restored = await read('drive-time');
+  check('"Back to 8:00" restores the finding\'s limit', restored.text.includes(C.total.shown.replace(' ', '\u00a0')) || plain(restored.text).includes(plain(C.total.shown)), restored.text);
+  await page.evaluate('document.activeElement.blur(); document.getElementById("panel").scrollTop = 0');
+  await page.idle();
 }
 
 async function checkPanel(page, meta, view, label) {
@@ -556,7 +645,7 @@ async function desktopChecks(browser, meta, source) {
   check('all edges and pieces are decoded', counts.edges === meta.counts.edges && counts.vertices === meta.counts.vertices && Object.keys(meta.counts.pieces).every(k => counts.pieces[k] === meta.counts.pieces[k]),
     `${counts.edges} edges, ${counts.vertices} vertices, pieces ${JSON.stringify(counts.pieces)}`);
   const most = Math.max(...Object.values(counts.features));
-  check('the map sources hold a handful of features, not one per edge', most <= 64, `features per source: ${JSON.stringify(counts.features)}`);
+  check('the map sources hold one feature per time step and road tier, not one per edge', most <= 128, `features per source: ${JSON.stringify(counts.features)}`);
   check('without the tile basemap the style has no sprite, glyphs or text layer, and its only remote sources are the two imagery services', counts.sources === 'usgs-imagery,usgs-naip' && !counts.glyphs && !counts.sprite && counts.symbols === 0, counts.sources);
   const controls = await page.evaluate('(() => { const q = s => document.querySelector(s); return { zoomIn: !!q(".maplibregl-ctrl-zoom-in"), zoomOut: !!q(".maplibregl-ctrl-zoom-out"), compass: !!q(".maplibregl-ctrl-compass"), scale: q(".maplibregl-ctrl-scale") ? q(".maplibregl-ctrl-scale").textContent : "", reset: q("#reset-view") ? q("#reset-view").textContent : "", attribution: q(".maplibregl-ctrl-attrib") ? q(".maplibregl-ctrl-attrib").textContent.trim() : "", link: q(".maplibregl-ctrl-attrib a") ? q(".maplibregl-ctrl-attrib a").getAttribute("href") : "", tabindex: window.__dallasMap.map.getCanvas().tabIndex, maxZoom: window.__dallasMap.map.getMaxZoom() }; })()');
   check('zoom buttons without a compass, an imperial scale, "Reset view" and the attribution are on the map',
@@ -723,7 +812,8 @@ async function desktopChecks(browser, meta, source) {
 
   // What is drawn adds up to the published numbers. The lines are simplified, so they are a little shorter (about 0.25%).
   const C = meta.scenarios.cityhall;
-  const drawn = { bands: await page.evaluate('window.__check.drawnMeters("dt", "band")'), stations: await page.evaluate('window.__check.drawnMeters("fs", "beyond")'), closure: await page.evaluate('window.__check.drawnMeters("bc", "lost")') };
+  const drawn = { bands: await page.evaluate('window.__check.drawnMeters("dt", "band")'), stations: await page.evaluate(`[window.__check.drawnMeters("fs", "", "within", ${S.threshold_seconds}).all, window.__check.drawnMeters("fs", "", "beyond", ${S.threshold_seconds}).all]`),
+    closure: await page.evaluate(`[window.__check.drawnMeters("bc", "", "reached", ${budget}).all, window.__check.drawnMeters("bc", "", "lost", ${budget}).all]`) };
   const pairs = [
     ...C.cumulative.map((c, i) => [`${i ? C.cumulative[i - 1].minutes : 0}–${c.minutes} min band`, drawn.bands[i], c.meters - (i ? C.cumulative[i - 1].meters : 0)]),
     ['road within 4 min of a station', drawn.stations[0], S.within.meters],
@@ -734,6 +824,8 @@ async function desktopChecks(browser, meta, source) {
   for (const [what, got, expected] of pairs) {
     check(`drawn length, ${what}: within 0.6% of meta.json`, got / expected > 0.994 && got / expected < 1.001, `${(got / 1609.344).toFixed(1)} mi drawn, ${(expected / 1609.344).toFixed(1)} mi in meta.json (${((got / expected - 1) * 100).toFixed(2)}%)`);
   }
+
+  await checkTimeLimit(page, meta, tokens);
 
   // The address hash drives the view, and the radio group works from the keyboard.
   await page.evaluate('location.hash = "#fire-stations"');
@@ -1176,13 +1268,16 @@ async function noWebGlChecks(meta) {
 }
 
 async function main() {
+  const unknown = ONLY.filter(part => !PARTS.includes(part));
+  if (unknown.length) { console.error(`unknown part ${unknown.join(', ')}; the parts are ${PARTS.join(', ')}`); return 1; }
   for (const file of [SOURCE, SINGLE_FILE, path.join(SERVED_DIR, 'index.html'), path.join(SERVED_DIR, 'data', 'meta.json')]) {
     if (!fs.existsSync(file)) { console.error(`missing ${file}\nrun export_map_data.py and build_page.py first`); return 1; }
   }
   const source = fs.readFileSync(SOURCE, 'utf8').replace(/\r\n/g, '\n');
   const meta = assembleMeta(JSON.parse(fs.readFileSync(path.join(SERVED_DIR, 'data', 'meta.json'), 'utf8')));
   fs.mkdirSync(SHOTS_DIR, { recursive: true });
-  for (const name of fs.readdirSync(SHOTS_DIR)) if (name.endsWith('.png')) fs.rmSync(path.join(SHOTS_DIR, name));
+  // A whole run starts with an empty folder; a run of some parts leaves the others' screenshots alone.
+  if (!ONLY.length) for (const name of fs.readdirSync(SHOTS_DIR)) if (name.endsWith('.png')) fs.rmSync(path.join(SHOTS_DIR, name));
 
   section('Built files');
   check('outputs/dallas-map/index.html is the current page source', fs.readFileSync(path.join(SERVED_DIR, 'index.html'), 'utf8') === source, 'run build_page.py after editing the page');
@@ -1200,28 +1295,30 @@ async function main() {
   }
   console.log(`\n${browser.version}, ${SOFTWARE_GL ? 'software WebGL forced' : 'WebGL backend chosen by Chrome'}`);
   try {
-    section('Timings, unwatched pages');
-    await timingChecks(browser, DESKTOP, `${DESKTOP.width}x${DESKTOP.height}`, 3);
-    await timingChecks(browser, PHONE, `${PHONE.width}x${PHONE.height} phone emulation`, 2);
-    await desktopChecks(browser, meta, source);
-    await basemapChecks(browser);
-    await phoneChecks(browser, meta);
-    await servedChecks(browser, meta);
-    await fallbackChecks(browser, meta);
+    if (wanted('timings')) {
+      section('Timings, unwatched pages');
+      await timingChecks(browser, DESKTOP, `${DESKTOP.width}x${DESKTOP.height}`, 3);
+      await timingChecks(browser, PHONE, `${PHONE.width}x${PHONE.height} phone emulation`, 2);
+    }
+    if (wanted('desktop')) await desktopChecks(browser, meta, source);
+    if (wanted('basemaps')) await basemapChecks(browser);
+    if (wanted('phone')) await phoneChecks(browser, meta);
+    if (wanted('served')) await servedChecks(browser, meta);
+    if (wanted('fallback')) await fallbackChecks(browser, meta);
   } catch (error) {
     failures++;
     console.log(`  FAILED the run stopped: ${error.message}`);
   } finally {
     await browser.close();
   }
-  try { await noWebGlChecks(meta); }
+  try { if (wanted('fallback')) await noWebGlChecks(meta); }
   catch (error) { failures++; console.log(`  FAILED the run stopped: ${error.message}`); }
 
-  section('Timings');
+  if (timings.length) section('Timings');
   for (const line of timings) console.log(`  ${line}`);
   const shots = fs.readdirSync(SHOTS_DIR).filter(name => name.endsWith('.png')).sort();
   console.log(`\n${shots.length} screenshots in ${path.relative(ROOT, SHOTS_DIR).replaceAll(path.sep, '/')}/`);
-  console.log(`\n${failures ? `${failures} check${failures === 1 ? '' : 's'} FAILED` : 'All checks passed'} (${((Date.now() - begun) / 1000).toFixed(0)} s)`);
+  console.log(`\n${failures ? `${failures} check${failures === 1 ? '' : 's'} FAILED` : `All ${passes} checks passed`}${ONLY.length ? ` in ${ONLY.join(', ')}` : ''} (${((Date.now() - begun) / 1000).toFixed(0)} s)`);
   return failures ? 1 : 0;
 }
 

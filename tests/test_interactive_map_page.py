@@ -13,8 +13,8 @@ PAGE = build_page.PAGE
 # Hosts the page loads from: the map library, the typefaces and the three basemap services.
 REMOTE_HOSTS = {"cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
                 "tiles.openfreemap.org", "basemap.nationalmap.gov", "imagery.nationalmap.gov"}
-# Hosts the page only links to, in its credits.
-LINK_HOSTS = {"openfreemap.org", "www.openmaptiles.org", "www.openstreetmap.org", "www.usgs.gov"}
+# Hosts the page only links to: in its credits, and the published report.
+LINK_HOSTS = {"openfreemap.org", "www.openmaptiles.org", "www.openstreetmap.org", "www.usgs.gov", "efkopru.github.io"}
 APPEARANCES = ("auto", "light", "dark")
 BASEMAPS = ("light", "dark", "imagery")
 # Every map color role; each basemap tone has to define all of them.
@@ -142,8 +142,27 @@ class PageSourceTests(unittest.TestCase):
     def test_a_time_past_a_color_limit_never_reads_as_the_limit(self):
         self.assertIn("function tooltipTime(seconds, limits)", self.script)
         pick = self.script[self.script.index("function pickRecord"):self.script.index("function driveTimePanel")]
-        self.assertIn("tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds))", pick)
-        self.assertIn("tooltipTime(piece.seconds, [S.threshold_seconds])", pick)
+        self.assertIn("tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds).concat(state.limits['drive-time']))", pick)
+        self.assertIn("tooltipTime(piece.seconds, [state.limits['fire-stations']])", pick)
+
+    def test_every_view_has_a_time_limit_that_the_map_and_the_panel_follow(self):
+        for name, view in (("driveTimePanel", "drive-time"), ("fireStationsPanel", "fire-stations"), ("bridgeClosurePanel", "bridge-closure")):
+            panel = self.script[self.script.index(f"function {name}"):]
+            self.assertIn(f"limitBlock('{view}'", panel[:panel.index("</section>")], view)
+            self.assertIn(f"limitSpan('{view}')", panel[:panel.index("</section>")], view)
+        block = self.script[self.script.index("function limitBlock"):self.script.index("function renderLimit")]
+        self.assertIn('<input type="range" class="limit-range"', block)
+        self.assertIn('aria-label="Time limit in modeled minutes"', block)
+        self.assertIn("input.setAttribute('aria-valuetext'", self.script)
+        # Each kind of line has its rule for a limit, and a new limit renews the layers' filters.
+        for layers in ("casing('dt-casing', 'dt', within", "pieces('dt-bands', 'dt', within", "pieces('fs-within', 'fs', within",
+                       "pieces('fs-beyond', 'fs', beyond", "pieces('bc-reached', 'bc', stillReached", "pieces('bc-lost', 'bc', lostAt"):
+            self.assertIn(layers, self.script)
+        self.assertIn("state.map.setFilter(layer.id, layer.filterAt(state.limits[view]))", self.script)
+
+    def test_the_page_links_to_the_report_unless_the_report_embeds_it(self):
+        self.assertIn('<p class="lede" id="report-link"><a href="https://efkopru.github.io/postgres-routing-network/report/">', self.page)
+        self.assertIn("if (window.top !== window.self) $('report-link').hidden = true;", self.script)
 
     def test_a_browser_that_cannot_unpack_the_data_is_told_so(self):
         self.assertIn("This browser cannot unpack the road data", self.script)
@@ -422,6 +441,36 @@ class PublishedCopyTests(unittest.TestCase):
         credits = next(record["value"] for record in records[1:] if record.get("name") == "credits")
         self.assertIn("Open Database License (ODbL) 1.0", credits["statement"])
         self.assertIn("offered under the same license", credits["statement"])
+
+    def test_the_published_curves_pass_through_the_figures_recorded_values(self):
+        """The time slider and the report's graphs read these curves; at the recorded minutes they are the figures' numbers."""
+        records = json.loads((self.docs / "data" / "meta.json").read_text(encoding="utf-8"))
+        hall, stations, closure = (next(record["value"] for record in records[1:] if record["name"] == f"scenarios.{name}")
+                                   for name in ("cityhall", "stations", "closure"))
+        folder = build_page.ROOT / "portfolio-screenshots" / "figure-data"
+        reach, fire, bridges = (json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+                                for name in ("04-drive-time", "05-fire-station-reach", "06-bridge-closure"))
+        step = hall["curve"]["step_seconds"]
+        curves = {"reach": hall["curve"], "stations": stations["curve"], "open": closure["curve"]["open"], "closed": closure["curve"]["closed"]}
+        for name, curve in curves.items():
+            self.assertEqual(len(curve["meters"]), hall["budget_seconds"] // step + 1, name)
+            self.assertEqual(len(curve["shown"]), len(curve["meters"]), name)
+            self.assertEqual(curve["meters"][0], 0, name)
+            self.assertEqual(curve["meters"], sorted(curve["meters"]), name)
+        for minutes in (2, 4, 6, 8):
+            recorded = reach["numbers"][f"cumulative_{minutes}_min_m"]
+            self.assertAlmostEqual(hall["curve"]["meters"][minutes * 60 // step], recorded["value"], places=1)
+            self.assertEqual(hall["curve"]["shown"][minutes * 60 // step], recorded["display"])
+        at = stations["threshold_seconds"] // step
+        self.assertEqual((stations["curve"]["shown"][at], stations["curve"]["beyond_shown"][at], stations["curve"]["share_shown"][at]),
+                         (stations["within"]["shown"], stations["beyond"]["shown"], fire["displayed"]["share_within_4_min"]["shown"]))
+        for name in ("open", "closed"):
+            self.assertEqual(curves[name]["shown"][-1], bridges["numbers"][f"reach_{name}_m"]["display"])
+        self.assertEqual(curves["open"]["shown"], hall["curve"]["shown"])
+        self.assertEqual(closure["curve"]["lost_shown"][-1], closure["lost"]["shown"])
+        for opened, closed, lost in zip(curves["open"]["shown"], curves["closed"]["shown"], closure["curve"]["lost_shown"]):
+            tenths = [round(float(text.split()[0].replace(",", "")) * 10) for text in (opened, closed, lost)]
+            self.assertEqual(tenths[0] - tenths[1], tenths[2], f"{opened} less {closed}")
 
     def test_publish_copies_the_page_and_the_data_files(self):
         with tempfile.TemporaryDirectory() as folder:

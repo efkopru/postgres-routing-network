@@ -288,6 +288,33 @@ class PartitionTests(unittest.TestCase):
         self.assertEqual(exporter.band_lengths(5.0, 240.0, 240.0, [0, 120, 240]), [0.0, 5.0])
 
 
+class TimeCurveTests(unittest.TestCase):
+    """Road length by time limit: the curves behind the map's time slider and the report's graphs."""
+
+    def test_a_part_counts_up_to_the_point_where_the_limit_falls(self):
+        self.assertEqual(exporter.time_curve([(100.0, 0.0, 60.0)], step=15, budget=60), [0.0, 25.0, 50.0, 75.0, 100.0])
+        self.assertEqual(exporter.time_curve([(100.0, 60.0, 0.0)], step=15, budget=60), [0.0, 25.0, 50.0, 75.0, 100.0])
+        self.assertEqual(exporter.time_curve([(40.0, 20.0, 40.0)], step=15, budget=60), [0.0, 0.0, 20.0, 40.0, 40.0])
+
+    def test_parts_add_up_and_time_past_the_budget_is_left_out(self):
+        curve = exporter.time_curve([(100.0, 0.0, 60.0), (10.0, 15.0, 15.0), (100.0, 30.0, 90.0)], step=15, budget=60)
+        self.assertEqual(curve, [0.0, 25.0, 60.0, 110.0, 160.0])
+
+    def test_the_last_step_ends_at_the_budget(self):
+        curve = exporter.time_curve([(8.0, 480.0, 480.0), (32.0, 448.0, 480.0)])
+        self.assertEqual(len(curve), 480 // exporter.CURVE_STEP_S + 1)
+        self.assertEqual((curve[-2], curve[-1]), (17.0, 40.0))
+        self.assertEqual(exporter.time_curve([]), [0.0] * len(curve))
+
+    def test_every_recorded_minute_is_a_step(self):
+        for seconds in (*exporter.DRIVE_BANDS_S, exporter.STATION_THRESHOLD_S, exporter.BUDGET_S, 60):
+            self.assertEqual(seconds % exporter.CURVE_STEP_S, 0)
+
+    def test_a_curve_keeps_its_meters_beside_the_shown_text(self):
+        self.assertEqual(exporter.curve_value([0.0, 1609.344, 2689541.8432586803]),
+                         {"meters": [0.0, 1609.344, 2689541.843], "shown": ["0.0 mi", "1.0 mi", "1,671.2 mi"]})
+
+
 class StoredPieceTests(unittest.TestCase):
     def test_fractions_are_whole_steps(self):
         self.assertEqual(exporter.quantize_span(0.0, 1.0), (0, 65535))

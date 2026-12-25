@@ -1,6 +1,6 @@
 # Interactive Dallas drive-time map
 
-Data and tools for a pan-and-zoom map of the Dallas network with three views that repeat figures 04, 05 and 06: road reached within 8 modeled minutes of City Hall, in-city road within 4 modeled minutes of the nearest of 59 fire stations, and the reach lost when I-35E's Trinity River bridges are closed. All times are modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays; the fire-station view is road length within a drive time, not response time or service coverage.
+Data and tools for a pan-and-zoom map of the Dallas network with three views that repeat figures 04, 05 and 06: road reached within 8 modeled minutes of City Hall, in-city road within 4 modeled minutes of the nearest of 59 fire stations, and the reach lost when I-35E's Trinity River bridges are closed. A time slider in each view shows the result at any limit up to 8 minutes. All times are modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays; the fire-station view is road length within a drive time, not response time or service coverage.
 
 | Path | Role |
 | --- | --- |
@@ -57,9 +57,9 @@ The exporter reads the expected values from `portfolio-screenshots/figure-data/0
 
 | Figure | Compared |
 | --- | --- |
-| 04 | Road within 2, 4, 6 and 8 minutes of City Hall, the piece counts, the start node's distance from City Hall, the 8-minute reach outside the city limits |
-| 05 | In-city total, road within and beyond 4 minutes, the share, the nine per-minute bars, freeway lanes beyond 4 minutes, closed express lanes, station count and median snap distance |
-| 06 | The closed segment IDs, reach with the bridges open and closed, the piece counts, road lost and its share south of the river, the trip both ways (seconds, and miles for the outbound trip) |
+| 04 | Road within 2, 4, 6 and 8 minutes of City Hall, on the bands and on the curve by time limit, the piece counts, the start node's distance from City Hall, the 8-minute reach outside the city limits |
+| 05 | In-city total, road within and beyond 4 minutes, the share, the nine per-minute bars and the curve at every whole minute, freeway lanes beyond 4 minutes, closed express lanes, station count and median snap distance |
+| 06 | The closed segment IDs, reach with the bridges open and closed, also as the ends of the two curves, the piece counts, road lost and its share south of the river, the trip both ways (seconds, and miles for the outbound trip) |
 
 It also checks that the lost pieces add up to the open total minus the closed total (within 0.5 m, about 1.6 feet), that the in-city pieces add up to the in-city total, and that the geometry streams decode back to the lines they were built from. Each check is printed with both values. The SQL that these numbers depend on is copied from the figure scripts; `tests/test_interactive_map.py` fails when a copy and its original differ.
 
@@ -137,6 +137,7 @@ Where a figure derives a shown number from other shown numbers, so does the expo
 | `start` | The network node the reach starts from: `lon`, `lat`; `snap` (its distance from City Hall, feet shape); `snap_radius_m` (150); `streets` (names of the streets meeting there) |
 | `budget_seconds` | 480 |
 | `cumulative` | Four entries `{"seconds": 120, "minutes": 2, "meters", "shown", "shown_long"}` for road within 2, 4, 6 and 8 minutes |
+| `curve` | Road within every time limit from 0 to 480 seconds in steps of `step_seconds` (15): `meters` and `shown`, 33 entries each. A piece counts up to the point where the limit falls |
 | `total` | Road within 8 minutes (equal to the last `cumulative` entry and to `scenarios.closure.reach_open`) |
 | `outside_city` | The part of `total` outside the Dallas city limits |
 | `pieces`, `partial_pieces`, `pieces_crossing_city_limit`, `pieces_outside_city` | Piece counts of the routing call |
@@ -151,6 +152,7 @@ Where a figure derives a shown number from other shown numbers, so does the expo
 | `total`, `within`, `beyond` | Road inside the city limits, within 4 minutes of the nearest station, and beyond (never reached included) |
 | `share` | `{"value": 0.92513, "shown": "92.5%"}`: `within` over `total` |
 | `bars` | Nine entries `{"label": "0–1", "from_minute": 0, "to_minute": 1, "within": true, "meters", "shown", "shown_long"}`: one per modeled minute from `"0–1"` to `"7–8"`, then `"> 8"` (`"to_minute": null`) for road no station reaches within 8 minutes. `within` says whether the bar counts toward road within 4 minutes |
+| `curve` | As in `scenarios.cityhall`, for in-city road by time from the nearest station, with `beyond_shown` (shown total minus shown within) and `share_shown` for every limit |
 | `freeway_beyond` | Freeway main lanes (`highway=motorway`) beyond 4 minutes, closed express lanes included |
 | `closed_express_lanes` | `edges` (50) and the in-city length of the reversible express lanes, which are closed in the model and never reached |
 
@@ -164,6 +166,7 @@ Where a figure derives a shown number from other shown numbers, so does the expo
 | `marker` | `{"lon", "lat"}` where the closed segments cross the river |
 | `reach_open`, `reach_closed` | Road within 8 minutes of City Hall with the bridges open and closed |
 | `lost` | Length shape for the road lost, plus `percent` and `percent_shown` (`"9.5%"`), `change_shown` (`"−159.4 mi"`), `change_percent_shown` (`"−9.5%"`) and `edges` (edges with lost road) |
+| `curve` | `step_seconds`, the curves `open` and `closed` (`meters` and `shown` as in `scenarios.cityhall`), and `lost_shown` (shown open minus shown closed) for every limit |
 | `lost_south_of_river` | `meters`, `percent` and `shown` (`"98%"`): lost road on the Tenth Street side of the Trinity River |
 | `trip`, `return_trip` | City Hall to the Tenth Street Historic District and back: `open` and `closed`, each `{"time": <time shape>, "length": <length shape, two decimals>}`, and `added` (`seconds`, `shown` such as `"+54.7 s"`, `percent`, `percent_shown`), computed from the unrounded times |
 | `routes` | `open` and `closed`: the outbound trip as `[lon, lat]` points with 5 decimals. They are built from the exported edge geometry, so they lie exactly on the drawn roads and start and end at `start` and `end` |
@@ -230,7 +233,7 @@ Four sets of pieces. The header holds the piece count of each set in `pieces`, a
 
 Notes for drawing and lookups:
 
-- The drive-time view uses `open` with band limits at 12000, 24000 and 36000 (2, 4 and 6 minutes). The fire-station view uses `stations` with the limit at 24000; never-reached pieces count as beyond. The bridge-closure view uses `closed` for road still reached, `lost` for road lost, and both `open` and `closed` for the two times at a point.
+- The drive-time view uses `open` with band limits at 12000, 24000 and 36000 (2, 4 and 6 minutes). The fire-station view uses `stations` with the time limit at 24000 unless the reader moves it; never-reached pieces count as beyond. The bridge-closure view uses `closed` for road still reached, `lost` for road lost, and both `open` and `closed` for the two times at a point.
 - To cut a piece where time crosses a limit `T`, use the fraction `f0 + (T - t0) / (t1 - t0) * (f1 - f0)`.
 - A cut made at a fraction of the simplified line's length (segment lengths taken as `dx * cos(lat) * 111320` and `dy * 110540` meters per degree) lies within about 8 feet of the cut PostGIS makes on the full geometry, and within about 1 foot at the median of 4,000 sampled cut ends per set.
 - In `stations`, the 50 closed express-lane edges (flag bits 0–1 equal to 3) appear as never-reached pieces because they belong to the statistics. Figure 05 does not draw them: they run in freeway medians and would color a reached corridor.
@@ -246,6 +249,7 @@ The page is `page/index.html`: one HTML document with inline CSS and JavaScript 
 .\.venv\Scripts\python.exe -B tools\interactive_map\build_page.py    # no database; writes the two outputs below
 node tools\interactive_map\check_page.mjs                            # headless Chrome, about half a minute; needs the network for the basemaps
 node tools\interactive_map\check_page.mjs --software-gl              # the same with software WebGL (SwiftShader), slower
+node tools\interactive_map\check_page.mjs --only=desktop             # some parts only (timings, desktop, basemaps, phone, served, fallback)
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -p "test_*.py"
 ```
 
@@ -307,16 +311,18 @@ The map colors follow the **basemap**, not the appearance: one palette for the l
 
 ### What the page does with the data
 
-- Road lines reach the map as a handful of `MultiLineString` features, never one feature per edge. They are spread over a few GeoJSON sources by road tier, so that the map's worker threads prepare them side by side. This holds for the pieces of each view and, in the fallback without a tile basemap, for the gray road network (four widths: freeway lanes; ramps with trunk and primary roads; secondary and tertiary roads; everything else; fainter outside the city limits, flag bit 2: lighter in the light variant, darker in the dark one). The city limit from `context.json` is always drawn, as a dashed line.
-- A view's pieces are cut from the edge lines by fraction of length and cut again where the time crosses a limit (2, 4 and 6 minutes for drive time, 4 minutes for fire stations), as described under *reach.json*. Parts shorter than 1 m (3.3 feet) are not drawn, because under round line ends they would show as dots; the figures use the same limit. In the fire-station view the never-reached pieces on roads closed both ways in the model are not drawn, as in figure 05.
+- Road lines reach the map as `MultiLineString` features per time step and road tier, at most a few hundred per source, never one feature per edge. They are spread over a few GeoJSON sources by road tier, so that the map's worker threads prepare them side by side. This holds for the pieces of each view and, in the fallback without a tile basemap, for the gray road network (four widths: freeway lanes; ramps with trunk and primary roads; secondary and tertiary roads; everything else; fainter outside the city limits, flag bit 2: lighter in the light variant, darker in the dark one). The city limit from `context.json` is always drawn, as a dashed line.
+- A view's pieces are cut from the edge lines by fraction of length and cut again at every step the time limit can take (15 seconds), as described under *reach.json*. Each line carries the end of its step in seconds (`t`; 9999 for road never reached), so moving the time limit only renews the layers' filters. In the closure view, lost road carries two steps, the one that reaches it with the bridges open (`from`) and the one that does with them closed (`until`). Parts shorter than 1 m (3.3 feet) are not drawn, because under round line ends they would show as dots; the figures use the same limit. In the fire-station view the never-reached pieces on roads closed both ways in the model are not drawn, as in figure 05.
 - Pointing at the map picks the nearest edge within 8 pixels (14 for a finger and for the keyboard crosshair) from a uniform grid over the line segments, and reads the modeled time at that point by interpolating inside the piece that holds it. The tooltip shows it as minutes and seconds, rounded to the second; a time just past a limit where the view's colors change reads one second past the limit, so 240.3 seconds on a road drawn beyond 4 minutes reads 4:01, never 4:00. Where the pointer is also on the drawn line of a road of a higher tier (within half its width, plus half a pixel), that road is picked instead, because its line is the one drawn on top: freeway lanes, then ramps and highways, arterials, local streets. The tooltip and `window.__dallasMap.pick()` are built from the same record. The tooltip stands on the side of the picked point where it covers least of the highlighted road.
 - A view's own labels (City Hall, the closed bridges, the trip's ends) stand beside their marks and move to the other side, below or above where the map's edge, a control, another label or a mark is in the way; a label with no free place is left out. The three zoom buttons of the panel fit their area beside or below the map's own buttons where it would otherwise reach under them.
 - Every number in the panel is a display string of `meta.json` (`shown`, `shown_long`, `percent_shown` and the like); whole minutes and counts come from its `budget_seconds`, `threshold_seconds`, `station_count` and list lengths. Colors are the tokens described under *Colors*, which the map's paint reads, so the legend and the lines cannot differ.
+- Each view has a time limit, set by a slider that is the axis of a small graph of road length by limit (*curve* in `meta.json`). It starts at the limit of the view's finding: 8 minutes from City Hall, 4 from a station, 8 for the closure. The sentence above the graph, the legend, the columns of the fire-station view and the map follow it; the finding and the figures' numbers below stay. The graph can be dragged as well, and a button leads back to the start. The labels of the closure graph's axis (500, 1,000 and 1,500 miles) are round values, not data.
+- A link in the panel's header leads to the [report](../report/README.md); it is hidden where the report itself embeds the page.
 - The address hash names the view: `#drive-time` (the default), `#fire-stations`, `#bridge-closure`. A hash that names no view leaves the view as it is and is replaced by the view's name, without a new history entry.
 - *How it's computed* is a `<details>` block that is closed at first and opens from its heading; the credits below it always show.
 - The first view appears in one frame once its lines are loaded (in the fallback together with the gray roads); the basemap and the city limit show before. A view's lines load unseen and then replace the view before in one frame; a view that was shown once stays loaded, so going back to it takes a frame. Below zoom 13.5 road lines have flat ends, which halves the triangles to draw where the lines are too thin to show the difference; from there on the ends are round.
 
-For tests the page sets `window.__dallasMap`: `map` (the MapLibre map), `ready` (a promise that resolves when the first view is drawn, and rejects when the map cannot start), `setView(name)` (resolves when that view is drawn), `pick(lon, lat, radiusPx = 8)` (the tooltip's record at a position, or `null`), `shown` (the record of the open tooltip), `edgePoint(edgeIndex, fraction)`, `data` (`meta`, `context`, `network`, `reach` as decoded), `timings`, `setAppearance(name)` and `setBasemap(name)` (the latter resolves when the basemap is drawn), and the read-only `appearance`, `theme`, `basemap` and `basemapMode`.
+For tests the page sets `window.__dallasMap`: `map` (the MapLibre map), `ready` (a promise that resolves when the first view is drawn, and rejects when the map cannot start), `setView(name)` (resolves when that view is drawn), `pick(lon, lat, radiusPx = 8)` (the tooltip's record at a position, or `null`), `shown` (the record of the open tooltip), `edgePoint(edgeIndex, fraction)`, `data` (`meta`, `context`, `network`, `reach` as decoded), `timings`, `setAppearance(name)`, `setBasemap(name)` and `setLimit(seconds, view)` (the last two resolve when the map is drawn), and the read-only `limit` (of the view shown, in seconds), `appearance`, `theme`, `basemap` and `basemapMode`.
 
 ### The browser check
 
@@ -341,6 +347,7 @@ Its exit code is 0 only when every check passes:
 - a real mouse move and a real tap open the tooltip, and its time equals the linear interpolation of the piece's two end times;
 - screen pixels against the palette for the light basemap, in part 2: a block that the 8-minute budget cuts mid-block is colored up to the cut and gray after it, a block changes band where the time crosses 4:00, lost road is orange, the two trips have their colors, station dots are ink with a white ring. For the dark palette, part 2 counts screen pixels of the fire-station view at street zoom on the page's own dark base map (the dark tone's blue on the dark surface, nothing in the light tone's blue), and part 3 compares one layer's paint (the fire-station view's within color) with its token; the other dark colors are not checked on screen;
 - the length of the lines handed to the map, per band and class, against `meta.json` (they are about 0.25% shorter: about 0.04% from simplifying the lines, the rest from the page's fixed meters-per-degree constants);
+- the time limit: its start, the sentence, the legend, the marker and the layers' filters at seven limits per view against `meta.json`; the length of the road drawn at five limits against the curves; the color of a block crossed at 4:00 on both sides of the cut; the slider by arrow key, the graph by press and drag, and the button back;
 - keyboard use (arrow keys on the view switch and on the map, plus and minus, the crosshair that reads out the road at the center), reduced motion, switches asked for in quick succession, and the lowest zoom showing the whole extract after dragging and after a window resize;
 - at 390 px and 375 px, nothing reaches past the screen or past the map-key inset it stands in, nothing scrolls sideways and no text is under 12 px; at 390 px, after each of the closure view's two zoom buttons, no map label is cut by the map's edge or lies under a control;
 - when the map cannot start, a plain message stands in the map area and the panel keeps its numbers, its view switch and the credits; without `meta.json` the panel says that the numbers did not load and keeps its title, view switch and method;

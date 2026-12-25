@@ -152,6 +152,7 @@ body {
 .eyebrow { margin: 0 0 6px; font: 600 12px/1.3 var(--font-body); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
 h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
 .lede { margin: 8px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.lede a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .label { margin: 0 0 8px; padding: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .finding { margin: 0; font: 600 22px/1.18 var(--font-display); text-wrap: balance; }
 .note { margin: 0; max-width: 62ch; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -215,19 +216,45 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
 .bandkey li { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .bandkey i { width: 12px; height: 4px; border-radius: 2px; background: var(--c); }
 
-/* Drive time: cumulative bars, all on one scale */
-.cum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; align-items: center; font-size: 14px; }
-.cum-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cum-bar { display: flex; flex: none; height: 14px; width: calc((100% - 84px) * var(--share)); min-width: 2px; }
-.cum-bar i { display: block; height: 100%; background: var(--c); flex: var(--part) 0 0px; }
-.cum-track b { font: 600 16px/1.2 var(--font-display); white-space: nowrap; }
+/* The time limit: a graph of road length by modeled minute whose axis is the slider that sets the limit.
+   The drawing fills the box at any width; the labels are text beside it, so they never stretch. --at is the
+   limit's place on the axis: the part of the graph past it is faint. */
+.limit-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 30px; }
+.limit-head .label { margin: 0; }
+.limit-head .button { flex: none; min-height: 28px; padding: 3px 10px; font-size: 14px; }
+.limit-read { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.limit-read b { font: 600 20px/1.2 var(--font-display); color: var(--ink); white-space: nowrap; }
+.curve { position: relative; height: 118px; margin: 0 9px; border-bottom: 1px solid var(--key-muted); touch-action: pan-y; cursor: ew-resize; }
+.curve svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.curve .faint { opacity: .26; }
+.curve .upto { clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.curve .outline path { fill: none; stroke: var(--key-ink); stroke-width: 1.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.curve .grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--key-muted); opacity: .28; }
+.curve .grid-k { position: absolute; left: 0; font-size: 12px; line-height: 1.3; color: var(--key-muted); }
+.curve .point { position: absolute; font: 600 14px/1.2 var(--font-display); white-space: nowrap; color: var(--key-ink); }
+.curve .point.later { opacity: .55; }
+.curve .marker { position: absolute; top: 0; bottom: 0; left: var(--at); width: 0; border-left: 1.5px solid var(--key-ink); transform: translateX(-.75px); }
+.curve .dot { position: absolute; left: var(--at); width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--key-ink); box-shadow: 0 0 0 2px var(--map); }
+.limit-range { appearance: none; -webkit-appearance: none; position: relative; z-index: 1; display: block; width: 100%; height: 26px; margin: -13px 0 0; padding: 0; background: transparent; cursor: ew-resize; touch-action: pan-y; }
+.limit-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent 9px, var(--key-ink) 9px, var(--key-ink) calc(9px + (100% - 18px) * var(--part)), transparent 0); }
+.limit-range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent 9px, var(--key-ink) 9px, var(--key-ink) calc(9px + (100% - 18px) * var(--part)), transparent 0); }
+.limit-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--key-ink); box-shadow: 0 0 0 2px var(--map); }
+.limit-range::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--key-ink); box-shadow: 0 0 0 2px var(--map); }
+.limit-range:focus { outline: none; }
+.limit-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--map), 0 0 0 4.5px var(--key-ink); }
+.limit-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--map), 0 0 0 4.5px var(--key-ink); }
+.ticks { position: relative; height: 17px; margin: -2px 9px 0; font-size: 12px; line-height: 17px; color: var(--key-muted); }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.curve-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.curve-key li { display: flex; align-items: center; gap: 6px; }
+.curve-key i { width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
 
 /* Fire stations: road length per modeled minute */
 .cols { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0 -8px; }
 .col { display: grid; grid-template-rows: 112px auto; min-width: 0; }
 .col-top { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 0 2px; }
 .col-v { font: 600 13px/1.5 var(--font-display); white-space: nowrap; }
-.col-bar { width: 100%; min-height: 1px; background: var(--c); }
+.col-bar { width: 100%; min-height: 1px; background: linear-gradient(0deg, var(--within) var(--part), var(--beyond) var(--part)); }
 .col-k { padding-top: 4px; border-top: 1px solid var(--key-muted); font-size: 12px; line-height: 1.4; text-align: center; white-space: nowrap; color: var(--key-muted); }
 .axis { margin: -6px 0 0; font-size: 12px; text-align: center; color: var(--key-muted); }
 
@@ -240,7 +267,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
 }
 .button:hover { background: var(--raised); }
 .button:active { background: var(--pressed); }
-.button:focus-visible, .credits a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.button:focus-visible, .credits a:focus-visible, .lede a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .button:disabled { color: var(--faint); border-color: var(--hair); background: var(--page); cursor: default; }
 
 /* How it's computed: closed at first, opened by its heading */
@@ -341,7 +368,8 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     <header>
       <p class="eyebrow">Dallas, Texas · modeled drive times</p>
       <h1 id="title">Dallas Drive-Time Map</h1>
-      <p class="lede">The Dallas street network in three views. Pan and zoom, then point at a road or tap it to read its name and its modeled drive time.</p>
+      <p class="lede">The Dallas street network in three views. Move the time limit to see how much road it reaches, and point at a road or tap it to read its name and its modeled drive time.</p>
+      <p class="lede" id="report-link"><a href="https://efkopru.github.io/postgres-routing-network/report/">Read the full report</a>, with graphs and a PDF.</p>
       <div class="appearance" role="radiogroup" aria-labelledby="appearance-label">
         <span class="label" id="appearance-label">Appearance</span>
         <div class="segments compact">
@@ -368,7 +396,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     <details class="method" id="method">
       <summary><h2 class="label" id="method-title">How it's computed</h2></summary>
       <div class="method-body">
-      <p class="note"><strong>routing.reachable_edges</strong>, this project's SQL function on PostGIS and pgRouting, returns the pieces of road that a start can reach within a time budget, partial blocks included, with the modeled arrival time at both ends of each piece. The map colors the pieces by those times and reads the time under the pointer by interpolating between the two ends.</p>
+      <p class="note"><strong>routing.reachable_edges</strong>, this project's SQL function on PostGIS and pgRouting, returns the pieces of road that a start can reach within a time budget, partial blocks included, with the modeled arrival time at both ends of each piece. The map colors the pieces by those times, cuts them where the time limit falls, and reads the time under the pointer by interpolating between the two ends. The road length beside the time limit is added up from the same pieces in the database.</p>
       <p class="note">Every road is driven at a free-flow speed, which is its posted limit where OpenStreetMap records one and a default for its road class elsewhere. The model has no traffic, no signals and no turn delays, so real drives usually take longer. The times are not response times, and the map does not show service coverage.</p>
       <p class="fine" id="software" hidden></p>
       </div>
@@ -405,6 +433,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
   const TIERS = 4;
   const GRID_SHIFT = 7;           // grid cells of 128 coordinate steps, about 400 feet
   const MAX_ZOOM = 17;
+  const PAST = 9999;              // the time step of road no start reaches within the budget
   const ROUND_ENDS_ZOOM = 13.5;   // below this zoom road lines get flat ends: too thin to tell, and half the triangles
   const ARRAY_TYPES = { u8: Uint8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, f32: Float32Array };
 
@@ -462,11 +491,13 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     appearance: 'auto', theme: 'light', basemap: 'light', basemapMode: 'tiles',   // "canvas" when the tile basemap cannot load
     baseStyles: null, baseLayers: [], labelLayers: [], canvasLayers: [], toned: [], styleReady: false, tilesSeen: false, imagerySeen: false, imageryOff: false, imageryTimer: null,
     context: null, canvasData: false, attribution: null,
+    limits: {}, limited: [],    // each view's time limit in seconds, and the map layers that follow it
     hover: null, pinned: false, tipSide: null, pointer: null, pointerType: 'mouse'
   };
 
   // The handle the checks use. pick() returns the record the tooltip is built from (radius in pixels, 8 unless given);
-  // shown is the record of the tooltip that is open, or null. setBasemap() resolves when the basemap is drawn.
+  // shown is the record of the tooltip that is open, or null. setBasemap() resolves when the basemap is drawn, and
+  // setLimit(seconds, view) when the view (the one shown unless named) is drawn with that time limit.
   const api = window.__dallasMap = {
     map: null, data: {}, view: state.view, timings: { steps: {}, views: {} }, ready: null,
     setView: name => setView(name),
@@ -474,6 +505,8 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     edgePoint: (edge, fraction) => edgePoint(edge, fraction),
     setAppearance: name => setAppearance(name),
     setBasemap: name => setBasemap(name),
+    setLimit: (seconds, view) => setLimit(seconds, view),
+    get limit() { return state.limits[state.view]; },
     get shown() { return state.hover; },
     get appearance() { return state.appearance; },
     get theme() { return state.theme; },
@@ -980,30 +1013,80 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     };
   }
 
+  // Road goes to the map cut at every step a time limit can take, and each line says in which step it is reached:
+  // t is the end of that step in seconds, PAST for road no start reaches within the budget. A new time limit then
+  // only changes which steps are shown.
+  function timeSteps(view) {
+    const L = limitOf(view), ends = [];
+    for (let s = L.step; s <= L.most; s += L.step) ends.push(s);
+    return { count: ends.length + 1, cuts: ends.map(s => s * state.reach.timeScale), end: k => k < ends.length ? ends[k] : PAST };
+  }
+
+  // Road lost at a time limit is road reached by then with the bridges open and not with them closed. Every stretch is
+  // filed under the step in which it is reached with the bridges open (from) and with them closed (until).
+  function lostFeatures(steps) {
+    const R = state.reach, open = R.sets.open, closed = R.sets.closed, parts = new Map();
+    const stepOf = time => { let k = 0; while (k < steps.cuts.length && time > steps.cuts[k]) k++; return k; };
+    const cutsOf = (f0, f1, t0, t1, into) => { for (const cut of steps.cuts) if ((t0 < cut && cut < t1) || (t1 < cut && cut < t0)) into.push(f0 + (cut - t0) / (t1 - t0) * (f1 - f0)); };
+    const piece = (set, k) => ({ f0: set.f[2 * k] / R.fractionSteps, f1: set.f[2 * k + 1] / R.fractionSteps, t0: set.t[2 * k], t1: set.t[2 * k + 1] });
+    const timeAt = (p, f) => p.t0 + (f - p.f0) / (p.f1 - p.f0) * (p.t1 - p.t0);
+    let at = 0;
+    for (let k = 0; k < open.n; k++) {
+      const e = open.edge[k], a = piece(open, k), others = [];
+      while (at < closed.n && closed.edge[at] < e) at++;
+      for (let j = at; j < closed.n && closed.edge[j] === e; j++) others.push(piece(closed, j));
+      if (others.some(b => b.f0 === a.f0 && b.f1 === a.f1 && b.t0 === a.t0 && b.t1 === a.t1)) continue;   // the closure changes nothing here
+      const total = edgeLength(e);
+      if (!(total > 0)) continue;
+      const cuts = [a.f0, a.f1];
+      cutsOf(a.f0, a.f1, a.t0, a.t1, cuts);
+      for (const b of others) { cuts.push(b.f0, b.f1); cutsOf(b.f0, b.f1, b.t0, b.t1, cuts); }
+      const inside = cuts.filter(f => f >= a.f0 && f <= a.f1).sort((p, q) => p - q);
+      for (let i = 0; i + 1 < inside.length; i++) {
+        const fa = inside[i], fb = inside[i + 1], middle = (fa + fb) / 2;
+        if ((fb - fa) * total < MIN_DRAW_M) continue;
+        const other = others.find(b => middle >= b.f0 && middle <= b.f1);
+        const from = stepOf(timeAt(a, middle)), until = other ? stepOf(timeAt(other, middle)) : steps.cuts.length;
+        if (until <= from) continue;
+        const key = tierOf(e) + ' ' + from + ' ' + until;
+        if (!parts.has(key)) parts.set(key, []);
+        parts.get(key).push(fa <= 0 && fb >= 1 ? wholeLine(e) : cutLine(e, total, fa, fb));
+      }
+    }
+    return [...parts].map(([key, coordinates]) => {
+      const [tier, from, until] = key.split(' ').map(Number);
+      return lines({ tier, lost: 1, from: steps.end(from), until: steps.end(until) }, coordinates);
+    });
+  }
+
   const viewBuilders = {
     'drive-time'() {
-      const C = state.meta.scenarios.cityhall, R = state.reach;
-      const limits = C.cumulative.slice(0, -1).map(c => c.seconds * R.timeScale);
-      const bands = limits.length + 1, groups = emptyGroups(bands * TIERS);
-      state.bounds.reach = drawPieces(R.sets.open, limits, groups, (e, band) => band * TIERS + tierOf(e));
-      setParts('dt', PIECE_PARTS, groups, bands, band => ({ band }));
+      const C = state.meta.scenarios.cityhall, R = state.reach, steps = timeSteps('drive-time');
+      const groups = emptyGroups(steps.count * TIERS);
+      state.bounds.reach = drawPieces(R.sets.open, steps.cuts, groups, (e, step) => step * TIERS + tierOf(e));
+      const bandOf = t => { const i = C.cumulative.findIndex(c => t <= c.seconds); return i < 0 ? C.cumulative.length - 1 : i; };
+      setParts('dt', PIECE_PARTS, groups, steps.count, step => ({ t: steps.end(step), band: bandOf(steps.end(step)) }));
     },
     'fire-stations'() {
-      const S = state.meta.scenarios.stations, R = state.reach, N = state.net;
-      const groups = emptyGroups(2 * TIERS);
+      const S = state.meta.scenarios.stations, R = state.reach, N = state.net, steps = timeSteps('fire-stations');
+      const groups = emptyGroups(steps.count * TIERS);
       // Roads closed both ways in the model (the reversible express lanes) are never reached and are not drawn,
       // as in the figure: they run in freeway medians and would color a reached corridor.
-      drawPieces(R.sets.stations, [S.threshold_seconds * R.timeScale], groups,
-        (e, band, reached) => (!reached && (N.flags[e] & 3) === 3) ? -1 : band * TIERS + tierOf(e));
-      setParts('fs', PIECE_PARTS, groups, 2, beyond => ({ beyond }));
+      drawPieces(R.sets.stations, steps.cuts, groups,
+        (e, step, reached) => (!reached && (N.flags[e] & 3) === 3) ? -1 : step * TIERS + tierOf(e));
+      setParts('fs', PIECE_PARTS, groups, steps.count, step => ({ t: steps.end(step) }));
       setData('fs-stations', collection(S.stations.map(s => point({ num: s.num }, s.lon, s.lat))));
     },
     'bridge-closure'() {
-      const B = state.meta.scenarios.closure, R = state.reach;
-      const groups = emptyGroups(2 * TIERS);
-      drawPieces(R.sets.closed, [], groups, e => tierOf(e));
-      state.bounds.lost = drawPieces(R.sets.lost, [], groups, e => TIERS + tierOf(e));
-      setParts('bc', PIECE_PARTS, groups, 2, lost => ({ lost }));
+      const B = state.meta.scenarios.closure, R = state.reach, steps = timeSteps('bridge-closure');
+      const groups = emptyGroups(steps.count * TIERS);
+      drawPieces(R.sets.closed, steps.cuts, groups, (e, step) => step * TIERS + tierOf(e));
+      state.bounds.lost = drawPieces(R.sets.lost, [], emptyGroups(TIERS), tierOf);
+      const lost = lostFeatures(steps);
+      for (const [part, tiers] of PIECE_PARTS) {
+        setData('bc-' + part, collection(tieredFeatures(groups, steps.count, step => ({ lost: 0, t: steps.end(step) }), tiers)
+          .concat(lost.filter(feature => tiers.includes(feature.properties.tier)))));
+      }
       setData('bc-extra', collection([
         lines({ kind: 'bridge' }, B.closed_edge_indices.map(wholeLine)),
         lines({ kind: 'route-closed' }, [B.routes.closed]),
@@ -1038,7 +1121,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     if (record.view === 'drive-time') {
       const open = timeIn('open');
       record.seconds = open ? open.seconds : null;
-      record.time = record.seconds !== null ? tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds)) + ' from ' + shortHall(M)
+      record.time = record.seconds !== null ? tooltipTime(record.seconds, M.scenarios.cityhall.cumulative.slice(0, -1).map(c => c.seconds).concat(state.limits['drive-time'])) + ' from ' + shortHall(M)
         : closedInModel ? never : 'Beyond ' + budget + ' minutes';
     } else if (record.view === 'fire-stations') {
       const S = M.scenarios.stations, piece = timeIn('stations');
@@ -1048,7 +1131,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
         record.seconds = piece.seconds;
         const index = R.sets.stations.station[piece.k];
         record.station = index === R.noStation ? null : stationNumber(S.stations[index].num);
-        record.time = tooltipTime(piece.seconds, [S.threshold_seconds]) + ' from the nearest fire station' + (record.station ? ' (Station ' + record.station + ')' : '');
+        record.time = tooltipTime(piece.seconds, [state.limits['fire-stations']]) + ' from the nearest fire station' + (record.station ? ' (Station ' + record.station + ')' : '');
       }
     } else {
       const open = timeIn('open'), closed = timeIn('closed');
@@ -1082,25 +1165,128 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
   const legendRow = (key, text, only) => '<li' + (only ? ' class="' + only + '"' : '') + '>' + key + '<span>' + text + '</span></li>';
   const legendNote = text => '<li class="legend-note basemap-roads">' + text + '</li>';
 
+  // Each view's time limit: the step it moves in, its largest value, the value of the view's finding (where it starts),
+  // the curve of road length by limit in meta.json, and what the panel says at a limit.
+  function limitOf(view) {
+    const M = state.meta, S = M.scenarios.stations, hall = shortHall(M);
+    if (view === 'fire-stations') {
+      const c = S.curve;
+      return { step: c.step_seconds, most: S.budget_seconds, start: S.threshold_seconds, curves: [c.meters], full: S.total.meters * 1.16,
+        read: (k, time) => 'Within <b>' + time + '</b> of a station: <b>' + esc(c.share_shown[k]) + '</b> of in-city road, ' + nb(c.shown[k]) + '; ' + nb(c.beyond_shown[k]) + ' beyond',
+        says: k => c.share_shown[k] + ' of in-city road, ' + c.shown[k] };
+    }
+    if (view === 'bridge-closure') {
+      const c = M.scenarios.closure.curve, budget = M.scenarios.closure.budget_seconds;
+      return { step: c.step_seconds, most: budget, start: budget, curves: [c.open.meters, c.closed.meters], full: c.open.meters[c.open.meters.length - 1] * 1.06,
+        read: (k, time) => 'Within <b>' + time + '</b> of ' + esc(hall) + ': <b>' + nb(c.lost_shown[k]) + '</b> of road lost, ' + nb(c.open.shown[k].split(' ')[0] + ' → ' + c.closed.shown[k]),
+        says: k => c.lost_shown[k] + ' of road lost, ' + c.open.shown[k] + ' with the bridges open, ' + c.closed.shown[k] + ' with them closed' };
+    }
+    const c = M.scenarios.cityhall.curve, budget = M.scenarios.cityhall.budget_seconds;
+    return { step: c.step_seconds, most: budget, start: budget, curves: [c.meters], full: c.meters[c.meters.length - 1] * 1.24,
+      read: (k, time) => 'Within <b>' + time + '</b> of ' + esc(hall) + ': <b>' + nb(c.shown[k]) + '</b> of road',
+      says: k => c.shown[k] + ' of road' };
+  }
+
+  // A time limit in a sentence: "8" or "3:30", followed by "minutes" or "modeled minutes" in the text around it.
+  const limitNumber = seconds => seconds % 60 || seconds === 60 ? minutesSeconds(seconds) : wholeMinutes(seconds);
+  const limitSpan = view => '<span data-limit-of="' + view + '">' + limitNumber(state.limits[view]) + '</span>';
+
+  // The graph over the slider. areas: [upper curve, lower curve or null, color, first step, last step]; grid: [meters, label];
+  // points: [seconds, label].
+  function limitBlock(view, title, key, areas, grid, points) {
+    const L = limitOf(view), steps = L.most / L.step, tall = meters => meters / L.full * 100;
+    const x = k => (k / steps * 100).toFixed(3), y = meters => (100 - tall(meters)).toFixed(3);
+    const along = (curve, from, to) => { const at = []; for (let k = from; from <= to ? k <= to : k >= to; k += from <= to ? 1 : -1) at.push(x(k) + ',' + (curve ? y(curve[k]) : '100')); return at.join(' L'); };
+    const fills = areas.map(([upper, lower, color, from, to]) => '<path style="fill:' + color + '" d="M' + along(upper, from, to) + ' L' + along(lower, to, from) + ' Z"/>').join('');
+    const drawing = (name, inner) => '<svg class="' + name + '" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>';
+    const minutes = Array.from({ length: L.most / 60 + 1 }, (unused, m) => '<span style="left:' + (m * 6000 / L.most).toFixed(2) + '%">' + m + (m * 60 === L.most ? '&nbsp;min' : '') + '</span>').join('');
+    return '<div class="block limit" id="limit-' + view + '">'
+      + '<div class="limit-head"><h3 class="label" id="limit-title-' + view + '">' + title + '</h3>'
+      + '<button type="button" class="button off" data-limit-reset="' + view + '">Back to ' + minutesSeconds(L.start) + '</button></div>'
+      + '<p class="limit-read"></p>'
+      + '<div class="mapkey">' + key
+      + '<div class="plot"><div class="curve">' + grid.map(([meters, label]) => '<i class="grid" style="bottom:' + tall(meters).toFixed(2) + '%"></i><span class="grid-k" style="bottom:' + tall(meters).toFixed(2) + '%">' + label + '</span>').join('')
+      + drawing('faint', fills) + drawing('upto', fills) + drawing('outline', L.curves.map(curve => '<path d="M' + along(curve, 0, steps) + '"/>').join(''))
+      + points.map(([seconds, label]) => '<b class="point" data-point="' + seconds + '" style="right:calc(' + (100 - seconds / L.most * 100).toFixed(2) + '% + 5px);bottom:calc(' + tall(L.curves[0][seconds / L.step]).toFixed(2) + '% + 5px)">' + label + '</b>').join('')
+      + '<i class="marker"></i>' + L.curves.map(() => '<i class="dot"></i>').join('') + '</div>'
+      + '<input type="range" class="limit-range" id="limit-range-' + view + '" min="0" max="' + L.most + '" step="' + L.step + '" value="' + L.start + '" aria-label="Time limit in modeled minutes" aria-describedby="limit-title-' + view + '">'
+      + '<div class="ticks" aria-hidden="true">' + minutes + '</div></div></div></div>';
+  }
+
+  // Shows a view's time limit in the panel: the slider, the graph, the sentence above it and the legend's texts.
+  function renderLimit(view) {
+    const block = $('limit-' + view);
+    if (!block) return;
+    const L = limitOf(view), seconds = state.limits[view], k = seconds / L.step, time = minutesSeconds(seconds), input = $('limit-range-' + view);
+    block.style.setProperty('--at', (seconds / L.most * 100).toFixed(3) + '%');
+    block.style.setProperty('--part', (seconds / L.most).toFixed(5));
+    if (Number(input.value) !== seconds) input.value = String(seconds);
+    input.setAttribute('aria-valuetext', time + ', ' + L.says(k));
+    block.querySelector('.limit-read').innerHTML = L.read(k, time);
+    block.querySelectorAll('.dot').forEach((dot, i) => { dot.style.bottom = (L.curves[i][k] / L.full * 100).toFixed(2) + '%'; });
+    for (const point of block.querySelectorAll('.point')) {
+      const ahead = Number(point.dataset.point) - seconds, wide = point.offsetWidth / (point.parentElement.clientWidth || 1) * L.most;
+      point.classList.toggle('later', ahead > 0);
+      point.classList.toggle('off', ahead > 0 && ahead < wide + 2 * L.step);          // the marker would run through it
+    }
+    block.querySelector('[data-limit-reset]').classList.toggle('off', seconds === L.start);
+    for (const span of document.querySelectorAll('[data-limit-of="' + view + '"]')) span.textContent = limitNumber(seconds);
+    // The columns of the fire-station view: the part of each minute's road that lies within the limit is blue.
+    for (const bar of document.querySelectorAll('#panel-' + view + ' .col-bar')) {
+      const from = Number(bar.dataset.from), to = Number(bar.dataset.to), curve = L.curves[0];
+      const share = seconds <= from || !to ? 0 : seconds >= to ? 1 : (curve[k] - curve[from / L.step]) / (curve[to / L.step] - curve[from / L.step]);
+      bar.style.setProperty('--part', (share * 100).toFixed(2) + '%');
+    }
+  }
+
+  function applyLimit(view) {
+    if (!state.map || !state.styleReady) return;
+    for (const layer of state.limited) if (layer.view === view) state.map.setFilter(layer.id, layer.filterAt(state.limits[view]));
+  }
+
+  // While the slider moves, the panel follows at once and the map once per frame.
+  let limitFrame = 0;
+  function setLimit(seconds, name) {
+    const view = name || state.view;
+    if (!VIEWS.includes(view)) return Promise.reject(new Error('Unknown view: ' + view));
+    if (!state.meta) return Promise.reject(new Error('The numbers are not loaded'));
+    const L = limitOf(view), next = Math.max(L.step, Math.min(L.most, Math.round(seconds / L.step) * L.step));
+    if (next === state.limits[view]) { renderLimit(view); return state.mapReady ? idle(state.map) : Promise.resolve(); }
+    state.limits[view] = next;
+    renderLimit(view);
+    if (!state.map) return Promise.resolve();
+    clearHover();
+    return new Promise(resolve => {
+      cancelAnimationFrame(limitFrame);
+      limitFrame = requestAnimationFrame(() => { applyLimit(view); resolve(state.map ? idle(state.map) : undefined); });
+      setTimeout(resolve, IDLE_CAP_MS);
+    });
+  }
+
+  function bindLimit(view) {
+    const input = $('limit-range-' + view), plot = $('limit-' + view).querySelector('.curve');
+    input.addEventListener('input', () => { setLimit(Number(input.value), view).catch(() => {}); });
+    $('limit-' + view).querySelector('[data-limit-reset]').addEventListener('click', () => { setLimit(limitOf(view).start, view).catch(() => {}); input.focus({ preventScroll: true }); });
+    // The graph itself can be clicked or dragged as well.
+    const follow = event => { const box = plot.getBoundingClientRect(); setLimit((event.clientX - box.left) / box.width * limitOf(view).most, view).catch(() => {}); };
+    plot.addEventListener('pointerdown', event => { if (event.button) return; plot.setPointerCapture(event.pointerId); follow(event); });
+    plot.addEventListener('pointermove', event => { if (plot.hasPointerCapture(event.pointerId)) follow(event); });
+  }
+
   function driveTimePanel(M) {
-    const C = M.scenarios.cityhall, budget = wholeMinutes(C.budget_seconds), total = C.cumulative[C.cumulative.length - 1].meters;
+    const C = M.scenarios.cityhall, budget = wholeMinutes(C.budget_seconds), step = C.curve.step_seconds;
     const bandKey = C.cumulative.map((c, i) => '<li><i style="--c:var(--band-' + (i + 1) + ')"></i>' + (i ? C.cumulative[i - 1].minutes : 0) + '–' + c.minutes + '&nbsp;min</li>').join('');
-    const rows = C.cumulative.map((c, i) => {
-      const parts = C.cumulative.slice(0, i + 1).map((d, j) => '<i style="--c:var(--band-' + (j + 1) + ');--part:' + (d.meters - (j ? C.cumulative[j - 1].meters : 0)).toFixed(0) + '"></i>').join('');
-      return '<span>Within ' + c.minutes + '&nbsp;min</span><span class="cum-track"><span class="cum-bar" style="--share:' + (c.meters / total).toFixed(5) + '">' + parts + '</span><b>' + nb(c.shown) + '</b></span>';
-    }).join('');
+    const areas = C.cumulative.map((c, i) => [C.curve.meters, null, 'var(--band-' + (i + 1) + ')', i ? C.cumulative[i - 1].seconds / step : 0, c.seconds / step]);
     return '<section class="view" id="panel-drive-time" aria-labelledby="finding-drive-time">'
       + '<h2 class="finding" id="finding-drive-time">From ' + esc(C.place.name) + ', ' + budget + ' modeled minutes reach ' + nb(C.total.shown_long) + ' of road</h2>'
       + '<p class="note">Road reached from the network node nearest ' + esc(shortHall(M)) + ', colored by modeled free-flow drive time. A block is colored only as far as the time allows, so a color can stop mid-block.</p>'
-      + '<div class="block"><h3 class="label">Road reached, by modeled drive time</h3>'
-      + '<div class="mapkey"><ul class="bandkey">' + bandKey + '</ul>'
-      + '<div class="cum">' + rows + '</div></div>'
-      + '<p class="fine">Includes ' + nb(C.outside_city.shown_long) + ' outside the Dallas city limits.</p></div>'
+      + limitBlock('drive-time', 'Road reached, by time limit', '<ul class="bandkey">' + bandKey + '</ul>', areas, [], C.cumulative.map(c => [c.seconds, nb(c.shown)]))
+      + '<p class="fine">The ' + budget + '-minute reach includes ' + nb(C.outside_city.shown_long) + ' outside the Dallas city limits.</p>'
       + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
       + legendRow(KEY_DOT, 'Start: network node ' + nb(C.start.snap.shown) + ' from ' + esc(C.place.name))
-      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + budget + ' minutes', 'own-roads')
+      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + limitSpan('drive-time') + ' minutes', 'own-roads')
       + legendRow(keyLine('', 'limit'), 'Dallas city limit')
-      + legendNote('Roads without color: beyond ' + budget + ' minutes, or not part of the drivable network.')
+      + legendNote('Roads without color: beyond ' + limitSpan('drive-time') + ' minutes, or not part of the drivable network.')
       + '</ul><div class="zoom-row"><button type="button" class="button" id="zoom-reach" data-zoom="reach" disabled>Zoom to the reach</button></div></div>'
       + '</section>';
   }
@@ -1109,19 +1295,21 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     const S = M.scenarios.stations, limit = wholeMinutes(S.threshold_seconds);
     const tallest = Math.max(...S.bars.map(bar => bar.meters));
     const columns = S.bars.map(bar => '<div class="col"><div class="col-top"><span class="col-v">' + esc(numberOf(bar)) + '</span>'
-      + '<span class="col-bar" style="height:' + (bar.meters / tallest * 84).toFixed(1) + 'px;--c:var(--' + (bar.within ? 'within' : 'beyond') + ')"></span></div>'
+      + '<span class="col-bar" data-from="' + bar.from_minute * 60 + '" data-to="' + (bar.to_minute || 0) * 60 + '" style="height:' + (bar.meters / tallest * 84).toFixed(1) + 'px;--part:' + (bar.within ? 100 : 0) + '%"></span></div>'
       + '<span class="col-k">' + nb(bar.label) + '</span></div>').join('');
     const chartText = 'Road length in miles by modeled minutes from the nearest station: ' + S.bars.map(bar => bar.label + ' minutes, ' + numberOf(bar)).join('; ') + '.';
     return '<section class="view" id="panel-fire-stations" aria-labelledby="finding-fire-stations">'
       + '<h2 class="finding" id="finding-fire-stations">' + esc(S.share.shown) + ' of Dallas road length lies within ' + limit + ' modeled minutes of a fire station</h2>'
       + '<p class="note">One routing call from all ' + S.station_count + ' City of Dallas fire stations gives each road inside the city limits its modeled drive time from the nearest station.</p>'
+      + limitBlock('fire-stations', 'Near a station, by time limit', '', [[S.curve.meters, null, 'var(--within)', 0, S.budget_seconds / S.curve.step_seconds]],
+        [[S.total.meters / 2, '50%'], [S.total.meters, '100%']], [[S.threshold_seconds, esc(S.share.shown)]])
       + '<div class="kvs">'
       + '<div class="kv"><b>' + nb(S.within.shown) + '</b><span>of the city\'s ' + nb(S.total.shown) + ' of road are within ' + limit + '&nbsp;min</span></div>'
       + '<div class="kv"><b>' + nb(S.beyond.shown) + '</b><span>beyond ' + limit + '&nbsp;min; ' + nb(S.freeway_beyond.shown) + ' of it freeway lanes, incl. ' + nb(S.closed_express_lanes.shown) + ' of closed express lanes</span></div>'
       + '</div>'
       + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
-      + legendRow(keyLine('var(--within)'), 'Road within ' + limit + ' modeled minutes')
-      + legendRow(keyLine('var(--beyond)'), 'Road beyond ' + limit + ' modeled minutes')
+      + legendRow(keyLine('var(--within)'), 'Road within ' + limitSpan('fire-stations') + ' modeled minutes')
+      + legendRow(keyLine('var(--beyond)'), 'Road beyond ' + limitSpan('fire-stations') + ' modeled minutes')
       + legendRow(KEY_DOT, 'Fire station, City of Dallas list (' + S.station_count + ')')
       + legendRow(keyLine('', 'limit'), 'Dallas city limit')
       + legendRow(keyLine('var(--net-outside)', 'thin'), 'Road outside the city limits, not counted', 'own-roads')
@@ -1138,25 +1326,28 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
   function bridgeClosurePanel(M) {
     const B = M.scenarios.closure, budget = wholeMinutes(B.budget_seconds), already = B.already_closed_edge_ids.length;
     const pair = (from, to) => nb(from + ' → ' + to);
-    const bridges = nb(B.corridor + '\'s') + ' ' + esc(B.river) + ' bridges';
+    const bridges = nb(B.corridor + '\'s') + ' ' + esc(B.river) + ' bridges', last = B.budget_seconds / B.curve.step_seconds;
+    const keys = '<ul class="curve-key"><li><i style="--c:var(--reached)"></i>Still reached</li><li><i style="--c:var(--lost)"></i>Lost with the bridges closed</li></ul>';
     return '<section class="view" id="panel-bridge-closure" aria-labelledby="finding-bridge-closure">'
       + '<h2 class="finding" id="finding-bridge-closure">Closing ' + bridges + ' cuts ' + esc(shortHall(M)) + '\'s <span style="white-space:nowrap">' + budget + '-minute</span> reach by ' + nb(B.lost.shown_long) + '</h2>'
       + '<p class="note">A what-if on the stored network: the bridge segments are closed, the graph is rebuilt, the same reach and trip are computed again, and the change is rolled back.</p>'
+      + limitBlock('bridge-closure', 'Road lost, by time limit', keys, [[B.curve.closed.meters, null, 'var(--reached)', 0, last], [B.curve.open.meters, B.curve.closed.meters, 'var(--lost)', 0, last]],
+        [500, 1000, 1500].map(miles => [miles * 1609.344, miles.toLocaleString('en-US') + (miles === 1500 ? '&nbsp;mi' : '')]), [])
       + '<div class="kvs">'
       + '<div class="kv"><b>' + nb(B.lost.change_shown) + '</b><span>Road within ' + budget + ' modeled minutes: ' + pair(numberOf(B.reach_open), B.reach_closed.shown) + ' (' + esc(B.lost.change_percent_shown) + '); ' + esc(B.lost_south_of_river.shown) + ' of the lost road is south of the ' + esc(B.river) + '</span></div>'
       + '<div class="kv"><b>' + nb(B.trip.added.shown) + '</b><span>Trip to ' + esc(B.end.name) + ': ' + pair(B.trip.open.time.shown, B.trip.closed.time.shown) + ', ' + pair(numberOf(B.trip.open.length), B.trip.closed.length.shown) + '</span></div>'
       + '<div class="kv"><b>' + nb(B.return_trip.added.shown) + '</b><span>Return trip: ' + pair(B.return_trip.open.time.shown, B.return_trip.closed.time.shown) + '</span></div>'
       + '</div>'
       + '<div class="block"><h3 class="label">On the map</h3><ul class="legend">'
-      + legendRow(keyLine('var(--reached)', 'thin'), 'Road still within ' + budget + ' modeled minutes')
+      + legendRow(keyLine('var(--reached)', 'thin'), 'Road still within ' + limitSpan('bridge-closure') + ' modeled minutes')
       + legendRow(keyLine('var(--lost)'), 'Road lost with the bridges closed')
       + legendRow(KEY_CROSS, bridges + ', closed (' + B.closed_edge_ids.length + ' OpenStreetMap segments' + (already ? ', ' + already + ' of them closed in both runs' : '') + ')')
       + legendRow(keyLine('var(--trip-open)', 'route'), 'Trip, bridges open')
       + legendRow(keyLine('var(--trip-closed)', 'route dashed'), 'Trip, bridges closed')
       + legendRow(KEY_RING, 'Trip start and end')
-      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + budget + ' minutes', 'own-roads')
+      + legendRow(keyLine('var(--net)', 'thin'), 'Other roads, beyond ' + limitSpan('bridge-closure') + ' minutes', 'own-roads')
       + legendRow(keyLine('', 'limit'), 'Dallas city limit')
-      + legendNote('Roads without color: beyond ' + budget + ' minutes, or not part of the drivable network.')
+      + legendNote('Roads without color: beyond ' + limitSpan('bridge-closure') + ' minutes, or not part of the drivable network.')
       + '</ul><div class="zoom-row"><button type="button" class="button" id="zoom-trip" data-zoom="trip" disabled>Zoom to the trip</button>'
       + '<button type="button" class="button" id="zoom-lost" data-zoom="lost" disabled>Zoom to the lost road</button></div></div>'
       + '<p class="fine">Rebuilding the graph after the closure, <strong>routing.rebuild_network()</strong> on all ' + esc(B.compute.rebuild_edges_shown) + ' edges, took ' + nb(B.compute.rebuild_shown) + ' in the run behind this map and ' + nb(B.compute.figure_rebuild_shown) + ' in the run behind the project\'s closure figure. Both are measured times and change from run to run.</p>'
@@ -1164,6 +1355,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
   }
 
   function renderPanel(M) {
+    for (const view of VIEWS) state.limits[view] = limitOf(view).start;
     $('view-panels').innerHTML = driveTimePanel(M) + fireStationsPanel(M) + bridgeClosurePanel(M);
     const software = M.snapshot.software;
     $('software').textContent = Object.keys(software).map(name => name + ' ' + software[name]).join(', ') + '.';
@@ -1177,6 +1369,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     for (const button of document.querySelectorAll('[data-zoom]')) {
       button.addEventListener('click', () => { const box = state.bounds[button.dataset.zoom]; if (box) fitTo(box, 16, true); });
     }
+    for (const view of VIEWS) { bindLimit(view); renderLimit(view); }
     showPanel(state.view);
   }
 
@@ -1474,11 +1667,18 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
       if (tone) { layer.paint = Object.assign({}, layer.paint, tone(COLOR)); state.toned.push({ id: layer.id, tone }); }
       map.addLayer(layer);
     };
+    // A filter given as a function of the time limit is kept, so that a new limit can renew it (applyLimit).
+    const atLimit = (id, filter) => {
+      if (typeof filter !== 'function') return filter ? { filter } : {};
+      const view = VIEWS.find(v => id.startsWith(VIEW_PREFIX[v]));
+      state.limited.push({ id, view, filterAt: filter });
+      return { filter: filter(state.limits[view]) };
+    };
     const line = (id, source, filter, paint, tone, canvasOnly) => add(Object.assign({ id, type: 'line', source, layout: Object.assign({}, ROUND), paint }, filter ? { filter } : {}), tone, canvasOnly);
     // The many lines of the roads and of a view's pieces come as two layers: flat ends up to ROUND_ENDS_ZOOM, round ends from there.
     const streets = (id, source, filter, paint, tone, canvasOnly, minzoom) => {
-      add(Object.assign({ id, type: 'line', source, minzoom: minzoom || 0, maxzoom: ROUND_ENDS_ZOOM, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: Object.assign({}, paint) }, filter ? { filter } : {}), tone, canvasOnly);
-      add(Object.assign({ id: id + '-near', type: 'line', source, minzoom: ROUND_ENDS_ZOOM, layout: Object.assign({}, ROUND), paint: Object.assign({}, paint) }, filter ? { filter } : {}), tone, canvasOnly);
+      add(Object.assign({ id, type: 'line', source, minzoom: minzoom || 0, maxzoom: ROUND_ENDS_ZOOM, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: Object.assign({}, paint) }, atLimit(id, filter)), tone, canvasOnly);
+      add(Object.assign({ id: id + '-near', type: 'line', source, minzoom: ROUND_ENDS_ZOOM, layout: Object.assign({}, ROUND), paint: Object.assign({}, paint) }, atLimit(id + '-near', filter)), tone, canvasOnly);
     };
     const circle = (id, source, filter, paint, tone) => add(Object.assign({ id, type: 'circle', source, paint }, filter ? { filter } : {}), tone);
     const is = (key, value) => ['==', ['get', key], value];
@@ -1505,16 +1705,21 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
       for (const [part] of PIECE_PARTS) streets(id + '-' + part, prefix + '-' + part, filter, { 'line-width': widthByTier(scaled(widths, 1, CASING_PX)) }, C => ({ 'line-color': C.casing }), false, CASING_ZOOM);
     };
     const reachedWidths = scaled(PIECE_WIDTHS, 0.8), lostWidths = scaled(PIECE_WIDTHS, 1.1);
-    casing('dt-casing', 'dt', null, PIECE_WIDTHS);
-    pieces('dt-bands', 'dt', null, PIECE_WIDTHS, C => ({ 'line-color': ['match', ['get', 'band'], 0, C.bands[0], 1, C.bands[1], 2, C.bands[2], C.bands[3]] }));
+    // What a time limit shows: road whose step ends within it, road past it, and road reached by then with the bridges
+    // open but not with them closed.
+    const within = limit => ['<=', ['get', 't'], limit], beyond = limit => ['>', ['get', 't'], limit];
+    const stillReached = limit => ['all', is('lost', 0), within(limit)];
+    const lostAt = limit => ['all', is('lost', 1), ['<=', ['get', 'from'], limit], ['>', ['get', 'until'], limit]];
+    casing('dt-casing', 'dt', within, PIECE_WIDTHS);
+    pieces('dt-bands', 'dt', within, PIECE_WIDTHS, C => ({ 'line-color': ['match', ['get', 'band'], 0, C.bands[0], 1, C.bands[1], 2, C.bands[2], C.bands[3]] }));
     // Beyond and within share one width; within is drawn on top, as in the figure.
     casing('fs-casing', 'fs', null, PIECE_WIDTHS);
-    pieces('fs-beyond', 'fs', is('beyond', 1), PIECE_WIDTHS, C => ({ 'line-color': C.beyond }));
-    pieces('fs-within', 'fs', is('beyond', 0), PIECE_WIDTHS, C => ({ 'line-color': C.within }));
-    casing('bc-reached-casing', 'bc', is('lost', 0), reachedWidths);
-    casing('bc-lost-casing', 'bc', is('lost', 1), lostWidths);
-    pieces('bc-reached', 'bc', is('lost', 0), reachedWidths, C => ({ 'line-color': C.reached }));
-    pieces('bc-lost', 'bc', is('lost', 1), lostWidths, C => ({ 'line-color': C.lost }));
+    pieces('fs-beyond', 'fs', beyond, PIECE_WIDTHS, C => ({ 'line-color': C.beyond }));
+    pieces('fs-within', 'fs', within, PIECE_WIDTHS, C => ({ 'line-color': C.within }));
+    casing('bc-reached-casing', 'bc', stillReached, reachedWidths);
+    casing('bc-lost-casing', 'bc', lostAt, lostWidths);
+    pieces('bc-reached', 'bc', stillReached, reachedWidths, C => ({ 'line-color': C.reached }));
+    pieces('bc-lost', 'bc', lostAt, lostWidths, C => ({ 'line-color': C.lost }));
 
     add({ id: 'city-limit', type: 'line', source: 'city', layout: { 'line-cap': 'butt', 'line-join': 'round' },
       paint: { 'line-width': zoomRamp(9, 1.1, 13, 1.5, 17, 2.4), 'line-dasharray': [4, 3] } }, C => ({ 'line-color': C.limit, 'line-opacity': C.limitOpacity }));
@@ -1888,6 +2093,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
   }
 
   async function main() {
+    if (window.top !== window.self) $('report-link').hidden = true;              // the report itself embeds this page
     bindAppearance();
     bindViews();
     try { state.meta = api.data.meta = assembleMeta(await loadRecords('meta')); }

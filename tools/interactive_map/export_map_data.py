@@ -87,6 +87,7 @@ ORIGIN_SNAP_M = 150
 DRIVE_BANDS_S = (120, 240, 360, 480)         # figure 04: upper ends of the 2-minute bands
 STATION_SNAP_M = 300                         # figure 05: routing.nearest_vertex search radius
 STATION_THRESHOLD_S = 240                    # figure 05: the 4-minute line
+CURVE_STEP_S = 15                            # step of the time limit and of the curves in meta.json
 # Figure 06: stable edge IDs (osm_way_id * 1000 + sequence) of the I-35E Trinity River crossing;
 # the export re-derives the set from the river line and stops if it differs.
 CLOSED_IDS = [28030655001, 28030726001, 90961544001, 558596543001, 449914968001, 558596548001]
@@ -364,6 +365,22 @@ def band_lengths(length: float, t_a: float, t_b: float, bounds) -> list[float]:
     return out
 
 
+def time_curve(parts, step: int = CURVE_STEP_S, budget: int = BUDGET_S) -> list[float]:
+    """Road length within each time limit 0, step, 2 * step, ... budget. `parts` yields (length,
+    time at one end, time at the other); a part counts up to the point where the limit falls."""
+    bounds = list(range(0, budget + step, step))
+    bins: list[list[float]] = [[] for _ in bounds[1:]]
+    for length, t_a, t_b in parts:
+        first = min(int(min(t_a, t_b) // step), len(bins) - 1)
+        last = min(int(max(t_a, t_b) // step), len(bins) - 1)
+        for k, meters in enumerate(band_lengths(length, t_a, t_b, bounds[first:last + 2]), start=first):
+            bins[k].append(meters)
+    curve = [0.0]
+    for values in bins:
+        curve.append(curve[-1] + math.fsum(values))
+    return curve
+
+
 def quantize_fraction(fraction: float) -> int:
     """A fraction of an edge's length as a whole number of 1/65535 steps."""
     return math.floor(fraction * FRACTION_STEPS + 0.5)
@@ -424,6 +441,11 @@ def miles_value(meters: float, digits: int = 1, number: str | None = None) -> di
     from other shown numbers."""
     number = kit.miles(meters, digits) if number is None else number
     return {"meters": round(meters, 3), "shown": f"{number} mi", "shown_long": f"{number} miles"}
+
+
+def curve_value(curve) -> dict:
+    """A curve of road lengths for display: the meters and the compact labels, one per time limit."""
+    return {"meters": [round(meters, 3) for meters in curve], "shown": [miles_value(meters)["shown"] for meters in curve]}
 
 
 def feet_value(meters: float) -> dict:
@@ -1118,6 +1140,12 @@ def drive_time(cur, network: Network, pieces, checks: Checks, figure: dict) -> d
                      recorded(figure, f"{key}.value"), TOLERANCE_M)
         checks.same(f"figure 04 · shown within {seconds // 60} min", cumulative[-1]["shown"],
                     recorded(figure, f"{key}.display"))
+    curve = time_curve((p.meters, p.seconds_from, p.seconds_to) for p in pieces)
+    for entry in cumulative:
+        k = entry["seconds"] // CURVE_STEP_S
+        checks.close(f"figure 04 · curve at {entry['minutes']} min", curve[k],
+                     recorded(figure, f"numbers.cumulative_{entry['minutes']}_min_m.value"), TOLERANCE_M)
+        checks.same(f"figure 04 · shown on the curve at {entry['minutes']} min", curve_value(curve)["shown"][k], entry["shown"])
     total = math.fsum(p.meters for p in pieces)
     checks.close("figure 04 · 8-minute total (sum of piece meters)", total,
                  recorded(figure, "numbers.total_8min_m.value"), TOLERANCE_M)
@@ -1150,6 +1178,7 @@ def drive_time(cur, network: Network, pieces, checks: Checks, figure: dict) -> d
                       "streets": list(streets or [])},
             "budget_seconds": BUDGET_S,
             "cumulative": cumulative,
+            "curve": {"step_seconds": CURVE_STEP_S, **curve_value(curve)},
             "total": miles_value(running),
             "outside_city": outside_value,
             "pieces": len(pieces), "partial_pieces": partial,
@@ -1168,7 +1197,7 @@ def fire_stations(network: Network, city: dict, stations: dict, pieces, checks: 
     parts = []
     band_sums: list[list[float]] = [[] for _ in range(minutes)]
     freeway_bands: list[list[float]] = [[] for _ in range(minutes)]
-    lengths, never, freeway_total, closed_reached = [], [], [], 0
+    lengths, never, freeway_total, closed_reached, reached = [], [], [], 0, []
     for edge_id in sorted(city["intervals"]):
         index = network.index[edge_id]
         edge_m = network.length_m[index]
@@ -1186,6 +1215,7 @@ def fire_stations(network: Network, city: dict, stations: dict, pieces, checks: 
                 closed_reached += network.closed[index]
                 t0, t1 = time_at(piece, f0), time_at(piece, f1)
                 parts.append((index, f0, f1, t0, t1, stations["by_vertex"][piece.start]))
+                reached.append((meters, t0, t1))
                 for k, part_m in enumerate(band_lengths(meters, t0, t1, bounds)):
                     band_sums[k].append(part_m)
                     if freeway:
@@ -1265,6 +1295,17 @@ def fire_stations(network: Network, city: dict, stations: dict, pieces, checks: 
     checks.same("figure 05 · shown median snap", kit.feet(stations["snap_median_m"]),
                 recorded(figure, "displayed.stations.snap_median.shown_ft"))
 
+    # The same road by time limit: within, beyond (shown total minus shown within, as above) and the share.
+    curve = time_curve(reached)
+    within_curve = curve_value(curve)
+    for k in range(minutes + 1):
+        checks.close(f"figure 05 · curve at {k} min (bars up to it)", curve[60 * k // CURVE_STEP_S], sum(bands[:k]), TOLERANCE_M)
+    limit = STATION_THRESHOLD_S // CURVE_STEP_S
+    beyond_curve = [f"{shown_number(total_v['shown']) - shown_number(shown):,.1f} mi" for shown in within_curve["shown"]]
+    share_curve = [f"{100 * meters / total:.1f}%" for meters in curve]
+    checks.same("figure 05 · shown on the curve at 4 min", (within_curve["shown"][limit], beyond_curve[limit], share_curve[limit]),
+                (within_v["shown"], f"{beyond_number} mi", share_shown))
+
     bars = [{"label": f"{k}–{k + 1}", "from_minute": k, "to_minute": k + 1, "within": k < threshold,
              **miles_value(meters, number=bar_numbers[k])} for k, meters in enumerate(bands)]
     bars.append({"label": f"> {minutes}", "from_minute": minutes, "to_minute": None, "within": False,
@@ -1280,6 +1321,7 @@ def fire_stations(network: Network, city: dict, stations: dict, pieces, checks: 
             "total": total_v, "within": within_v, "beyond": miles_value(beyond, number=beyond_number),
             "share": {"value": round(share, 6), "shown": share_shown},
             "bars": bars,
+            "curve": {"step_seconds": CURVE_STEP_S, **within_curve, "beyond_shown": beyond_curve, "share_shown": share_curve},
             "freeway_beyond": miles_value(freeway_beyond),
             "closed_express_lanes": {"edges": city["closed_edges"], **miles_value(city["closed_m"])},
         },
@@ -1412,6 +1454,17 @@ def bridge_closure(cur, network: Network, scenario: dict, origin_vertex: int, ch
                 number("lost_far_bank_pct", "display"))
     checks.same("figures 04 and 06 · same start vertex", base["start"]["vertex"], origin_vertex)
 
+    # Reach by time limit with the bridges open and closed; the loss is shown open minus shown closed.
+    curves = {name: time_curve((p.meters, p.seconds_from, p.seconds_to) for p in pieces)
+              for name, pieces in (("open", open_pieces), ("closed", closed_pieces))}
+    checks.close("figure 06 · curve at 8 min, bridges open", curves["open"][-1], number("reach_open_m"), TOLERANCE_M)
+    checks.close("figure 06 · curve at 8 min, bridges closed", curves["closed"][-1], number("reach_closed_m"), TOLERANCE_M)
+    if any(a < b - TOLERANCE_M for a, b in zip(curves["open"], curves["closed"])):
+        raise ExportError("the reach with the bridges closed is larger than with them open at some time limit")
+    shown_curves = {name: curve_value(curve) for name, curve in curves.items()}
+    lost_curve = [shown_number(a) - shown_number(b) for a, b in zip(shown_curves["open"]["shown"], shown_curves["closed"]["shown"])]
+    checks.same("figure 06 · shown road lost on the curve at 8 min", f"{lost_curve[-1]:,.1f}", lost_number)
+
     start_name, start_lon, start_lat = fetch(cur, Q_PLACE, START_PLACE[:2])[0]
     end_name, end_lon, end_lat = fetch(cur, Q_PLACE, END_PLACE[:2])[0]
     if (start_name, end_name) != (START_PLACE[2], END_PLACE[2]):
@@ -1441,6 +1494,7 @@ def bridge_closure(cur, network: Network, scenario: dict, origin_vertex: int, ch
             "lost": {**lost_v, "percent": round(-reach_pct, 3), "percent_shown": f"{-reach_pct:.1f}%",
                      "change_shown": f"{signed(-shown_number(lost_number), ',.1f')} mi",
                      "change_percent_shown": f"{signed(reach_pct, '.1f')}%", "edges": len(lost_spans)},
+            "curve": {"step_seconds": CURVE_STEP_S, **shown_curves, "lost_shown": [f"{value:,.1f} mi" for value in lost_curve]},
             "lost_south_of_river": {"meters": round(far_m, 3), "percent": round(far_pct, 3),
                                     "shown": f"{far_pct:.0f}%"},
             "trip": {"open": trip_value(base["out"]), "closed": trip_value(closed["out"]),
