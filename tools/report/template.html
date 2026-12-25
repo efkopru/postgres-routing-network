@@ -161,9 +161,83 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
 .sources li { padding: 10px 0; border-top: 1px solid var(--hair); }
 .sources li:last-child { border-bottom: 1px solid var(--hair); }
 .sources b { font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 20px; }
+
+/* Graphs: two side by side. A graph's drawing is stretched to its box; its labels are text placed beside it. */
+.graph-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); gap: 0 56px; }
+.graph { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-content: start; min-width: 0; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--hair); }
+.graph h3 { margin: 8px 0 8px; font: 600 24px/1.16 var(--font-display); text-wrap: balance; }
+.graph .caption { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.graph-key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.graph-key li { display: flex; align-items: center; gap: 7px; }
+.graph-key i { flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+.graph-key i.line { width: 18px; height: 3px; border-radius: 2px; }
+
+.plot { display: grid; grid-template-columns: 70px minmax(0, 1fr); margin: 18px 0 0; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.y-axis { position: relative; }
+.y-axis .tick { position: absolute; right: 10px; transform: translateY(50%); white-space: nowrap; }
+.box { position: relative; height: 270px; margin-right: 78px; border-bottom: 1px solid var(--faint); touch-action: pan-y; }
+.box:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.box svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.box .line { fill: none; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.box .wash { opacity: .12; }
+.box .wash.strip { opacity: .28; }
+.rule { position: absolute; background: var(--hair); }
+.box .rule { left: 0; right: 0; height: 1px; }
+.end, .dot { position: absolute; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--page); }
+.end { left: 100%; }
+.end-text { position: absolute; left: calc(100% + 11px); transform: translateY(50%); font: 600 16px/1.1 var(--font-display); white-space: nowrap; color: var(--ink); }
+.mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--muted); }
+.mark-text { position: absolute; margin: 0 0 -34px 10px; white-space: nowrap; font-size: 14px; }
+.mark-text b { font: 600 18px/1.2 var(--font-display); color: var(--ink); }
+.x-axis { position: relative; grid-column: 2; height: 24px; margin-right: 78px; }
+.x-axis .tick { position: absolute; top: 7px; transform: translateX(-50%); }
+.axis-title { grid-column: 2; margin: 0 78px 0 0 !important; text-align: center; font-size: 13px; color: var(--muted); }
+.cross { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--ink); }
+.cross, .dot, .tip { display: none; }
+.reading .cross, .reading .dot, .reading .tip { display: block; }
+.tip { position: absolute; top: 4px; z-index: 2; width: max-content; padding: 7px 10px 8px; border-radius: 4px; font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--page); box-shadow: 0 0 0 1px var(--hair), 0 4px 14px rgba(0, 0, 0, .14); pointer-events: none; }
+.tip strong { display: block; font: 600 16px/1.3 var(--font-display); color: var(--ink); }
+.tip span { display: flex; align-items: center; gap: 7px; }
+.tip b { font-weight: 600; color: var(--ink); }
+.tip i { flex: none; width: 12px; height: 3px; border-radius: 2px; background: var(--c, transparent); }
+
+.bars { position: relative; margin: 18px 0 0; font-size: 14px; line-height: 1.3; color: var(--ink); }
+.bar-head, .bar-row, .bar-axis, .bar-rules { display: grid; grid-template-columns: 148px minmax(0, 1fr) 52px; gap: 0 12px; align-items: center; }
+.bar-head { font-size: 13px; white-space: nowrap; color: var(--muted); }
+.bar-row { position: relative; min-height: 31px; }
+.bar { display: flex; gap: 2px; height: 16px; }
+.bar i { display: block; min-width: 1px; height: 100%; background: var(--c); }
+.bar i:last-child { border-radius: 0 4px 4px 0; }
+.bar-value { font: 600 16px/1.1 var(--font-display); }
+.bar-axis { height: 24px; font-size: 13px; color: var(--muted); }
+.bar-axis .scale { position: relative; align-self: stretch; border-top: 1px solid var(--faint); }
+.bar-axis .tick { position: absolute; top: 5px; transform: translateX(-50%); }
+.bar-rules { position: absolute; inset: 0 0 24px; z-index: -1; align-items: stretch; }
+.bar-rules .scale { position: relative; }
+.bar-rules .rule { top: 0; bottom: 0; width: 1px; }
+.bars .axis-title { margin: 0 64px 0 160px !important; }
+.bar-row:hover::after {
+  content: attr(data-tip); position: absolute; left: 160px; bottom: calc(100% - 3px); z-index: 2; width: max-content; max-width: calc(100% - 160px); padding: 6px 10px;
+  border-radius: 4px; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--page); box-shadow: 0 0 0 1px var(--hair), 0 4px 14px rgba(0, 0, 0, .14); pointer-events: none;
+}
+
+.numbers { margin-top: 14px; font-size: 14px; }
+.numbers > summary { width: max-content; padding: 6px 0; cursor: pointer; font: 600 16px/1.2 var(--font-display); }
+.numbers > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.numbers table { width: 100%; margin: 6px 0 0; border-collapse: collapse; line-height: 1.35; }
+.numbers th, .numbers td { padding: 6px 0 6px 12px; text-align: right; border-top: 1px solid var(--hair); font-weight: 400; }
+.numbers th:first-child { padding-left: 0; text-align: left; }
+.numbers thead th { border-top: 0; font-size: 13px; vertical-align: bottom; color: var(--muted); }
+.map-picture { margin: 0; }
+.map-picture img { display: block; width: 100%; height: auto; border: 1px solid #c8c8c8; }
+.addresses { margin: 0; }
 .page-foot { margin: 56px 0 40px; font-size: 14px; color: var(--muted); }
 
 @media (max-width: 900px) {
+  .graph-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .graph { grid-row: auto; grid-template-rows: none; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 }
 @media (max-width: 640px) {
@@ -184,6 +258,16 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   .findings td:last-child { white-space: normal; }
   .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
   .keys b { font-size: 24px; }
+  .graph h3 { font-size: 22px; }
+  .plot { grid-template-columns: 62px minmax(0, 1fr); font-size: 12px; }
+  .y-axis .tick { right: 7px; }
+  .box { height: 230px; margin-right: 70px; }
+  .x-axis { margin-right: 70px; }
+  .axis-title { margin-right: 70px !important; }
+  .bar-head, .bar-row, .bar-axis, .bar-rules { grid-template-columns: 124px minmax(0, 1fr) 46px; gap: 0 10px; }
+  .bars .axis-title { margin: 0 56px 0 134px !important; }
+  .bar-row:hover::after { left: 0; max-width: 100%; }
+  .numbers { font-size: 13px; }
   .map-controls .segments { width: 100%; }
   .segments button { padding: 6px 8px; font-size: 16px; }
 }
@@ -195,23 +279,102 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* Print and the PDF: US Letter on its side, so that a figure fills the width of a page. */
+@page {
+  size: 11in 8.5in; margin: .55in .6in .65in;
+  @bottom-left { content: "Dallas road network report"; font: 8.5pt var(--font-body, sans-serif); color: #43505d; }
+  @bottom-right { content: counter(page) " of " counter(pages); font: 8.5pt var(--font-body, sans-serif); color: #43505d; }
+}
 @media print {
   :root, :root[data-theme="dark"] {
 {{tokens_print}}
   }
   html { scroll-behavior: auto; }
-  body { font-size: 11pt; background: #ffffff; color: #000000; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { font-size: 11pt; line-height: 1.5; background: #ffffff; color: #101126; }
   .wrap { max-width: none; padding: 0; }
-  .toc, .appearance, .needs-js, .map-controls, .map-box, .map-note, .figure-foot .button, noscript { display: none !important; }
+  .toc, .links, .appearance, .needs-js, .map-controls, .map-box, .map-note, .figure-foot, .numbers > summary, .page-foot, noscript { display: none !important; }
   .print-only { display: block; }
-  .part { padding-top: 24px; }
-  .figure { break-inside: avoid; page-break-inside: avoid; }
-  .shot { border-color: #c8c8c8; }
-  .method-body { display: block; }
-  .method::details-content { content-visibility: visible; }
-  .method > summary::after { display: none; }
   a { text-decoration: none; }
+  h2, h3 { break-after: avoid; }
+  /* The PDF's bookmarks are the headings as they are painted. pre-wrap keeps the space at a line's end, and the padding
+     keeps the letters of a heading that opens a page off the page before, where it would be painted a second time. */
+  h1, h3 { white-space: pre-wrap; }
+  .part > h2, .method > summary h2 { padding-top: 4pt; }
+  .masthead { padding: 0 0 14pt; border: 0; }
+  h1 { margin-top: 10pt; max-width: 26ch; font-size: 34pt; }
+  .measure > .summary { font-size: 12.5pt; line-height: 1.5; }
+  .measure > .meta { font-size: 10pt; }
+  .eyebrow { font-size: 8.5pt; }
+  .measure { max-width: 7.4in; }
+  .part { padding-top: 0; break-before: page; }
+  #findings { padding-top: 6pt; break-before: avoid; }
+  .part > h2, .part-head h2, .method > summary h2 { margin-bottom: 8pt; font-size: 22pt; }
+  .lead { margin-bottom: 0; }
+  #graphs > .lead { display: none; }
+  #graphs > h2 { margin-bottom: 0; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10pt; gap: 0 .35in; }
+  .tile { padding: 8pt 0 12pt; break-inside: avoid; }
+  .tile b { font-size: 27pt; }
+  .tile span { margin-top: 4pt; font-size: 10pt; }
+  .findings { margin: 0; font-size: 10pt; break-before: page; }
+  .findings th, .findings td { padding: 7.5pt 14pt 7.5pt 0; }
+  .findings tr { break-inside: avoid; }
+  .findings tbody th { font-size: 12pt; }
+
+  .graph-row { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); gap: 0 .45in; break-inside: avoid; }
+  .graph-row + .graph-row { break-before: page; }
+  .graph { grid-row: span 3; grid-template-rows: subgrid; margin-top: 7pt; padding-top: 8pt; break-inside: avoid; }
+  .graph h3 { margin: 5pt 0; font-size: 15pt; }
+  .graph .caption { font-size: 9.5pt; line-height: 1.42; }
+  .graph-key { margin-top: 7pt; font-size: 9pt; }
+  .plot, .bars { margin-top: 9pt; font-size: 8.5pt; }
+  .box { height: 1.95in; margin-right: .72in; }
+  .x-axis, .axis-title { margin-right: .72in !important; }
+  .x-axis, .bar-axis, .axis-title, .bar-head { font-size: 8.5pt; }
+  .end-text { font-size: 11pt; }
+  .mark-text { margin-bottom: -26pt; font-size: 9pt; }
+  .mark-text b { font-size: 12pt; }
+  .box .cross, .box .dot, .box .tip { display: none; }
+  .bar-row { min-height: 19pt; font-size: 9pt; }
+  .bar { height: 11pt; }
+  .bar-value { font-size: 11pt; }
+  .bar-head, .bar-row, .bar-axis, .bar-rules { grid-template-columns: 1.45in minmax(0, 1fr) .45in; gap: 0 8pt; }
+  .bars .axis-title { margin: 0 .57in 0 1.56in !important; }
+  .numbers { margin-top: 9pt; font-size: 8.5pt; }
+  .numbers::details-content { display: block; height: auto; content-visibility: visible; }
+  .numbers table { margin: 0; }
+  .numbers th, .numbers td { padding-top: 2.6pt; padding-bottom: 2.6pt; }
+  .numbers thead th { font-size: 8.5pt; }
+
+  .map-picture img { width: auto; max-width: 100%; max-height: 5.35in; }
+  .map-picture figcaption { margin-top: 8pt; font-size: 10pt; }
+  .figures-lead { display: none; }
+  .figure { margin: 0; padding: 0; border: 0; break-before: page; break-inside: avoid; }
+  #figures { break-before: auto; }
+  #figures > h2 { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; white-space: nowrap; font-size: 1pt; color: transparent; }   /* a bookmark only */
+  .figure h3 { margin: 3pt 0 7pt; max-width: none; font-size: 17pt; }
+  .shot { width: max-content; margin: 0; border-color: #c8c8c8; }
+  .shot img { width: auto; height: 5.02in; }
+  .figure .caption { max-width: none; margin-top: 7pt; font-size: 10pt; line-height: 1.42; }
+  .keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 .25in; margin-top: 6pt; }
+  .keys li { padding: 5pt 0 0; }
+  .keys b { font-size: 14pt; }
+  .keys span { margin-top: 1pt; font-size: 8.5pt; line-height: 1.35; }
+
+  .method { border: 0; }
+  .method > summary { padding: 0; }
+  .method > summary::after { display: none; }
+  .method::details-content { display: block; height: auto; content-visibility: visible; }
+  .method-body, #checks .measure { max-width: none; padding: 0; columns: 2; column-gap: .45in; }
+  .method-body p, #checks p { break-inside: avoid; }
+  #checks, #limits, #sources { padding-top: 16pt; break-before: auto; }
+  #limits { break-before: page; padding-top: 0; }
+  .measure > p, .limits li { font-size: 10.5pt; }
+  .sources { max-width: none; font-size: 9.5pt; }
+  .sources li { padding: 5pt 0; break-inside: avoid; }
   .sources a[href^="http"]:not(.url)::after { content: " (" attr(href) ")"; }
+  .addresses { margin: 10pt 0 0; font-size: 10pt; }
 }
 </style>
 </head>
@@ -232,13 +395,19 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
     <h1>Routing the Dallas street network with PostGIS and pgRouting</h1>
     <div class="measure">
       <p class="summary">{{summary}}</p>
-      <p class="meta">{{snapshot}}</p>
+      <p class="meta">{{snapshot}}<span class="print-only">{{built}}</span></p>
     </div>
+    <div class="links">
+      {{pdf_link}}
+      <a class="button" href="#map">Go to the interactive map</a>
+    </div>
+    <p class="print-only addresses">Online: <a class="url" href="{{site_report}}">{{site_report}}</a> (this report), <a class="url" href="{{site}}">{{site}}</a> (interactive map) and <a class="url" href="{{repository}}">{{repository}}</a> (code)</p>
     <nav class="toc" aria-label="Sections">
       <ul>
         <li><a href="#findings">Findings</a></li>
-        <li><a href="#figures">Figures</a></li>
+        <li><a href="#graphs">Graphs</a></li>
         <li><a href="#map">Map</a></li>
+        <li><a href="#figures">Figures</a></li>
         <li><a href="#method">Method</a></li>
         <li><a href="#checks">Checks</a></li>
         <li><a href="#limits">Limits</a></li>
@@ -251,42 +420,49 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
 <main class="wrap">
   <section class="part" id="findings" aria-labelledby="findings-title">
     <h2 id="findings-title">Key findings</h2>
-    <p class="measure lead">Each result below is drawn on one of the figures.</p>
+    <p class="measure lead">Each result below is drawn on a figure, a graph or both.</p>
     <ul class="tiles">
 {{tiles}}
     </ul>
     <table class="findings">
-      <thead><tr><th scope="col">Question</th><th scope="col">Result on the Dallas network</th><th scope="col">Figure</th></tr></thead>
+      <thead><tr><th scope="col">Question</th><th scope="col">Result on the Dallas network</th><th scope="col">Shown in</th></tr></thead>
       <tbody>
 {{findings}}
       </tbody>
     </table>
   </section>
 
-  <section class="part" id="figures" aria-labelledby="figures-title">
-    <h2 id="figures-title">Figures</h2>
-    <p class="measure lead">Each figure was computed from the database and is shown with its caption and the numbers it reports. Select a figure to open it at full size.</p>
-{{figures}}
+  <section class="part" id="graphs" aria-labelledby="graphs-title">
+    <h2 id="graphs-title">Graphs</h2>
+    <p class="measure lead">Road length by modeled time and by road class. Point at a graph to read its values, or open its numbers as a table.</p>
+{{graphs}}
   </section>
 
   <section class="part" id="map" aria-labelledby="map-title">
     <h2 id="map-title">Interactive map</h2>
-    <p class="measure">The drive-time, fire-station and bridge-closure results as a map you can pan and zoom. Point at a road, or tap it, to read its name and its modeled drive time.</p>
+    <p class="measure">The drive-time, fire-station and bridge-closure results as a map you can pan and zoom. Move the time limit to see how much road it reaches, and point at a road, or tap it, to read its name and its modeled drive time.</p>
     <div class="map-controls">
       <div class="segments needs-js" role="group" aria-label="Switch the map to a view">
         <button type="button" data-map-view="drive-time">Drive time</button>
         <button type="button" data-map-view="fire-stations">Fire stations</button>
         <button type="button" data-map-view="bridge-closure">Bridge closure</button>
       </div>
-      <a class="button" id="map-full" href="dallas-drive-time-map.html">Open the map full screen</a>
+      <a class="button" id="map-full" href="{{map}}">Open the map full screen</a>
     </div>
     <div class="map-box" id="map-box">
-      <iframe id="map-frame" src="dallas-drive-time-map.html#drive-time" loading="lazy" title="Interactive map of modeled drive times on the Dallas street network"></iframe>
+      <iframe id="map-frame" src="{{map}}#drive-time" loading="lazy" title="Interactive map of modeled drive times on the Dallas street network"></iframe>
       <div class="shield needs-js" id="map-shield" aria-hidden="true"><span>Click to use the map</span></div>
     </div>
     <p class="map-note needs-js">The buttons above switch the map's view, as its own View control does. The map scrolls with the page until you click it; move the pointer off the map to hand scrolling back to the page.</p>
-    <noscript><p class="map-note">The view buttons need JavaScript. The map is the file dallas-drive-time-map.html in the same folder as this report.</p></noscript>
-    <p class="print-only">The interactive map is not printed. Open the file dallas-drive-time-map.html, in the same folder as this report, in a browser.</p>
+    <noscript><p class="map-note">The view buttons and the map need JavaScript.</p></noscript>
+    <figure class="print-only map-picture"><img id="map-picture" src="{{map_picture}}" loading="lazy" alt="The interactive map in its drive-time view: roads reached from Dallas City Hall in four colors by modeled drive time, beside a panel with the time slider and its graph.">
+      <figcaption>The map's drive-time view. Open the live map at <a class="url" href="{{site}}">{{site}}</a>.</figcaption></figure>
+  </section>
+
+  <section class="part" id="figures" aria-labelledby="figures-title">
+    <h2 id="figures-title">Figures</h2>
+    <p class="measure lead figures-lead">Each figure was computed from the database and is shown with its caption and the numbers it reports. Select a figure to open it at full size.</p>
+{{figures}}
   </section>
 
   <section class="part" id="method" aria-label="How it's computed">
@@ -297,6 +473,7 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
         <p>Each piece of road becomes an edge of a directed graph. An edge costs its length divided by its speed, in seconds, in every direction it is open; a one-way street is closed in the other direction.</p>
         <p>Speeds are free-flow speeds: the posted limit where OpenStreetMap records one, and otherwise a default for the road class.</p>
         <p>Routes come from pgRouting's Dijkstra search. Drive-time reach comes from <code>routing.reachable_edges</code>, this project's SQL function, which returns every piece of road that a start can reach within a time budget, including the reachable part of a block that cannot be driven to its end, with the modeled arrival time at both ends of each piece.</p>
+        <p>The road length at a time limit, on the graphs and beside the map's time slider, is the length of those pieces, each counted up to the point where the time runs out.</p>
         <p>The bridge closure runs inside a database transaction that is rolled back, so the stored network never changes.</p>
       </div>
     </details>
@@ -305,8 +482,9 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   <section class="part" id="checks" aria-labelledby="checks-title">
     <h2 id="checks-title">How it was checked</h2>
     <div class="measure">
-      <p>The numbers on the figures were derived a second time, independently, with separate SQL queries and compared with the recorded values. The interactive map's data was checked against the database, and the drive times its tooltips show were compared with the database. Automated browser checks open the map and test its controls, and the project's Python tests run on hosted Windows and Linux machines.</p>
-      <p>The checks and their results are recorded in <a href="../VALIDATION.md">VALIDATION.md</a>, in the project folder.</p>
+      <p>The numbers on the figures were derived a second time, independently, with separate SQL queries and compared with the recorded values. The interactive map's data was checked against the database, and the drive times its tooltips show were compared with the database. The graphs' values equal the figures' numbers wherever a figure records one. Automated browser checks open the map and this report and test their controls.</p>
+      <p>{{hosted}} The project's Python tests run there as well, on Windows and Linux.</p>
+      <p>The checks and their results are recorded in <a class="record" href="{{record}}">VALIDATION.md</a>, in the project's repository.</p>
     </div>
   </section>
 
@@ -330,10 +508,11 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   <p class="page-foot">{{built}}</p>
 </main>
 
+<script type="application/json" id="graph-data">{{graph_data}}</script>
 <script>
 (function () {
   'use strict';
-  var MAP = 'dallas-drive-time-map.html';
+  var MAP = '{{map}}';
   var VIEWS = ['drive-time', 'fire-stations', 'bridge-closure'];
   var STORE = 'dallas-map-appearance';
   var root = document.documentElement;
@@ -416,9 +595,51 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   window.addEventListener('beforeprint', function () {
     methodWasOpen = method.open;
     method.open = true;
-    Array.prototype.forEach.call(document.querySelectorAll('.figure img'), function (image) { image.loading = 'eager'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.figure img, .map-picture img'), function (image) { image.loading = 'eager'; });
   });
   window.addEventListener('afterprint', function () { method.open = methodWasOpen; });
+
+  // The line graphs: a reading line with the values of every line at the nearest step, under the pointer or, once the
+  // graph has the keyboard's focus, moved with the arrow keys. The same values are in the table under each graph.
+  var readings = JSON.parse(document.getElementById('graph-data').textContent);
+  function clock(seconds) { return Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2); }
+  Array.prototype.forEach.call(document.querySelectorAll('.plot[data-graph]'), function (plot) {
+    var data = readings[plot.getAttribute('data-graph')], box = plot.querySelector('.box'), tip = box.querySelector('.tip');
+    var cross = box.querySelector('.cross'), dots = box.querySelectorAll('.dot'), last = data.heights[0].length - 1, at = last;
+    function read(step) {
+      at = Math.max(0, Math.min(last, step));
+      var left = at / last * 100 + '%';
+      cross.style.left = left;
+      Array.prototype.forEach.call(dots, function (dot, i) { dot.style.left = left; dot.style.bottom = data.heights[i][at] + '%'; });
+      tip.textContent = '';
+      var time = document.createElement('strong');
+      time.textContent = clock(at * data.step);
+      tip.appendChild(time);
+      data.rows.forEach(function (row) {
+        var line = document.createElement('span'), key = document.createElement('i'), value = document.createElement('b');
+        if (row.color) key.style.setProperty('--c', 'var(--' + row.color + ')');
+        value.textContent = row.shown[at];
+        line.appendChild(key); line.appendChild(value); line.appendChild(document.createTextNode(row.name));
+        tip.appendChild(line);
+      });
+      box.classList.add('reading');
+      // Right of the line in the graph's first half, left of it in the second, and never past the page's text.
+      var frame = box.getBoundingClientRect(), page = plot.getBoundingClientRect(), x = at / last * frame.width, wide = tip.offsetWidth;
+      var place = at > last / 2 ? x - 14 - wide : x + 14;
+      tip.style.left = Math.max(page.left - frame.left, Math.min(page.right - frame.left - wide, place)) + 'px';
+    }
+    function follow(event) { var frame = box.getBoundingClientRect(); read(Math.round((event.clientX - frame.left) / frame.width * last)); }
+    function stop() { box.classList.remove('reading'); }
+    box.addEventListener('pointermove', follow);
+    box.addEventListener('pointerdown', follow);
+    box.addEventListener('pointerleave', function () { if (document.activeElement !== box || !box.matches(':focus-visible')) stop(); });
+    box.addEventListener('focus', function () { if (box.matches(':focus-visible')) read(at); });
+    box.addEventListener('blur', stop);
+    box.addEventListener('keydown', function (event) {
+      var move = { ArrowLeft: -1, ArrowRight: 1, Home: -last, End: last }[event.key];
+      if (move) { event.preventDefault(); read(at + move); } else if (event.key === 'Escape') stop();
+    });
+  });
 
   // The shield keeps the wheel and drags on the page until the reader clicks or taps the map,
   // and comes back when the pointer is on the page outside the map again. Tab still reaches the map.

@@ -1,0 +1,645 @@
+{
+ "format": 1,
+ "generated_utc": "2026-12-24T23:27:28+00:00",
+ "network_built_at": "2026-12-07 11:36:44.560344-06",
+ "software": {
+  "PostgreSQL": "18.4",
+  "PostGIS": "3.6.2",
+  "pgRouting": "4.0.1"
+ },
+ "reach": {
+  "budget_seconds": 480,
+  "step_seconds": 15,
+  "open": {
+   "meters": [
+    0.0,
+    752.942,
+    4515.001,
+    13148.059,
+    26030.669,
+    43916.521,
+    65547.295,
+    91670.892,
+    126755.946,
+    164054.192,
+    200631.072,
+    244468.038,
+    294674.701,
+    349330.897,
+    416276.549,
+    491074.437,
+    570787.107,
+    655935.939,
+    748667.378,
+    843416.048,
+    944217.967,
+    1055795.062,
+    1178206.889,
+    1311679.272,
+    1456078.938,
+    1595859.282,
+    1744057.065,
+    1892179.569,
+    2038187.369,
+    2184754.824,
+    2341139.084,
+    2508654.837,
+    2689541.843
+   ],
+   "shown": [
+    "0.0 mi",
+    "0.5 mi",
+    "2.8 mi",
+    "8.2 mi",
+    "16.2 mi",
+    "27.3 mi",
+    "40.7 mi",
+    "57.0 mi",
+    "78.8 mi",
+    "101.9 mi",
+    "124.7 mi",
+    "151.9 mi",
+    "183.1 mi",
+    "217.1 mi",
+    "258.7 mi",
+    "305.1 mi",
+    "354.7 mi",
+    "407.6 mi",
+    "465.2 mi",
+    "524.1 mi",
+    "586.7 mi",
+    "656.0 mi",
+    "732.1 mi",
+    "815.0 mi",
+    "904.8 mi",
+    "991.6 mi",
+    "1,083.7 mi",
+    "1,175.7 mi",
+    "1,266.5 mi",
+    "1,357.5 mi",
+    "1,454.7 mi",
+    "1,558.8 mi",
+    "1,671.2 mi"
+   ]
+  },
+  "closed": {
+   "meters": [
+    0.0,
+    752.942,
+    4515.001,
+    13148.059,
+    26030.669,
+    43916.521,
+    65320.845,
+    90946.616,
+    124998.033,
+    161011.693,
+    195544.433,
+    234307.37,
+    277116.266,
+    323399.282,
+    378916.846,
+    442706.262,
+    511885.242,
+    589828.406,
+    678293.708,
+    771771.39,
+    869288.886,
+    972966.278,
+    1081947.512,
+    1197059.225,
+    1319647.196,
+    1437670.468,
+    1563889.82,
+    1689075.686,
+    1817542.401,
+    1950105.441,
+    2097655.761,
+    2259757.105,
+    2432962.15
+   ],
+   "shown": [
+    "0.0 mi",
+    "0.5 mi",
+    "2.8 mi",
+    "8.2 mi",
+    "16.2 mi",
+    "27.3 mi",
+    "40.6 mi",
+    "56.5 mi",
+    "77.7 mi",
+    "100.0 mi",
+    "121.5 mi",
+    "145.6 mi",
+    "172.2 mi",
+    "201.0 mi",
+    "235.4 mi",
+    "275.1 mi",
+    "318.1 mi",
+    "366.5 mi",
+    "421.5 mi",
+    "479.6 mi",
+    "540.2 mi",
+    "604.6 mi",
+    "672.3 mi",
+    "743.8 mi",
+    "820.0 mi",
+    "893.3 mi",
+    "971.8 mi",
+    "1,049.5 mi",
+    "1,129.4 mi",
+    "1,211.7 mi",
+    "1,303.4 mi",
+    "1,404.1 mi",
+    "1,511.8 mi"
+   ]
+  },
+  "lost_shown": [
+   "0.0 mi",
+   "0.0 mi",
+   "0.0 mi",
+   "0.0 mi",
+   "0.0 mi",
+   "0.0 mi",
+   "0.1 mi",
+   "0.5 mi",
+   "1.1 mi",
+   "1.9 mi",
+   "3.2 mi",
+   "6.3 mi",
+   "10.9 mi",
+   "16.1 mi",
+   "23.3 mi",
+   "30.0 mi",
+   "36.6 mi",
+   "41.1 mi",
+   "43.7 mi",
+   "44.5 mi",
+   "46.5 mi",
+   "51.4 mi",
+   "59.8 mi",
+   "71.2 mi",
+   "84.8 mi",
+   "98.3 mi",
+   "111.9 mi",
+   "126.2 mi",
+   "137.1 mi",
+   "145.8 mi",
+   "151.3 mi",
+   "154.7 mi",
+   "159.4 mi"
+  ]
+ },
+ "stations": {
+  "budget_seconds": 480,
+  "threshold_seconds": 240,
+  "total": {
+   "meters": 8416513.027,
+   "shown": "5,229.8 mi",
+   "shown_long": "5,229.8 miles"
+  },
+  "step_seconds": 15,
+  "meters": [
+   0.0,
+   65020.179,
+   235692.923,
+   536010.588,
+   964029.676,
+   1528091.788,
+   2213114.12,
+   2980719.926,
+   3818924.627,
+   4678758.797,
+   5479282.901,
+   6141901.126,
+   6698805.622,
+   7113121.121,
+   7411605.869,
+   7629569.678,
+   7786365.129,
+   7892515.088,
+   7971408.913,
+   8038836.565,
+   8094307.414,
+   8137229.503,
+   8174791.234,
+   8206390.56,
+   8230236.004,
+   8248786.867,
+   8262128.56,
+   8273174.962,
+   8281845.023,
+   8290153.891,
+   8297908.666,
+   8303632.537,
+   8308790.059
+  ],
+  "shown": [
+   "0.0 mi",
+   "40.4 mi",
+   "146.5 mi",
+   "333.1 mi",
+   "599.0 mi",
+   "949.5 mi",
+   "1,375.2 mi",
+   "1,852.1 mi",
+   "2,373.0 mi",
+   "2,907.2 mi",
+   "3,404.7 mi",
+   "3,816.4 mi",
+   "4,162.4 mi",
+   "4,419.9 mi",
+   "4,605.4 mi",
+   "4,740.8 mi",
+   "4,838.2 mi",
+   "4,904.2 mi",
+   "4,953.2 mi",
+   "4,995.1 mi",
+   "5,029.6 mi",
+   "5,056.2 mi",
+   "5,079.6 mi",
+   "5,099.2 mi",
+   "5,114.0 mi",
+   "5,125.6 mi",
+   "5,133.8 mi",
+   "5,140.7 mi",
+   "5,146.1 mi",
+   "5,151.3 mi",
+   "5,156.1 mi",
+   "5,159.6 mi",
+   "5,162.8 mi"
+  ],
+  "beyond_shown": [
+   "5,229.8 mi",
+   "5,189.4 mi",
+   "5,083.3 mi",
+   "4,896.7 mi",
+   "4,630.8 mi",
+   "4,280.3 mi",
+   "3,854.6 mi",
+   "3,377.7 mi",
+   "2,856.8 mi",
+   "2,322.6 mi",
+   "1,825.1 mi",
+   "1,413.4 mi",
+   "1,067.4 mi",
+   "809.9 mi",
+   "624.4 mi",
+   "489.0 mi",
+   "391.6 mi",
+   "325.6 mi",
+   "276.6 mi",
+   "234.7 mi",
+   "200.2 mi",
+   "173.6 mi",
+   "150.2 mi",
+   "130.6 mi",
+   "115.8 mi",
+   "104.2 mi",
+   "96.0 mi",
+   "89.1 mi",
+   "83.7 mi",
+   "78.5 mi",
+   "73.7 mi",
+   "70.2 mi",
+   "67.0 mi"
+  ],
+  "share_shown": [
+   "0.0%",
+   "0.8%",
+   "2.8%",
+   "6.4%",
+   "11.5%",
+   "18.2%",
+   "26.3%",
+   "35.4%",
+   "45.4%",
+   "55.6%",
+   "65.1%",
+   "73.0%",
+   "79.6%",
+   "84.5%",
+   "88.1%",
+   "90.7%",
+   "92.5%",
+   "93.8%",
+   "94.7%",
+   "95.5%",
+   "96.2%",
+   "96.7%",
+   "97.1%",
+   "97.5%",
+   "97.8%",
+   "98.0%",
+   "98.2%",
+   "98.3%",
+   "98.4%",
+   "98.5%",
+   "98.6%",
+   "98.7%",
+   "98.7%"
+  ]
+ },
+ "classes": [
+  {
+   "key": "freeway",
+   "label": "Freeway lanes",
+   "highway": [
+    "motorway"
+   ],
+   "meters": 561055.643,
+   "shown": "348.6 mi",
+   "posted": {
+    "meters": 534030.686,
+    "shown": "331.8 mi",
+    "share": 0.951832,
+    "share_shown": "95%"
+   },
+   "default": {
+    "meters": 27024.957,
+    "shown": "16.8 mi",
+    "share": 0.048168,
+    "share_shown": "5%"
+   },
+   "within": {
+    "meters": 369800.8,
+    "shown": "229.8 mi",
+    "share": 0.659116,
+    "share_shown": "66%"
+   },
+   "beyond": {
+    "meters": 191254.843,
+    "shown": "118.8 mi",
+    "share": 0.340884,
+    "share_shown": "34%"
+   }
+  },
+  {
+   "key": "ramp",
+   "label": "Freeway ramps",
+   "highway": [
+    "motorway_link"
+   ],
+   "meters": 353544.848,
+   "shown": "219.7 mi",
+   "posted": {
+    "meters": 40559.202,
+    "shown": "25.2 mi",
+    "share": 0.114722,
+    "share_shown": "11%"
+   },
+   "default": {
+    "meters": 312985.646,
+    "shown": "194.5 mi",
+    "share": 0.885278,
+    "share_shown": "89%"
+   },
+   "within": {
+    "meters": 267819.5,
+    "shown": "166.4 mi",
+    "share": 0.757526,
+    "share_shown": "76%"
+   },
+   "beyond": {
+    "meters": 85725.348,
+    "shown": "53.3 mi",
+    "share": 0.242474,
+    "share_shown": "24%"
+   }
+  },
+  {
+   "key": "primary",
+   "label": "Primary roads",
+   "highway": [
+    "primary"
+   ],
+   "meters": 357627.447,
+   "shown": "222.2 mi",
+   "posted": {
+    "meters": 226702.181,
+    "shown": "140.9 mi",
+    "share": 0.633906,
+    "share_shown": "63%"
+   },
+   "default": {
+    "meters": 130925.266,
+    "shown": "81.4 mi",
+    "share": 0.366094,
+    "share_shown": "37%"
+   },
+   "within": {
+    "meters": 322473.5,
+    "shown": "200.4 mi",
+    "share": 0.901702,
+    "share_shown": "90%"
+   },
+   "beyond": {
+    "meters": 35153.947,
+    "shown": "21.8 mi",
+    "share": 0.098298,
+    "share_shown": "10%"
+   }
+  },
+  {
+   "key": "secondary",
+   "label": "Secondary roads",
+   "highway": [
+    "secondary"
+   ],
+   "meters": 1681853.03,
+   "shown": "1,045.1 mi",
+   "posted": {
+    "meters": 1009625.378,
+    "shown": "627.4 mi",
+    "share": 0.600305,
+    "share_shown": "60%"
+   },
+   "default": {
+    "meters": 672227.652,
+    "shown": "417.7 mi",
+    "share": 0.399695,
+    "share_shown": "40%"
+   },
+   "within": {
+    "meters": 1617583.8,
+    "shown": "1,005.1 mi",
+    "share": 0.961787,
+    "share_shown": "96%"
+   },
+   "beyond": {
+    "meters": 64269.23,
+    "shown": "39.9 mi",
+    "share": 0.038213,
+    "share_shown": "4%"
+   }
+  },
+  {
+   "key": "tertiary",
+   "label": "Tertiary roads",
+   "highway": [
+    "tertiary"
+   ],
+   "meters": 1001602.65,
+   "shown": "622.4 mi",
+   "posted": {
+    "meters": 348864.164,
+    "shown": "216.8 mi",
+    "share": 0.348306,
+    "share_shown": "35%"
+   },
+   "default": {
+    "meters": 652738.486,
+    "shown": "405.6 mi",
+    "share": 0.651694,
+    "share_shown": "65%"
+   },
+   "within": {
+    "meters": 947881.4,
+    "shown": "589.0 mi",
+    "share": 0.946365,
+    "share_shown": "95%"
+   },
+   "beyond": {
+    "meters": 53721.25,
+    "shown": "33.4 mi",
+    "share": 0.053635,
+    "share_shown": "5%"
+   }
+  },
+  {
+   "key": "unclassified",
+   "label": "Unclassified roads",
+   "highway": [
+    "unclassified"
+   ],
+   "meters": 236250.011,
+   "shown": "146.8 mi",
+   "posted": {
+    "meters": 33362.535,
+    "shown": "20.7 mi",
+    "share": 0.141217,
+    "share_shown": "14%"
+   },
+   "default": {
+    "meters": 202887.476,
+    "shown": "126.1 mi",
+    "share": 0.858783,
+    "share_shown": "86%"
+   },
+   "within": {
+    "meters": 212686.9,
+    "shown": "132.2 mi",
+    "share": 0.900262,
+    "share_shown": "90%"
+   },
+   "beyond": {
+    "meters": 23563.111,
+    "shown": "14.6 mi",
+    "share": 0.099738,
+    "share_shown": "10%"
+   }
+  },
+  {
+   "key": "residential",
+   "label": "Residential streets",
+   "highway": [
+    "residential"
+   ],
+   "meters": 4102751.059,
+   "shown": "2,549.3 mi",
+   "posted": {
+    "meters": 243830.33,
+    "shown": "151.5 mi",
+    "share": 0.059431,
+    "share_shown": "6%"
+   },
+   "default": {
+    "meters": 3858920.729,
+    "shown": "2,397.8 mi",
+    "share": 0.940569,
+    "share_shown": "94%"
+   },
+   "within": {
+    "meters": 3933645.0,
+    "shown": "2,444.3 mi",
+    "share": 0.958782,
+    "share_shown": "96%"
+   },
+   "beyond": {
+    "meters": 169106.059,
+    "shown": "105.1 mi",
+    "share": 0.041218,
+    "share_shown": "4%"
+   }
+  },
+  {
+   "key": "link",
+   "label": "Other ramps and links",
+   "highway": [
+    "primary_link",
+    "secondary_link",
+    "tertiary_link"
+   ],
+   "meters": 121828.338,
+   "shown": "75.7 mi",
+   "posted": {
+    "meters": 5687.626,
+    "shown": "3.5 mi",
+    "share": 0.046686,
+    "share_shown": "5%"
+   },
+   "default": {
+    "meters": 116140.712,
+    "shown": "72.2 mi",
+    "share": 0.953314,
+    "share_shown": "95%"
+   },
+   "within": {
+    "meters": 114474.2,
+    "shown": "71.1 mi",
+    "share": 0.939635,
+    "share_shown": "94%"
+   },
+   "beyond": {
+    "meters": 7354.138,
+    "shown": "4.6 mi",
+    "share": 0.060365,
+    "share_shown": "6%"
+   }
+  }
+ ],
+ "city": {
+  "meters": 8416513.026,
+  "shown": "5,229.8 mi",
+  "posted": {
+   "meters": 2442662.102,
+   "shown": "1,517.8 mi",
+   "share": 0.290223,
+   "share_shown": "29.0%"
+  },
+  "default": {
+   "meters": 5973850.924,
+   "shown": "3,712.0 mi",
+   "share": 0.709777,
+   "share_shown": "71.0%"
+  },
+  "within": {
+   "meters": 7786365.1,
+   "shown": "4,838.2 mi",
+   "share": 0.92513,
+   "share_shown": "92.5%"
+  },
+  "beyond": {
+   "meters": 630147.926,
+   "shown": "391.6 mi",
+   "share": 0.07487,
+   "share_shown": "7.5%"
+  }
+ },
+ "sources": {
+  "reach": "docs/data/meta.json, scenarios.closure.curve",
+  "stations": "docs/data/meta.json, scenarios.stations.curve",
+  "classes": "length and speed source from the database; within 4 minutes from figure-data/05-fire-station-reach.json, context.by_highway_class",
+  "speed_source_sql": "SELECT ec.highway, rs.speed_source, sum(ec.len_in) FROM ec JOIN osm.road_segments rs ON rs.id = ec.id WHERE ec.len_in > 0 GROUP BY ec.highway, rs.speed_source ORDER BY ec.highway, rs.speed_source"
+ }
+}

@@ -1,6 +1,6 @@
 # Validation record
 
-Two local runs and a hosted database run are recorded here. The December 24, 2026 hosted run tested the SQL on two versions of the database software; the December 7, 2026 local run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 local run validated the synthetic fixture and the collector. Both local runs used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+Three local runs and a hosted database run are recorded here. On December 24, 2026 the hosted run tested the SQL on two versions of the database software, and a local run checked the report, its graphs and the map's time limit; the December 7, 2026 local run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 local run validated the synthetic fixture and the collector. The local runs used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
 
 ## December 24, 2026: hosted database checks
 
@@ -16,6 +16,22 @@ Two local runs and a hosted database run are recorded here. The December 24, 202
 On both setups the schema and the synthetic fixture were installed, the four example query files ran, and `tests/test_network.sql` and `tests/check_database_integration.py` passed. The A-to-C route measured 613.2 feet (186.906 m) and took 18.691 seconds on both, the same as the local result below. The Python jobs of the same run passed the 154 Python tests and the dry run in all four combinations of Windows 2025 and Ubuntu 24.04 with Python 3.11 and 3.13.
 
 These checks use only the eight-segment synthetic fixture: they do not load the Dallas network or measure speed. PostGIS 3.4, the lowest version the README names, was not run, because the oldest `pgrouting/pgrouting` image with pgRouting 3.8 has PostGIS 3.5.
+
+## December 24, 2026: report, graphs and time limit
+
+The report was published with four graphs and a PDF, and the interactive map got a time slider in each view. The checks ran locally on Windows 11 with Python 3.11.6, Node.js 24.15.0 and Google Chrome 159.0.8154.113, against the Dallas database of December 7 (PostgreSQL 18.4, PostGIS 3.6.2, pgRouting 4.0.1), whose stored network was only read.
+
+| Check | Result |
+| --- | --- |
+| Map export (`export_map_data.py --reuse-routing`) | 94 of 94 checks passed; 21 of them are new and hold the curves of road length by time limit to the figures' recorded values. `context.json`, `network.json` and `reach.json` are byte for byte the files published on December 8; `meta.json` gained the curves |
+| Curves against the database | At six limits that no figure records (0:45, 1:45, 3:15, 4:30, 5:45 and 7:15), fresh `routing.reachable_edges` calls from the City Hall node gave the curve's road length to the millimeter |
+| Graph data (`export_graph_data.py`) | 15 totals compared with the figures' recorded values; the largest difference is 0.05 m (2 inches) |
+| Map in the browser (`check_page.mjs`) | 180 checks passed. New ones: at seven limits per view, the slider, the sentence beside it, the legend and the map's filters agree with `meta.json`; the road drawn at five limits adds up to 99.67% to 99.78% of the curves in all three views (the drawn lines are simplified); a block crossed at 4:00 is colored up to the cut and bare past it; the slider works by key, pointer and button |
+| Report in the browser (`check_report.mjs`) | 50 checks passed on the local copy and 50 on the published copy over a local web server, at 1440, 834 and 390 px: the graphs' lines and bars against their numbers, the labels, the tables, the reading line under the pointer and with the arrow keys, the PDF link, and the earlier checks of the figures, the embedded map, the appearance and the print styles |
+| PDF (`print_report.mjs`) | 13 US Letter pages in landscape, printed from the published page. Every page was looked at. Its 19 bookmarks are the page's 19 headings, after a first version showed some of them doubled or with a space missing. No local path, local address or user name was found in it, its compressed parts included |
+| Python tests | 176 passed: the 154 earlier tests, 8 for the curves and the time limit, and 14 for the graphs, the published report and its PDF |
+
+The PDF carries tags and a text for every figure and graph, but it was not tried with a screen reader or against an accessibility standard. Its figures are JPEG copies at the figures' full size.
 
 ## December 7, 2026: Dallas OpenStreetMap network
 
@@ -79,7 +95,7 @@ Each figure's numbers were re-derived by an independent reviewer with separate S
 
 ### Interactive map
 
-`tools/interactive_map/` turns the results of figures 04, 05 and 06 into a pan-and-zoom page that shows the modeled time of the road under the pointer. It is published with GitHub Pages at https://efkopru.github.io/postgres-routing-network/, from the page and its four data files in `docs/`, which `publish_pages.py` copies from the build. The local build is one file of 4.4 MB, `outputs/dallas-drive-time-map.html`, which stays in ignored `outputs/` and is rebuilt by `build_page.py`. Its basemaps (OpenFreeMap; USGS The National Map imagery) load from public hosts when it is opened. It was built on December 7, 2026 and last checked on December 8, 2026.
+`tools/interactive_map/` turns the results of figures 04, 05 and 06 into a pan-and-zoom page that shows the modeled time of the road under the pointer. It is published with GitHub Pages at https://efkopru.github.io/postgres-routing-network/, from the page and its four data files in `docs/`, which `publish_pages.py` copies from the build. The local build is one file of 4.4 MB, `outputs/dallas-drive-time-map.html`, which stays in ignored `outputs/` and is rebuilt by `build_page.py`. Its basemaps (OpenFreeMap; USGS The National Map imagery) load from public hosts when it is opened. It was built on December 7, 2026; the checks below are those of December 8, before the [time limit](#december-24-2026-report-graphs-and-time-limit) was added.
 
 | Check | Result |
 | --- | --- |

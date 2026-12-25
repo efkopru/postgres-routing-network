@@ -1,22 +1,26 @@
-"""Build the local Dallas road network report: the results, the six figures and the map on one page.
+"""Build the Dallas road network report: the results, four graphs, the interactive map and the six figures.
 
-Writes, into outputs/ (or the folder given with --out):
+Writes, into outputs/ (or the folder given with --out), the local copy:
 
-    dallas-report.html            the report; it opens from disk
-    report-figures/0N-*.png       copies of the six figures, so the folder is self-contained
+    dallas-report.html                the report; it opens from disk
+    report-figures/                   copies of the six figures and the map's picture, so the folder is self-contained
+    dallas-road-network-report.pdf    a copy of the published PDF, once print_report.mjs has made it
 
-The report embeds dallas-drive-time-map.html from the same folder, the single-file map that
-tools/interactive_map/build_page.py builds, and the build stops if that file is missing.
+The local report embeds dallas-drive-time-map.html from the same folder, the single-file map that
+tools/interactive_map/build_page.py builds, and the build stops if that file is missing. publish_report.py
+builds the published copy in docs/report/ with the same functions (see Layout).
 
 Every number on the page comes from these files and is never typed by hand:
 
     portfolio-screenshots/figure-data/0N-*.json   the numbers each figure shows, with their display strings
-    portfolio-screenshots/captions.json            the summary, figure headings, captions and alt texts
+    portfolio-screenshots/captions.json            figure headings, captions and alt texts
     portfolio-screenshots/provenance.json          data sources, the OpenStreetMap snapshot, software versions
+    tools/report/graph-data.json                   the graphs' numbers, written by export_graph_data.py
+    VALIDATION.md                                  the date and the versions of the hosted database checks
 
 Reader-facing prose lives in template.html and in TEXT below; neither holds a digit, so a number on the
-page can only come from a source (tests/test_report.py checks both). The interface colors and the
-typefaces are read from the map page source, tools/interactive_map/page/index.html, so the two pages
+page can only come from a source (tests/test_report.py checks both). The labels of the graphs' axes are the
+one exception: graphs.py computes them. The interface colors, the graphs' colors and the typefaces are read from the map page source, tools/interactive_map/page/index.html, so the two pages
 cannot drift apart. The build stops with a clear message when a source or a value it needs is missing.
 Nothing here connects to a database. Text output has LF line ends.
 
@@ -32,30 +36,58 @@ from pathlib import Path
 import re
 import shutil
 import sys
+from typing import NamedTuple
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.report import graphs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = Path(__file__).resolve().with_name("template.html")
 GALLERY = ROOT / "portfolio-screenshots"
 MAP_SOURCE = ROOT / "tools" / "interactive_map" / "page" / "index.html"
+GRAPH_DATA = Path(__file__).resolve().with_name("graph-data.json")
+RECORD = ROOT / "VALIDATION.md"
 OUT_DIR = ROOT / "outputs"
+DOCS_DIR = ROOT / "docs" / "report"
 
-REPORT_FILE = "dallas-report.html"
-FIGURE_DIR = "report-figures"
-MAP_FILE = "dallas-drive-time-map.html"
+SITE = "https://efkopru.github.io/postgres-routing-network/"
+REPOSITORY = "https://github.com/efkopru/postgres-routing-network"
+PDF_FILE = "dallas-road-network-report.pdf"
+MAP_PICTURE = "interactive-map.jpg"     # a picture of the map for print, taken by print_report.mjs
+
+
+class Layout(NamedTuple):
+    """A copy of the report: its file, the folder of its pictures, and where it finds the map and the record."""
+    report: str
+    figures: str
+    map: str
+    record: str
+
+
+LOCAL = Layout("dallas-report.html", "report-figures", "dallas-drive-time-map.html", "../VALIDATION.md")
+PUBLISHED = Layout("index.html", "figures", "../index.html", REPOSITORY + "/blob/main/VALIDATION.md")
+REPORT_FILE, FIGURE_DIR, MAP_FILE = LOCAL.report, LOCAL.figures, LOCAL.map
 FIGURES = tuple(f"{number:02d}" for number in range(1, 7))
 # Figures with a matching view on the interactive map.
 MAP_VIEWS = {"04": "drive-time", "05": "fire-stations", "06": "bridge-closure"}
+MILE_M = 1609.344
 MONTHS = ("Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec.")
 PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
 
 # Reader-facing prose written here. No digits: every number is a field filled from a source.
 TEXT = {
-    "description": "A local report on routing the Dallas street network with PostGIS and pgRouting: key findings, "
-                   "the figures, an interactive map of modeled drive times, the method, its checks and its limits.",
+    "description": "A report on routing the Dallas street network with PostGIS and pgRouting: key findings, graphs, "
+                   "an interactive map of modeled drive times, the figures, the method, its checks and its limits.",
+    "summary": "The Dallas, Texas street network from OpenStreetMap as a directed graph in PostgreSQL: how it is built, what "
+               "its travel times rest on, and what routing and drive-time reach show on it. Lengths are in miles, speeds in "
+               "mph, and all times are modeled free-flow times.",
     "snapshot": "Geofabrik Texas extract of {snapshot} · modeled free-flow times",
     "built": "Report built {date}.",
     "figure_step": "Figure {number} · {step}",
     "figure_link": "Figure {number}",
+    "graph_step": "Graph {number} · {step}",
+    "graph_link": "Graph {number}",
     "explore": "Explore on the map",
     "list_and": "{head} and {last}",
 
@@ -74,6 +106,9 @@ TEXT = {
     "a_bridges": "Yes: {shared} segment ends where two different OSM nodes share a coordinate, and all {crossings} in-city "
                  "crossings without a shared vertex involve a bridge or tunnel. Beside City Hall, street bridges cross the "
                  "freeway and its ramps {box_crossings} times with no junction.",
+    "q_speeds": "Where do the speeds come from?",
+    "a_speeds": "{posted} of in-city road length has a posted limit in OpenStreetMap; the other {default} uses a default for "
+                "its road class. Posted limits cover {freeway} of freeway lane miles but {residential} of residential miles.",
     "q_connected": "Is the graph connected?",
     "a_connected": "{share} of in-city road length lies in the largest strongly connected component.",
     "q_one_way": "Do one-way streets matter?",
@@ -118,6 +153,39 @@ TEXT = {
     "k_reach_lost": "of City Hall's {budget}-minute reach: {open_reach} before, {closed_reach} after ({share})",
     "k_far_bank": "of the lost road lies south of the river",
     "miles": "{value} mi",
+
+    "g_reach_step": "Drive-time reach",
+    "g_reach_title": "Closing the {corridor} bridges takes away {early} of reach at {threshold} modeled minutes and {lost} at {budget}",
+    "g_reach_caption": "Road within reach of City Hall by modeled minute, with the {corridor} {river} bridges open and closed. "
+                       "The shaded strip is the road lost.",
+    "g_stations_step": "Fire stations",
+    "g_stations_title": "{share} of in-city road is within {threshold} modeled minutes of a fire station, and {most} within {budget}",
+    "g_stations_caption": "Share of the {total} of road inside the city limits by modeled minutes from the nearest of the "
+                          "{stations} City of Dallas stations. It is road length near a station, not a response time.",
+    "g_stations_mark": "<b>{share}</b> within {threshold} min",
+    "g_classes_step": "Fire stations, by road class",
+    "g_classes_title": "Freeway lanes are the exception: {freeway} within {threshold} modeled minutes, against {residential} of "
+                       "residential streets",
+    "g_classes_caption": "In-city road of each class, split at {threshold} modeled minutes from the nearest station. Freeway "
+                         "lanes are entered only by ramps in their direction, and {express} of closed express lanes count as beyond.",
+    "g_speeds_step": "Speeds",
+    "g_speeds_title": "Speed limits are posted on {freeway} of freeway lane miles but on {residential} of residential miles",
+    "g_speeds_caption": "In-city road length by class. Where OpenStreetMap records no limit, the model uses a default for the "
+                        "class: {default} of the city's road length.",
+    "l_open": "Bridges open", "l_closed": "Bridges closed", "l_lost": "Lost",
+    "l_share": "Share", "l_within": "Within {threshold} modeled minutes", "l_beyond": "Beyond",
+    "l_near": "Within the time", "l_far": "Beyond it",
+    "l_posted": "Posted limit", "l_default": "Default for the road class",
+    "h_minutes": "Modeled minutes", "h_class": "Road class", "h_length": "In-city length", "h_posted": "Posted",
+    "x_hall": "modeled minutes from City Hall", "x_station": "modeled minutes from the nearest station", "x_miles": "miles of road",
+    "tip_near": "{name}: {part} of {length} within {threshold} modeled minutes",
+    "tip_posted": "{name}: {part} of {length} with a posted limit",
+    "numbers": "Show the numbers",
+
+    "setup": "PostgreSQL {postgresql} with PostGIS {postgis} and pgRouting {pgrouting}",
+    "hosted": "On {date}, GitHub ran the example queries, the SQL tests and the database integration check on two setups, each "
+              "from an empty database with a small synthetic road network: {older}, and {newer}. They run again with every "
+              "change to the code. They do not load the Dallas network.",
 
     "neighbor_limit": "Only City of Dallas stations are origins of the fire-station figure, so times near the city "
                       "limits can be overstated where a neighboring city's station is closer: {station}, in "
@@ -182,8 +250,24 @@ class Source:
         return value
 
 
-def load_sources(gallery: Path = GALLERY) -> dict:
-    """The captions, the provenance and, per figure, its captions entry, its figure-data and its PNG."""
+def hosted_checks(path: Path) -> dict:
+    """The date and the software versions of the hosted database checks, from their table in VALIDATION.md."""
+    if not path.is_file():
+        raise BuildError(f"source not found: {shown_path(path)}")
+    section = re.search(r"^## ([A-Z][a-z]+ \d{1,2}, \d{4}): hosted database checks$(.*?)(?=^## |\Z)",
+                        unix_lines(path.read_text(encoding="utf-8")), flags=re.S | re.M)
+    versions = dict((name.lower(), (older, newer)) for name, older, newer in
+                    re.findall(r"^\| (PostgreSQL|PostGIS|pgRouting) \| ([\d.]+) \| ([\d.]+) \|$", section.group(2), flags=re.M)) if section else {}
+    if len(versions) != len(("postgresql", "postgis", "pgrouting")):
+        raise BuildError(f"{shown_path(path)}: the section on the hosted database checks or its version table was not found")
+    date = dt.datetime.strptime(section.group(1), "%B %d, %Y").date()
+    return {"date": date.isoformat(), "older": {name: pair[0] for name, pair in versions.items()},
+            "newer": {name: pair[1] for name, pair in versions.items()}}
+
+
+def load_sources(gallery: Path = GALLERY, graph_data: Path = GRAPH_DATA, record: Path = RECORD) -> dict:
+    """The captions, the provenance, the graphs' numbers, the hosted checks and, per figure, its captions entry,
+    its figure-data and its PNG."""
     captions = Source("captions.json", load_json(gallery / "captions.json"))
     provenance = Source("provenance.json", load_json(gallery / "provenance.json"))
     figures = {}
@@ -204,7 +288,8 @@ def load_sources(gallery: Path = GALLERY) -> dict:
     missing = [number for number in FIGURES if number not in figures]
     if missing:
         raise BuildError(f"captions.json lists no figure {', '.join(missing)}")
-    return {"captions": captions, "provenance": provenance, "figures": figures}
+    return {"captions": captions, "provenance": provenance, "figures": figures,
+            "graphs": Source("graph-data.json", load_json(graph_data)), "hosted": hosted_checks(record)}
 
 
 def count(value) -> str:
@@ -297,6 +382,23 @@ def values(sources: dict) -> dict:
         "trip_end": f06("names", "trip", "end"), "segments": n06("segments_open_before"),
         "reach_open": n06("reach_open_m"), "reach_closed": n06("reach_closed_m"), "reach_delta": n06("reach_delta_m"),
         "reach_share": n06("reach_delta_pct"), "reach_lost": n06("reach_lost_m"), "far_bank": n06("lost_far_bank_pct"),
+        **graph_values(sources["graphs"], budget, threshold),
+    }
+
+
+def graph_values(data: Source, budget: int, threshold: int) -> dict:
+    """The names and numbers that the graphs' titles and the findings share."""
+    for name in ("reach", "stations"):
+        if whole_minutes(data(name, "budget_seconds")) != budget:
+            raise BuildError(f"graph-data.json: {name} has another drive-time budget than the figures")
+    if whole_minutes(data("stations", "threshold_seconds")) != threshold:
+        raise BuildError("graph-data.json: stations has another threshold than figure 05")
+    classes = {row["key"]: Source(f"graph-data.json ({row['key']})", row) for row in data("classes")}
+    if "freeway" not in classes or "residential" not in classes:
+        raise BuildError("graph-data.json: the classes freeway and residential are missing")
+    return {
+        "posted_all": data("city", "posted", "share_shown"), "default_all": data("city", "default", "share_shown"),
+        **{f"{part}_{key}": classes[key](part, "share_shown") for key in ("freeway", "residential") for part in ("posted", "within")},
     }
 
 
@@ -312,26 +414,28 @@ def tiles(v: dict) -> list:
 
 
 def findings(v: dict) -> list:
-    """Question, result and the figures that show it, in the DETAILS.md table's order."""
+    """Question, result and the figures and graphs that show it, in the DETAILS.md table's order."""
     return [
         (say("q_size"), say("a_size", ways=v["ways"], edges=v["edges"], vertices=v["vertices"], city=v["city"],
-                            city_edges=v["city_edges"]), ["01", "02"]),
+                            city_edges=v["city_edges"]), ["01", "02"], []),
+        (say("q_speeds"), say("a_speeds", posted=v["posted_all"], default=v["default_all"], freeway=v["posted_freeway"],
+                              residential=v["posted_residential"]), ["02"], ["speeds"]),
         (say("q_bridges"), say("a_bridges", shared=v["shared"], crossings=v["crossings"], box_crossings=v["box_crossings"]),
-         ["01", "02"]),
-        (say("q_connected"), say("a_connected", share=v["connected"]), ["02"]),
+         ["01", "02"], []),
+        (say("q_connected"), say("a_connected", share=v["connected"]), ["02"], []),
         (say("q_one_way"), say("a_one_way", out_time=v["out_time"], out_length=v["out_length"], one_way=v["one_way"],
-                               viaduct=v["viaduct"], back_time=v["back_time"], back_length=v["back_length"]), ["03"]),
+                               viaduct=v["viaduct"], back_time=v["back_time"], back_length=v["back_length"]), ["03"], []),
         (say("q_reach", budget=v["budget"]),
          say("a_reach", lengths=and_list(v["reach"]), minutes=and_list(str(m) for m in v["bands"]), outside=v["outside"],
              farthest=v["farthest"], farthest_road=v["farthest_road"], whole=v["whole"], budget=v["budget"],
-             shortfall=v["shortfall"]), ["04"]),
+             shortfall=v["shortfall"]), ["04"], ["reach"]),
         (say("q_fire"), say("a_fire", stations=v["stations"], within=v["fire_within"], total=v["fire_total"],
-                            share=v["fire_share"], threshold=v["threshold"]), ["05"]),
+                            share=v["fire_share"], threshold=v["threshold"]), ["05"], ["stations", "classes"]),
         (say("q_closure"), say("a_closure", segments=v["segments"], corridor=v["corridor"], end=v["trip_end"],
                                delta=v["trip_delta"], open_length=v["trip_open_length"],
                                closed_length=v["trip_closed_length"], budget=v["budget"], open_reach=v["reach_open"],
                                closed_reach=v["reach_closed"], lost=v["reach_delta"], lost_share=v["reach_share"],
-                               far_bank=v["far_bank"]), ["06"]),
+                               far_bank=v["far_bank"]), ["06"], ["reach"]),
     ]
 
 
@@ -360,9 +464,129 @@ def key_numbers(v: dict) -> dict:
     }
 
 
+# ---------------------------------------------------------------- the graphs
+GRAPHS = ("reach", "stations", "classes", "speeds")
+GRAPH_VIEWS = {"reach": "bridge-closure", "stations": "fire-stations"}     # graphs with a view on the map
+
+
+def reach_graph(data: Source, v: dict, river: str) -> dict:
+    step, budget = data("reach", "step_seconds"), data("reach", "budget_seconds")
+    opened, closed, lost = data("reach", "open"), data("reach", "closed"), data("reach", "lost_shown")
+    miles = {name: [meters / MILE_M for meters in curve["meters"]] for name, curve in (("open", opened), ("closed", closed))}
+    y_ticks = graphs.ticks(max(miles["open"]))
+    top = max(miles["open"]) * 1.06
+    title = say("g_reach_title", corridor=v["corridor"], early=lost[60 * v["threshold"] // step], threshold=v["threshold"],
+                lost=lost[-1], budget=v["budget"])
+    caption = say("g_reach_caption", corridor=v["corridor"], river=river)
+    plot = graphs.line_graph(
+        "reach", html.unescape(f"{title}. {caption}"),
+        [{"values": miles["open"], "end": opened["shown"][-1], "color": "within"},
+         {"values": miles["closed"], "end": closed["shown"][-1], "color": "beyond"}],
+        step=step, budget=budget, top=top, y_ticks=y_ticks, x_title=TEXT["x_hall"],
+        y_text=lambda value: TEXT["miles"].format(value=graphs.whole(value)) if value == y_ticks[-1] else graphs.whole(value))
+    rows = [[str(minute), opened["shown"][at], closed["shown"][at], lost[at]] for minute, at in whole_steps(step, budget)]
+    return {
+        "title": title, "caption": caption, "plot": plot,
+        "key": graphs.legend([(TEXT["l_open"], "within", "line"), (TEXT["l_closed"], "beyond", "line")]),
+        "table": graphs.table(TEXT["g_reach_step"], [TEXT["h_minutes"], TEXT["l_open"], TEXT["l_closed"], TEXT["l_lost"]], rows, minutes=True),
+        "reading": reading(step, top, [miles["open"], miles["closed"]],
+                           [(TEXT["l_open"], "within", opened["shown"]), (TEXT["l_closed"], "beyond", closed["shown"]), (TEXT["l_lost"], "", lost)]),
+    }
+
+
+def stations_graph(data: Source, v: dict) -> dict:
+    curve = data("stations")
+    step, budget, threshold = curve["step_seconds"], curve["budget_seconds"], curve["threshold_seconds"]
+    total = data("stations", "total", "meters")
+    share = [graphs.SIZE * meters / total for meters in curve["meters"]]
+    at = threshold // step
+    title = say("g_stations_title", share=curve["share_shown"][at], threshold=v["threshold"], most=curve["share_shown"][-1], budget=v["budget"])
+    caption = say("g_stations_caption", total=data("stations", "total", "shown"), stations=v["stations"])
+    top = graphs.SIZE * 1.04
+    plot = graphs.line_graph(
+        "stations", html.unescape(f"{title}. {caption}"), [{"values": share, "end": curve["share_shown"][-1], "color": "within"}],
+        step=step, budget=budget, top=top, y_ticks=graphs.ticks(graphs.SIZE), y_text=graphs.percent, x_title=TEXT["x_station"],
+        mark={"seconds": threshold, "value": share[at], "text": say("g_stations_mark", share=curve["share_shown"][at], threshold=v["threshold"])})
+    rows = [[str(minute), curve["share_shown"][k], curve["shown"][k], curve["beyond_shown"][k]] for minute, k in whole_steps(step, budget)]
+    return {
+        "title": title, "caption": caption, "plot": plot, "key": "",
+        "table": graphs.table(TEXT["g_stations_step"], [TEXT["h_minutes"], TEXT["l_share"], TEXT["l_near"], TEXT["l_far"]], rows, minutes=True),
+        "reading": reading(step, top, [share], [(TEXT["l_share"], "within", curve["share_shown"]), (TEXT["l_near"], "", curve["shown"]),
+                                                (TEXT["l_far"], "", curve["beyond_shown"])]),
+    }
+
+
+def classes_graph(data: Source, v: dict, express: str) -> dict:
+    classes, within = data("classes"), say("l_within", threshold=v["threshold"])
+    title = say("g_classes_title", freeway=v["within_freeway"], threshold=v["threshold"], residential=v["within_residential"])
+    caption = say("g_classes_caption", threshold=v["threshold"], express=express)
+    rows = [{"name": row["label"], "value": row["within"]["share_shown"],
+             "parts": [(graphs.SIZE * row["within"]["share"], "within"), (graphs.SIZE * row["beyond"]["share"], "beyond")],
+             "tip": TEXT["tip_near"].format(name=row["label"], part=row["within"]["shown"], length=row["shown"], threshold=v["threshold"])}
+            for row in classes]
+    return {
+        "title": title, "caption": caption, "plot": graphs.bar_graph(html.unescape(f"{title}. {caption}"), rows, value_title=TEXT["l_share"]),
+        "key": graphs.legend([(within, "within", "bar"), (TEXT["l_beyond"], "beyond", "bar")]),
+        "table": graphs.table(TEXT["g_classes_step"], [TEXT["h_class"], TEXT["h_length"], within, TEXT["l_share"]],
+                              [[row["label"], row["shown"], row["within"]["shown"], row["within"]["share_shown"]] for row in classes]),
+    }
+
+
+def speeds_graph(data: Source, v: dict) -> dict:
+    classes = data("classes")
+    title = say("g_speeds_title", freeway=v["posted_freeway"], residential=v["posted_residential"])
+    caption = say("g_speeds_caption", default=v["default_all"])
+    longest = max(row["meters"] for row in classes) / MILE_M
+    rows = [{"name": row["label"], "value": row["posted"]["share_shown"],
+             "parts": [(row["posted"]["meters"] / MILE_M, "within"), (row["default"]["meters"] / MILE_M, "net")],
+             "tip": TEXT["tip_posted"].format(name=row["label"], part=row["posted"]["shown"], length=row["shown"])} for row in classes]
+    return {
+        "title": title, "caption": caption,
+        "plot": graphs.bar_graph(html.unescape(f"{title}. {caption}"), rows, axis=graphs.ticks(longest), top=longest,
+                                 value_title=TEXT["h_posted"], axis_title=TEXT["x_miles"]),
+        "key": graphs.legend([(TEXT["l_posted"], "within", "bar"), (TEXT["l_default"], "net", "bar")]),
+        "table": graphs.table(TEXT["g_speeds_step"], [TEXT["h_class"], TEXT["h_length"], TEXT["l_posted"], TEXT["l_share"]],
+                              [[row["label"], row["shown"], row["posted"]["shown"], row["posted"]["share_shown"]] for row in classes]),
+    }
+
+
+def whole_steps(step: int, budget: int) -> list:
+    """(minute, index into a curve) of every whole minute up to the budget."""
+    return [(minute, minute * 60 // step) for minute in range(budget // 60 + 1)]
+
+
+def reading(step: int, top: float, lines: list, rows: list) -> dict:
+    """What the page's script shows under the pointer: the height of each line in percent of the graph, and the shown values."""
+    return {"step": step, "heights": [[round(graphs.SIZE * value / top, 2) for value in line] for line in lines],
+            "rows": [{"name": name, "color": color, "shown": shown} for name, color, shown in rows]}
+
+
+def draw_graphs(sources: dict, v: dict) -> dict:
+    data = sources["graphs"]
+    river = sources["figures"]["06"]["data"]("scenario", "selection_params", "river")
+    express = TEXT["miles"].format(value=sources["figures"]["05"]["data"]("displayed", "closed_reversible_lanes", "shown_mi"))
+    return dict(zip(GRAPHS, (reach_graph(data, v, river), stations_graph(data, v), classes_graph(data, v, express), speeds_graph(data, v))))
+
+
+def graph_html(name: str, graph: dict) -> str:
+    number = GRAPHS.index(name) + 1
+    explore = (f'<div class="figure-foot"><button type="button" class="button needs-js" data-explore="{GRAPH_VIEWS[name]}">{say("explore")}</button></div>'
+               if name in GRAPH_VIEWS else "")
+    return "\n".join((
+        f'      <section class="graph" id="graph-{name}" aria-labelledby="graph-{name}-title">',
+        f'        <div class="graph-text"><p class="eyebrow">{say("graph_step", number=number, step=TEXT[f"g_{name}_step"])}</p>',
+        f'        <h3 id="graph-{name}-title">{graph["title"]}</h3>',
+        f'        <p class="caption">{graph["caption"]}</p>{graph["key"]}</div>',
+        f'        {graph["plot"]}',
+        f'        <details class="numbers"><summary>{TEXT["numbers"]}</summary>{graph["table"]}</details>',
+        f"        {explore}".rstrip(),
+        "      </section>",
+    ))
+
+
 # ---------------------------------------------------------------- the map page's tokens
 def map_theme(page: str) -> dict:
-    """The interface tokens (light and dark declarations) and the typeface link of the map page source."""
+    """The interface tokens (light and dark declarations), the graphs' colors and the typeface link of the map page source."""
     light = re.search(r"^:root \{\n(.*?)\n\}", page, flags=re.S | re.M)
     dark = re.search(r'^:root\[data-theme="dark"\] \{\n(.*?)\n\}', page, flags=re.S | re.M)
     font = re.search(r'^<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">$', page, flags=re.M)
@@ -373,14 +597,23 @@ def map_theme(page: str) -> dict:
         block = re.sub(r"/\*.*?\*/", "", block, flags=re.S)
         return [line.strip() for line in block.split("\n") if line.strip()]
 
-    return {"light": declarations(light.group(1)), "dark": declarations(dark.group(1)), "font": font.group(0)}
+    # The graphs wear the map's colors: within and open in blue, beyond and closed in orange, and a plain gray.
+    def series(tone: str) -> list:
+        block = re.search(rf'^\[data-tone="{tone}"\] \{{\n(.*?)\n\}}', page, flags=re.S | re.M)
+        found = [line for line in declarations(block.group(1)) if re.match(r"--(?:within|beyond|net):", line)] if block else []
+        if len(found) != len(("within", "beyond", "net")):
+            raise BuildError(f"{shown_path(MAP_SOURCE)}: the map colors within, beyond and net of the {tone} basemap were not found")
+        return found
+
+    return {"light": declarations(light.group(1)) + series("light"), "dark": declarations(dark.group(1)) + series("dark"),
+            "font": font.group(0)}
 
 
 # ---------------------------------------------------------------- the page
-def figure_html(number: str, figure: dict, keys: list) -> str:
-    entry, stem = figure["entry"], figure["stem"]
+def figure_html(number: str, figure: dict, keys: list, layout: Layout) -> str:
+    entry = figure["entry"]
     label = str(int(number))   # the figure number, from the file name
-    src = f"{FIGURE_DIR}/{figure['png'].name}"
+    src = f"{layout.figures}/{figure['png'].name}"
     lines = [
         f'    <section class="figure" id="figure-{number}" aria-labelledby="figure-{number}-title">',
         f'      <p class="eyebrow">{say("figure_step", number=label, step=entry("step"))}</p>',
@@ -402,7 +635,7 @@ def figure_html(number: str, figure: dict, keys: list) -> str:
     return "\n".join(lines)
 
 
-def render(sources: dict, theme: dict, built: dt.date, template: str) -> str:
+def render(sources: dict, theme: dict, built: dt.date, template: str, layout: Layout = LOCAL, with_pdf: bool = True) -> str:
     captions, provenance = sources["captions"], sources["provenance"]
     width, height = str(int(captions("width"))), str(int(captions("height")))
     v = values(sources)
@@ -412,10 +645,17 @@ def render(sources: dict, theme: dict, built: dt.date, template: str) -> str:
 
     tile_html = "\n".join(f"      <li class=\"tile\"><b>{esc(value)}</b><span>{label}</span></li>" for value, label in tiles(v))
     rows = []
-    for question, answer, numbers in findings(v):
-        links = ", ".join(f'<a href="#figure-{n}">{say("figure_link", number=int(n))}</a>' for n in numbers)
+    for question, answer, numbers, names in findings(v):
+        links = ", ".join([f'<a href="#figure-{n}">{say("figure_link", number=int(n))}</a>' for n in numbers]
+                          + [f'<a href="#graph-{name}">{say("graph_link", number=GRAPHS.index(name) + 1)}</a>' for name in names])
         rows.append(f'        <tr><th scope="row">{question}</th><td>{answer}</td><td>{links}</td></tr>')
-    figures = "\n".join(figure_html(number, sources["figures"][number], keys[number]) for number in FIGURES)
+    figures = "\n".join(figure_html(number, sources["figures"][number], keys[number], layout) for number in FIGURES)
+    drawn = draw_graphs(sources, v)
+    pairs = [GRAPHS[at:at + 2] for at in range(0, len(GRAPHS), 2)]     # side by side on a wide screen, two to a printed page
+    graphs_html = "\n".join("\n".join(['    <div class="graph-row">', *(graph_html(name, drawn[name]) for name in pair), "    </div>"])
+                            for pair in pairs)
+    hosted = sources["hosted"]
+    setups = {name: say("setup", **hosted[name]) for name in ("older", "newer")}
 
     license_version = re.search(r"ODbL (\S+?);", provenance("data", "roads", "license"))
     extract = re.search(r"(\S+\.osm\.pbf)", provenance("data", "roads", "source"))
@@ -440,11 +680,17 @@ def render(sources: dict, theme: dict, built: dt.date, template: str) -> str:
         "tokens_light": "\n".join("  " + line for line in theme["light"]),
         "tokens_dark": "\n".join("  " + line for line in theme["dark"]),
         "tokens_print": "\n".join("    " + line for line in theme["light"]),
-        "summary": esc(captions("intro")),
+        "summary": esc(TEXT["summary"]),
         "snapshot": say("snapshot", snapshot=snapshot),
         "tiles": tile_html,
         "findings": "\n".join(rows),
         "figures": figures,
+        "graphs": graphs_html,
+        "graph_data": graphs.script_json({name: graph["reading"] for name, graph in drawn.items() if "reading" in graph}),
+        "hosted": TEXT["hosted"].format(date=esc(day(hosted["date"])), **setups),
+        "map": esc(layout.map), "map_picture": esc(f"{layout.figures}/{MAP_PICTURE}"), "record": esc(layout.record),
+        "site": SITE, "site_report": SITE + "report/", "repository": REPOSITORY,
+        "pdf_link": f'<a class="button" href="{PDF_FILE}">Download the PDF</a>' if with_pdf else "",
         "neighbor_limit": say("neighbor_limit", station=v["neighbor"], municipality=v["neighbor_town"],
                               distance=v["neighbor_distance"], threshold=v["threshold"]),
         "sources": sources_html,
@@ -457,10 +703,10 @@ def render(sources: dict, theme: dict, built: dt.date, template: str) -> str:
 
 
 def build(out_dir: Path = OUT_DIR, built: dt.date | None = None, gallery: Path = GALLERY,
-          map_source: Path = MAP_SOURCE, template_path: Path = TEMPLATE) -> Path:
-    """Write the report and the figure copies into out_dir; return the report's path."""
+          map_source: Path = MAP_SOURCE, template_path: Path = TEMPLATE, layout: Layout = LOCAL) -> Path:
+    """Write the report and the copies of its pictures into out_dir; return the report's path."""
     out_dir = Path(out_dir)
-    map_file = out_dir / MAP_FILE
+    map_file = out_dir / layout.map
     if not map_file.is_file():
         raise BuildError(f"the map is missing: {shown_path(map_file)}; "
                          "build the map first with tools/interactive_map/build_page.py")
@@ -470,19 +716,27 @@ def build(out_dir: Path = OUT_DIR, built: dt.date | None = None, gallery: Path =
     if not template_path.is_file():
         raise BuildError(f"template not found: {shown_path(template_path)}")
     theme = map_theme(unix_lines(map_source.read_text(encoding="utf-8")))
-    page = render(sources, theme, built or dt.date.today(), unix_lines(template_path.read_text(encoding="utf-8")))
-    figure_dir = out_dir / FIGURE_DIR
+    # The local copy takes the PDF and the map's picture from the published one, where print_report.mjs puts them.
+    local = layout != PUBLISHED
+    pdf = DOCS_DIR / PDF_FILE
+    page = render(sources, theme, built or dt.date.today(), unix_lines(template_path.read_text(encoding="utf-8")), layout,
+                  with_pdf=not local or pdf.is_file())
+    figure_dir = out_dir / layout.figures
     figure_dir.mkdir(parents=True, exist_ok=True)
     for number in FIGURES:
         png = sources["figures"][number]["png"]
         shutil.copyfile(png, figure_dir / png.name)
-    report = out_dir / REPORT_FILE
+    if local:
+        for source, target in ((pdf, out_dir / PDF_FILE), (DOCS_DIR / PUBLISHED.figures / MAP_PICTURE, figure_dir / MAP_PICTURE)):
+            if source.is_file():
+                shutil.copyfile(source, target)
+    report = out_dir / layout.report
     report.write_bytes(page.encode("utf-8"))
     return report
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Build the local Dallas road network report page.")
+    parser = argparse.ArgumentParser(description="Build the local copy of the Dallas road network report.")
     parser.add_argument("--out", type=Path, default=OUT_DIR,
                         help="folder to write into; it must hold dallas-drive-time-map.html (default: outputs/)")
     args = parser.parse_args(argv)

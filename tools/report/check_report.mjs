@@ -1,19 +1,27 @@
 // Opens outputs/dallas-report.html from disk in headless Chrome and checks it: no console error or uncaught
-// exception from the report, all six figures loaded, no sideways scroll, the appearance switch, the three map
-// view buttons and the figures' "Explore on the map" buttons (no reload, no history entry), the shield that keeps
-// the wheel on the page until the map is clicked, and the print layout. Saves screenshots to
-// outputs/report-checks/ for a reader to look at. Node 24, no dependencies: the DevTools Protocol over WebSocket.
+// exception from the report, all six figures loaded, no sideways scroll, the four graphs against graph-data.json
+// (the drawn lines and bars, the labels, the reading line under the pointer and with the arrow keys, the tables),
+// the appearance switch, the three map view buttons and the "Explore on the map" buttons (no reload, no history
+// entry), the shield that keeps the wheel on the page until the map is clicked, the PDF link and the print layout.
+// Saves screenshots to outputs/report-checks/ for a reader to look at. Node 24, no dependencies: the DevTools
+// Protocol over WebSocket.
 //
-//   node tools/report/check_report.mjs     (CHROME=<path> for another browser, REPORT=<path> for another report file)
+//   node tools/report/check_report.mjs                 (CHROME=<path> for another browser, REPORT=<path> for another report file)
+//   node tools/report/check_report.mjs --published     checks docs/report/ over a local web server instead
+//   node tools/report/check_report.mjs --only=phone    one screen size only (desktop, tablet, phone), so that runs can go side by side
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const REPORT = process.env.REPORT ? resolve(process.env.REPORT) : join(ROOT, 'outputs', 'dallas-report.html');
+const PUBLISHED = process.argv.includes('--published');
+const ONLY = (process.argv.find(argument => argument.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const REPORT = process.env.REPORT ? resolve(process.env.REPORT) : PUBLISHED ? join(ROOT, 'docs', 'report', 'index.html') : join(ROOT, 'outputs', 'dallas-report.html');
+const GRAPHS = JSON.parse(readFileSync(join(ROOT, 'tools', 'report', 'graph-data.json'), 'utf8'));
 const SHOTS = join(ROOT, 'outputs', 'report-checks');
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',
@@ -25,11 +33,25 @@ const VIEWPORTS = [
 ];
 const VIEWS = ['fire-stations', 'bridge-closure', 'drive-time'];
 // Hosts the embedded map loads from; their messages belong to the map, not to the report.
-const MAP_HOSTS = /cdnjs\.cloudflare\.com|openfreemap\.org|nationalmap\.gov|dallas-drive-time-map\.html/;
+const MAP_HOSTS = /cdnjs\.cloudflare\.com|openfreemap\.org|nationalmap\.gov|dallas-drive-time-map\.html|127\.0\.0\.1:\d+\/index\.html/;
+let address = pathToFileURL(REPORT).href;
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`); };
 const pause = ms => new Promise(done => setTimeout(done, ms));
+
+function serve(folder) {
+  const types = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
+  const server = http.createServer((request, response) => {
+    let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname)).replace(/^[/\\]+/, '');
+    if (!path || /[/\\]$/.test(path)) path += 'index.html';
+    const file = join(folder, path);
+    if (!file.startsWith(folder) || !existsSync(file) || !statSync(file).isFile()) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
+    if (request.method === 'HEAD') response.end(); else createReadStream(file).pipe(response);
+  });
+  return new Promise(done => server.listen(0, '127.0.0.1', () => done(server)));
+}
 
 function freePort() {
   return new Promise((done, fail) => {
@@ -69,7 +91,11 @@ class Session {
 }
 
 async function main() {
-  if (!existsSync(REPORT)) throw new Error('outputs/dallas-report.html not found: run tools/report/build_report.py first');
+  if (!existsSync(REPORT)) throw new Error(PUBLISHED ? 'docs/report/index.html not found: run tools/report/publish_report.py first' : 'outputs/dallas-report.html not found: run tools/report/build_report.py first');
+  const unknown = ONLY.filter(name => !VIEWPORTS.some(viewport => viewport.name === name));
+  if (unknown.length) throw new Error(`unknown screen size ${unknown.join(', ')}`);
+  const server = PUBLISHED ? await serve(join(ROOT, 'docs')) : null;
+  if (server) address = `http://127.0.0.1:${server.address().port}/report/index.html`;
   if (!CHROME) throw new Error('Chrome not found: set CHROME to its path');
   mkdirSync(SHOTS, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), 'report-check-'));
@@ -85,10 +111,11 @@ async function main() {
     if (!page) throw new Error('Chrome did not open a page');
     const cdp = new Session(page.webSocketDebuggerUrl);
     await cdp.open();
-    for (const viewport of VIEWPORTS) await checkViewport(cdp, viewport);
+    for (const viewport of VIEWPORTS) if (!ONLY.length || ONLY.includes(viewport.name)) await checkViewport(cdp, viewport);
     cdp.close();
   } finally {
     chrome.kill();
+    if (server) server.close();
     await pause(500);
     try { rmSync(profile, { recursive: true, force: true }); } catch { /* the temporary profile can stay */ }
   }
@@ -118,7 +145,7 @@ async function checkViewport(cdp, viewport) {
   await cdp.send('Emulation.setTouchEmulationEnabled', viewport.mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
   await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
   const loaded = cdp.until(message => message.method === 'Page.loadEventFired', 30000);
-  const { frameId } = await cdp.send('Page.navigate', { url: pathToFileURL(REPORT).href });
+  const { frameId } = await cdp.send('Page.navigate', { url: address });
   mainFrame = frameId;
   await loaded;
   // A fresh profile per run: start from Auto.
@@ -138,6 +165,10 @@ async function checkViewport(cdp, viewport) {
   check(`${tag}: all six figures loaded`, images.length === 6 && images.every(width => width > 0), images.join(', '));
   if (tag === 'desktop') await shot(cdp, `${tag}-findings`, "document.getElementById('findings').getBoundingClientRect().top + scrollY - 16");
   await shotElement(cdp, `${tag}-figure`, 'figure-04');
+  await checkGraphs(cdp, tag, viewport);
+  const pdf = await evaluate(cdp, `(async () => { const link = [...document.querySelectorAll('.links a')].find(a => /\\.pdf$/.test(a.getAttribute('href'))); if (!link) return 'no link';
+    if (location.protocol === 'file:') return link.getAttribute('href'); const answer = await fetch(link.href, { method: 'HEAD' }); return link.getAttribute('href') + ' ' + answer.status; })()`);
+  check(`${tag}: the PDF link leads to the PDF`, PUBLISHED ? pdf === 'dallas-road-network-report.pdf 200' : pdf === 'dallas-road-network-report.pdf' && existsSync(join(dirname(REPORT), pdf)), pdf);
 
   // Appearance: Light, Dark, and Auto under an emulated system setting.
   const theme = async value => { await evaluate(cdp, `document.getElementById('appearance-${value}').click()`); return evaluate(cdp, 'document.documentElement.dataset.theme'); };
@@ -275,6 +306,62 @@ async function checkViewport(cdp, viewport) {
   off();
 }
 
+// The graphs against the numbers they are drawn from: every point of the lines, the ends of the bars, the labels, the
+// reading line under the pointer and with the arrow keys, and the tables.
+async function checkGraphs(cdp, tag, viewport) {
+  const MILE = 1609.344, { reach, stations, classes } = GRAPHS, half = reach.open.meters.length >> 1;
+  await shotElement(cdp, `${tag}-graphs`, 'graphs');
+  const drawn = await evaluate(cdp, `(() => {
+    const plot = name => { const box = document.querySelector('[data-graph="' + name + '"] .box'), frame = box.getBoundingClientRect();
+      const ticks = [...document.querySelectorAll('[data-graph="' + name + '"] .y-axis .tick')].map(tick => ({ value: parseFloat(tick.textContent.replace(/,/g, '')), at: parseFloat(tick.style.bottom) }));
+      return { ticks, lines: [...box.querySelectorAll('.line')].reverse().map(path => path.getAttribute('d').slice(1).split(' L').map(point => 100 - Number(point.split(',')[1]))),
+        ends: [...box.querySelectorAll('.end-text')].map(end => ({ text: end.textContent, top: end.getBoundingClientRect().top, bottom: end.getBoundingClientRect().bottom, right: end.getBoundingClientRect().right })), frame: { x: frame.left, y: frame.top + scrollY, width: frame.width, height: frame.height } }; };
+    const bars = id => [...document.querySelectorAll('#graph-' + id + ' .bar-row')].map(row => { const scale = row.querySelector('.bar').getBoundingClientRect().width; return { name: row.querySelector('.bar-name').textContent, value: row.querySelector('.bar-value').textContent, parts: [...row.querySelectorAll('.bar i')].map(part => parseFloat(part.style.width)), tip: row.dataset.tip }; });
+    const table = id => [...document.querySelectorAll('#graph-' + id + ' tbody tr')].map(row => [...row.cells].map(cell => cell.textContent));
+    return { reach: plot('reach'), stations: plot('stations'), classes: bars('classes'), speeds: bars('speeds'), tables: { reach: table('reach'), stations: table('stations'), classes: table('classes'), speeds: table('speeds') }, width: document.documentElement.clientWidth };
+  })()`);
+  // A line's scale is read off the axis: the label of a tick and its height give the value of a height.
+  const lineOff = (graph, line, values) => { const top = graph.ticks.at(-1), perUnit = top.at / top.value; return Math.max(...values.map((value, k) => Math.abs(line[k] - value * perUnit))); };
+  const offs = [lineOff(drawn.reach, drawn.reach.lines[0], reach.open.meters.map(m => m / MILE)), lineOff(drawn.reach, drawn.reach.lines[1], reach.closed.meters.map(m => m / MILE)),
+    lineOff(drawn.stations, drawn.stations.lines[0], stations.meters.map(m => m / stations.total.meters * 100))];
+  check(`${tag}: the lines pass through every value on the scale their axis shows`, offs.every(off => off < 0.02) && drawn.reach.lines.every(line => line.length === reach.open.meters.length), `largest gap ${Math.max(...offs).toFixed(3)}% of the graph's height, ${reach.open.meters.length} points per line`);
+  const ends = drawn.reach.ends;
+  check(`${tag}: the lines' end labels show the last values, do not touch and stay on the page`, ends.map(end => end.text).join() === [reach.open.shown.at(-1), reach.closed.shown.at(-1)].join() && drawn.stations.ends[0].text === stations.share_shown.at(-1)
+    && ends[0].bottom <= ends[1].top + 0.5 && [...ends, ...drawn.stations.ends].every(end => end.right <= drawn.width), ends.map(end => end.text).join(', '));
+  const longest = Math.max(...classes.map(row => row.meters));
+  const near = classes.every((row, i) => drawn.classes[i].name === row.label && drawn.classes[i].value === row.within.share_shown && Math.abs(drawn.classes[i].parts[0] - row.within.share * 100) < 0.01 && Math.abs(drawn.classes[i].parts[0] + drawn.classes[i].parts[1] - 100) < 0.01 && drawn.classes[i].tip.includes(row.within.shown));
+  const posted = classes.every((row, i) => drawn.speeds[i].name === row.label && drawn.speeds[i].value === row.posted.share_shown && Math.abs(drawn.speeds[i].parts[0] - row.posted.meters / longest * 100) < 0.01 && Math.abs(drawn.speeds[i].parts[1] - row.default.meters / longest * 100) < 0.01);
+  check(`${tag}: the bars have the lengths and labels of their classes`, near && posted, `${classes.length} classes, twice`);
+  const perMinute = 60 / reach.step_seconds, minutes = [...Array(reach.budget_seconds / 60 + 1).keys()];
+  check(`${tag}: the tables hold the same numbers`, JSON.stringify(drawn.tables) === JSON.stringify({
+    reach: minutes.map(m => [String(m), reach.open.shown[m * perMinute], reach.closed.shown[m * perMinute], reach.lost_shown[m * perMinute]]),
+    stations: minutes.map(m => [String(m), stations.share_shown[m * perMinute], stations.shown[m * perMinute], stations.beyond_shown[m * perMinute]]),
+    classes: classes.map(row => [row.label, row.shown, row.within.shown, row.within.share_shown]), speeds: classes.map(row => [row.label, row.shown, row.posted.shown, row.posted.share_shown]) }));
+
+  // The reading line: a pointer in the middle of the graph reads 4:00, and the arrow keys move it.
+  const tip = name => evaluate(cdp, `(() => { const box = document.querySelector('[data-graph="${name}"] .box'), tip = box.querySelector('.tip'), shape = tip.getBoundingClientRect(); return getComputedStyle(tip).display !== 'none' ? { text: tip.innerText.replace(/\\s+/g, ' ').trim(), left: shape.left, right: shape.right } : null; })()`);
+  await evaluate(cdp, "document.querySelector('[data-graph=\"reach\"]').scrollIntoView({ block: 'center', behavior: 'instant' })");
+  const middle = await evaluate(cdp, "(() => { const r = document.querySelector('[data-graph=\"reach\"] .box').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+  if (viewport.mobile) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [middle] });
+  else await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: middle.x, y: middle.y });
+  await pause(150);
+  const read = await tip('reach'), expected = ['4:00', reach.open.shown[half], reach.closed.shown[half], reach.lost_shown[half]];
+  check(`${tag}: the reading line shows every value at the pointer`, !!read && expected.every(text => read.text.includes(text)) && read.left >= 0 && read.right <= drawn.width, read ? read.text : 'no reading');
+  if (!viewport.mobile) await shotElement(cdp, `${tag}-graph-reading`, 'graph-reach');
+  if (viewport.mobile) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  else {
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 4 });
+    await pause(100);
+    const gone = await tip('reach');
+    await evaluate(cdp, "document.querySelector('.numbers summary').focus()");
+    for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });   // back to the graph before it
+    for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+    const keyed = await tip('reach');
+    await evaluate(cdp, 'document.activeElement.blur()');
+    check(`${tag}: the reading line leaves with the pointer and moves with the arrow keys`, gone === null && !!keyed && keyed.text.includes(reach.open.shown[half - 1]) && (await tip('reach')) === null, keyed ? keyed.text : 'no reading after an arrow key');
+  }
+}
+
 function contextFrame(contexts, id) {
   for (const [frame, context] of contexts) if (context === id) return frame;
   return null;
@@ -301,7 +388,7 @@ async function shot(cdp, name, top) {
   if (top !== null) await evaluate(cdp, `window.scrollTo({ top: ${top}, behavior: 'instant' })`);
   await pause(250);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-  writeFileSync(join(SHOTS, name + '.png'), Buffer.from(data, 'base64'));
+  writeFileSync(join(SHOTS, (PUBLISHED ? 'published-' : '') + name + '.png'), Buffer.from(data, 'base64'));
 }
 
 // The whole of one element, beyond the viewport if need be.
@@ -312,11 +399,11 @@ async function shotElement(cdp, name, id) {
   const pad = 16;
   const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + 2 * pad, height: box.height + 2 * pad, scale: 1 };
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: true });
-  writeFileSync(join(SHOTS, name + '.png'), Buffer.from(data, 'base64'));
+  writeFileSync(join(SHOTS, (PUBLISHED ? 'published-' : '') + name + '.png'), Buffer.from(data, 'base64'));
 }
 
 main().then(() => {
   const failed = results.filter(result => !result.ok).length;
-  console.log(`\n${results.length - failed} passed, ${failed} failed; screenshots in outputs/report-checks/`);
+  console.log(`\n${results.length - failed} passed, ${failed} failed${PUBLISHED ? ', published copy' : ''}${ONLY.length ? ', ' + ONLY.join(', ') : ''}; screenshots in outputs/report-checks/`);
   process.exit(failed ? 1 : 0);
 }, error => { console.error('check_report: ' + error.message); process.exit(2); });

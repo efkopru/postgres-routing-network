@@ -43,6 +43,16 @@ Open the [local gallery](portfolio-screenshots/index.html) to inspect or downloa
 
 Road data © OpenStreetMap contributors (ODbL); fire station locations from City of Dallas Open Data. Keep the attribution and the modeled free-flow qualifier with the figures. They are produced maps, not screenshots of an operational GIS application.
 
+## Map and report
+
+| Piece | Content |
+| --- | --- |
+| [Interactive map](https://efkopru.github.io/postgres-routing-network/) | Drive time from City Hall, road near fire stations and the bridge closure on one pan-and-zoom map. A time slider with a graph sets the limit, up to 8 modeled minutes; pointing at a road shows its name and modeled time |
+| [Report](https://efkopru.github.io/postgres-routing-network/report/) | Key findings, four graphs with their numbers as tables, the map, the six figures, the method, the checks and the limits |
+| [Report as PDF](docs/report/dallas-road-network-report.pdf) | The same report on 13 US Letter pages, with a picture of the map in place of the live one |
+
+The four graphs: road within reach of City Hall by minute with the I-35E bridges open and closed; road near a fire station by minute; the same by road class; and where the speeds come from. They repeat the qualifier of the figures: modeled free-flow times, not response times or measured travel times.
+
 ## Evidence map
 
 | Claim | Source |
@@ -50,7 +60,7 @@ Road data © OpenStreetMap contributors (ODbL); fire station locations from City
 | Directed graph and seconds-based costs | `create_routing_network.sql` |
 | Ordered geometry, reachable vertices and partial-edge reach | Routing functions, `find_shortest_path.sql`, `sql/reachable_nodes.sql`, `sql/reachable_edges.sql` |
 | OpenStreetMap import rules | `tools/import_osm_roads.py`, `tests/test_osm_import.py` |
-| Dallas results | `sql/dallas_examples.sql`, `tools/figures/`, `portfolio-screenshots/figure-data/`, `tools/interactive_map/` (interactive map of figures 04 to 06); fire stations loaded by `tools/load_fire_stations.py` |
+| Dallas results | `sql/dallas_examples.sql`, `tools/figures/`, `portfolio-screenshots/figure-data/`, `tools/report/graph-data.json` (the report's graphs), `tools/interactive_map/` (interactive map of figures 04 to 06); fire stations loaded by `tools/load_fire_stations.py` |
 | Synthetic demonstration | `sql/demo_roads.sql`, `tests/test_network.sql` |
 | Traffic observation collection | `flow.py`, `sql/traffic_schema.sql` |
 | Executed validation | `VALIDATION.md` |

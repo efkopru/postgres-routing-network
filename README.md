@@ -6,10 +6,11 @@ Travel times are **modeled free-flow times** from posted speed limits or documen
 
 ## Real roads: Dallas from OpenStreetMap
 
-Road data is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/). See the [six figures](portfolio-screenshots/index.html) and the [interactive map](https://efkopru.github.io/postgres-routing-network/).
+Road data is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/). See the [interactive map](https://efkopru.github.io/postgres-routing-network/), the [report](https://efkopru.github.io/postgres-routing-network/report/) with its graphs (also as a [PDF](docs/report/dallas-road-network-report.pdf)), and the [six figures](portfolio-screenshots/index.html).
 
 - 112,519 OSM ways became 184,020 edges of a directed graph, joined at 133,497 vertices; 5,229.8 miles of drivable road lie inside the city limits, counting each side of a divided road.
 - From the node nearest City Hall, 1,671.2 miles of road are within 8 modeled minutes.
+- Speed limits are posted on 29.0% of the in-city road length; the rest uses a default for its road class.
 - One call from all 59 numbered City of Dallas fire stations: 4,838.2 of the 5,229.8 in-city miles (92.5%) are within 4 modeled minutes of the nearest station.
 - Closing the five open segments of I-35E's Trinity River bridges (inside a rolled-back transaction; the reversible express lanes are closed in both runs) cuts the 8-minute reach from 1,671.2 to 1,511.8 miles (−159.4 miles, −9.5%).
 
@@ -41,8 +42,8 @@ The model omits turn and vehicle restrictions, junction delays, signals, departu
 
 ## License
 
-The code is released under the [BSD 2-Clause License](LICENSE). The license covers the code only. The figures and their recorded numbers are produced from OpenStreetMap data and carry its attribution: © OpenStreetMap contributors. The map's simplified road data in `docs/data/` is derived from OpenStreetMap and offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
+The code is released under the [BSD 2-Clause License](LICENSE). The license covers the code only. The figures, the report and their recorded numbers are produced from OpenStreetMap data and carry its attribution: © OpenStreetMap contributors. The map's simplified road data in `docs/data/` is derived from OpenStreetMap and offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
 
 ## More detail
 
-[DETAILS.md](DETAILS.md) keeps the complete write-up, including the whole demonstration and the Python tests. See also [VALIDATION.md](VALIDATION.md), [PUBLICATION.md](PUBLICATION.md) and [how the map is built](tools/interactive_map/README.md).
+[DETAILS.md](DETAILS.md) keeps the complete write-up, including the whole demonstration and the Python tests. See also [VALIDATION.md](VALIDATION.md), [PUBLICATION.md](PUBLICATION.md), [how the map is built](tools/interactive_map/README.md) and [how the report is built](tools/report/README.md).

@@ -1,0 +1,10 @@
+{
+ "built": "2026-12-24",
+ "html_sha256": "2c4c1355e7153356bc29d2ff7b4faf80a2f97e3db11276f8c2d019db1f2c8dfa",
+ "pdf": {
+  "file": "dallas-road-network-report.pdf",
+  "sha256": "5716e759fd1cde36283daf9a1a1f032077ab933feab5751b5f2984d8c711e6d8",
+  "pages": 13,
+  "printed_from_sha256": "2c4c1355e7153356bc29d2ff7b4faf80a2f97e3db11276f8c2d019db1f2c8dfa"
+ }
+}
