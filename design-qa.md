@@ -50,9 +50,17 @@ Current set: six figures computed from the Dallas, Texas OpenStreetMap network, 
 - Figure 06: five open bridge segments closed (the reversible express lanes are closed in both runs); "from unrounded times" beside the time changes; "US 67 · Marvin D Love Freeway" naming as in figure 04; a legend row for roads beyond the reach; return-trip and compute-time wording; italic water labels.
 - All figures: the footer date reads "Dec. 6, 2026"; darker attribution text.
 
+## Credit line, December 25, 2026
+
+- All figures: the footer ends with "© 2026 Esad Kopru" before the figure number. The six were drawn again for it from the same network (figures 05 and 06 from their saved routing rows) and compared with the earlier ones pixel by pixel: figures 01 and 03 differ only in the footer; in the other four the map's antialiasing also differs, by at most 13 of 255 steps and nearly everywhere by 2 or less, because the database returns the streets in no fixed order. Every recorded number stayed the same.
+
 ## Known limits
 
 - Figure 05: the shaded areas are outlined at full size but still faint in the 438-pixel thumbnail; the "Downtown" label is omitted because its point sits among station markers; thin orange lines are about 2.6:1 against the map surface, so the bars, legend and labels carry the same information.
 - Figure 06: the callout box covers about 1.3 miles of a still-reached freeway south-east of downtown.
 - Figure 01: one deck junction lies about 1 foot from two crossing rings in the data, so at full size its diamond sits inside them; the legend explains the symbols.
 - The gallery's keyboard viewer was not re-tested in a browser; its script is unchanged and the static render was checked.
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

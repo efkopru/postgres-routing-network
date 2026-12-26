@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Reachable synthetic vertices within 20 seconds. A graph result, not a polygon,
 -- road-coverage surface or current-traffic service area.
 WITH origin AS (

@@ -374,5 +374,6 @@
       "rule": "kit.scale_bar(frame): the longest of 0.25/0.5/1/2/5/10/20/50 mi within 170 px, or of 10 to 1,000 ft when a quarter mile does not fit"
     }
   },
-  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md"
 }

@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Mapping rules of the OpenStreetMap importer, on small synthetic OSM records."""
 
 import unittest

@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Execute only in a dedicated synthetic test database after installing
 -- create_routing_network.sql and sql/traffic_schema.sql.
 -- psql -v ON_ERROR_STOP=1 -f tests/test_network.sql

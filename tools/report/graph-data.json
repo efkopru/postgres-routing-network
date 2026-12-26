@@ -1,6 +1,7 @@
 {
  "format": 1,
- "generated_utc": "2026-12-24T23:27:28+00:00",
+ "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md",
+ "generated_utc": "2026-12-25T20:08:11+00:00",
  "network_built_at": "2026-12-07 11:36:44.560344-06",
  "software": {
   "PostgreSQL": "18.4",

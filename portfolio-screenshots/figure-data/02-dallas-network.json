@@ -123,7 +123,7 @@
       "shown": "40 mph"
     }
   ],
-  "rendered_at": "2026-12-07T21:58:50+00:00",
+  "rendered_at": "2026-12-25T20:02:19+00:00",
   "network_built_at": "2026-12-07T11:36:44.560344-06:00",
   "network_road_count": 184020,
   "city": {
@@ -428,5 +428,6 @@
       "rule": "kit.scale_bar(frame, max_px=120)"
     }
   },
-  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md"
 }

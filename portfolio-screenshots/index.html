@@ -1,10 +1,15 @@
-<!doctype html>
+<!DOCTYPE html>
+<!-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+     SPDX-License-Identifier: BSD-2-Clause AND CC-BY-4.0
+     The first license covers the code, the second the text and the pictures. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Road Network Building | Portfolio Figures</title>
+  <meta name="author" content="Esad Kopru">
+  <meta name="copyright" content="© 2026 Esad Kopru">
   <link rel="stylesheet" href="gallery.css">
 </head>
 <body>
@@ -12,6 +17,7 @@
   <header class="masthead">
     <div class="eyebrow">DALLAS, TEXAS / POSTGRESQL + POSTGIS + PGROUTING</div>
     <h1>Road Network Building</h1>
+    <p class="byline">By Esad Kopru</p>
     <p class="intro">Six figures computed from the Dallas, Texas street network in OpenStreetMap: how roads become a directed, costed graph, and what routing and drive-time reach show on it. Lengths in miles (feet at block scale), speeds in mph; all times are modeled free-flow times.</p>
     <div class="collection-meta" aria-label="Collection specifications">
       <span class="badge">OpenStreetMap roads</span>
@@ -100,7 +106,10 @@
     </article>
   </main>
 
-  <footer class="page-footer">Road data © OpenStreetMap contributors (ODbL), Geofabrik Texas extract of Dec. 6, 2026; fire stations from City of Dallas Open Data. Modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays. Local review gallery; not deployed.</footer>
+  <footer class="page-footer">
+    <p><strong>© 2026 Esad Kopru.</strong> You may reuse a figure under <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, which requires you to credit Esad Kopru, link to <a href="https://github.com/efkopru/postgres-routing-network">the project</a> and say what you changed. Keep the road data credit as well. <a href="https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md">Terms and ready-made credit lines</a>.</p>
+    <p>Road data © OpenStreetMap contributors (ODbL), Geofabrik Texas extract of Dec. 6, 2026; fire stations from City of Dallas Open Data. Modeled free-flow times from posted or class-default speeds, with no traffic, signals or turn delays. Local review gallery; not deployed.</p>
+  </footer>
 
   <dialog id="image-viewer" aria-labelledby="viewer-title" aria-describedby="viewer-caption">
     <div class="viewer-header"><div><span id="viewer-position" class="viewer-position"></span><h2 id="viewer-title"></h2></div><button id="close-viewer" class="control" type="button" autofocus>Close</button></div>

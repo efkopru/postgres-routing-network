@@ -1,3 +1,5 @@
+/* Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+   SPDX-License-Identifier: BSD-2-Clause */
 :root{--ink:#101126;--muted:#43505d;--accent:#1b64be;--chip:#e0e9f0;--line:#d9e1e8;--canvas:#f2f5f8;--white:#fff;--focus:#1b64be}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -12,6 +14,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offs
 .masthead{padding:64px 0 40px}
 .eyebrow,.card-number{font-size:12px;letter-spacing:.13em;font-weight:700;color:var(--accent)}
 h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(32px,4vw,52px);font-weight:400;letter-spacing:-.035em;line-height:1.1;margin:14px 0 18px}
+.byline{margin:0 0 14px;font-weight:600}
 .intro{max-width:740px;font-size:18px;color:var(--muted);margin:0 0 24px}
 .collection-meta{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;color:var(--muted);font-size:13px}
 .badge{padding:5px 12px;background:var(--chip);color:var(--ink);border-radius:5px;font-weight:700}
@@ -28,6 +31,7 @@ h2{font-size:21px;line-height:1.25;letter-spacing:-.015em;margin:9px 0 12px}
 .caption{font-size:14px;color:var(--muted);margin:0 0 20px}
 .card-links{display:flex;gap:12px 24px;flex-wrap:wrap;font-size:13px;font-weight:700}
 .page-footer{padding:32px 0 44px;font-size:12px;color:var(--muted)}
+.page-footer p{margin:0 0 8px;max-width:110ch}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 body.viewer-open{overflow:hidden}
 dialog{width:min(1420px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 48px);margin:auto;padding:20px 24px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);overflow:auto}

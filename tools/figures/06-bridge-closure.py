@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Figure 06 · Closure scenario: close I-35E's Trinity River bridges, rebuild, rerun, roll back.
 
 Uses the routing input contract's closed code on the real Dallas network:

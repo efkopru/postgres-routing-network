@@ -744,18 +744,18 @@
         "candidates": 239
       }
     },
-    "runtime_s": 106.1,
+    "runtime_s": 40.8,
     "step_seconds": {
-      "origin": 0.1,
-      "reachable_edges_480s": 4.0,
-      "band_split": 0.4,
-      "cross_checks_and_whole_edges": 36.1,
-      "city_limits": 9.4,
-      "farthest_points": 0.5,
-      "inset_search": 1.5,
-      "map_layers": 0.7,
-      "label_placement": 53.3,
-      "inset_and_copy": 0.1
+      "origin": 0.2,
+      "reachable_edges_480s": 5.6,
+      "band_split": 0.3,
+      "cross_checks_and_whole_edges": 16.2,
+      "city_limits": 4.0,
+      "farthest_points": 0.2,
+      "inset_search": 0.9,
+      "map_layers": 0.4,
+      "label_placement": 13.0,
+      "inset_and_copy": 0.0
     }
   },
   "queries": {
@@ -825,5 +825,6 @@
       "rule": "longest of 1,000, 500, 250, 200, 100, 50 ft under 130 px"
     }
   },
-  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md"
 }

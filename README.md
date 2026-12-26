@@ -1,5 +1,7 @@
 # Road Network Building with PostGIS and pgRouting
 
+By **Esad Kopru** · [Interactive map](https://efkopru.github.io/postgres-routing-network/) · [Report](https://efkopru.github.io/postgres-routing-network/report/) · [Credit and reuse](CREDITS.md)
+
 A PostgreSQL workflow for building a directed road graph, calculating travel-time costs, finding shortest paths, and measuring how much of the network is reachable within a time budget, including partially reachable streets. It runs on the real Dallas, Texas street network from OpenStreetMap and on an eight-segment synthetic fixture used by the tests. A separate Python collector stores TomTom traffic observations for future matching and cost-model development.
 
 Travel times are **modeled free-flow times** from posted speed limits or documented class defaults. **Traffic-adjusted routing and isochrone polygons are not implemented**: drive-time reach is reported as road length and drawn along the streets, not as an area boundary.
@@ -40,10 +42,24 @@ docker run -d --name routing-demo -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=$e
 
 The model omits turn and vehicle restrictions, junction delays, signals, departure-time routing, verified traffic matching, and isochrone polygons. The Dallas run shows the workflow at city scale; it is not a measured travel-time study or a production deployment.
 
-## License
+## Credit and reuse
 
-The code is released under the [BSD 2-Clause License](LICENSE). The license covers the code only. The figures, the report and their recorded numbers are produced from OpenStreetMap data and carry its attribution: © OpenStreetMap contributors. The map's simplified road data in `docs/data/` is derived from OpenStreetMap and offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
+© 2026 **Esad Kopru**. You may reuse any part of this project if you credit Esad Kopru; each license makes that a condition:
+
+- **Code**: [BSD 2-Clause License](LICENSE). Keep the notice "Copyright (c) 2026, Esad Kopru" with the license text.
+- **Documents, figures, graphs, the report, and the text and pictures of the map**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Name Esad Kopru, link to the source and the license, and say what you changed.
+- **Map data** in `docs/data/`, derived from OpenStreetMap: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Keep the notices in the files.
+
+[CREDITS.md](CREDITS.md) has ready-made credit lines. To cite the project:
+
+> Kopru, Esad (2026). Road Network Building with PostGIS and pgRouting. https://github.com/efkopru/postgres-routing-network
+
+The figures, the graphs, the report and their recorded numbers are produced from OpenStreetMap data, so they also carry its credit: © OpenStreetMap contributors. Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
 
 ## More detail
 
 [DETAILS.md](DETAILS.md) keeps the complete write-up, including the whole demonstration and the Python tests. See also [VALIDATION.md](VALIDATION.md), [PUBLICATION.md](PUBLICATION.md), [how the map is built](tools/interactive_map/README.md) and [how the report is built](tools/report/README.md).
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

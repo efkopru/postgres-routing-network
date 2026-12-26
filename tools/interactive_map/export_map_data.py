@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Export the data files of the interactive Dallas drive-time map from PostGIS.
 
 Writes four JSON files to outputs/dallas-map/data/ (format: README.md in this
@@ -106,7 +108,7 @@ LABELS = [("place", "Downtown"), ("lake", "White Rock Lake"), ("river", RIVER), 
           ("lake", "Mountain Creek Lake"), ("place", "Lake Highlands"), ("place", "Las Colinas")]
 RIVER_LABEL_AT = (-96.875, 32.797)           # an empty stretch west of downtown (figure 06's reach map)
 
-MAP_CREDIT = "© OpenStreetMap contributors"
+MAP_CREDIT = kit.credits.ROAD_DATA
 LICENSE_LINKS = [{"text": "OpenStreetMap copyright", "href": "https://www.openstreetmap.org/copyright"},
                  {"text": "Open Database License (ODbL) 1.0", "href": "https://opendatacommons.org/licenses/odbl/"}]
 AP_MONTHS = ("Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec.")
@@ -1548,7 +1550,7 @@ def network_records(network: Network, city: dict) -> tuple[list[dict], dict]:
               "zero_length_edges": sum(1 for line in network.lines if len(line) == 2 and line[0] == line[1])}
     header = {"format": FORMAT, "file": "network", "edges": counts["edges"], "vertices": counts["vertices"],
               "lon0": network.lon0, "lat0": network.lat0, "step": STEP,
-              "records": [record["name"] for record in records]}
+              "records": [record["name"] for record in records], "credit": kit.credits.DATA_CREDIT}
     return [header] + records, counts
 
 
@@ -1624,10 +1626,11 @@ def export(reuse: bool, out_dir: Path) -> None:
         pieces[name] = len(parts)
     reach_file.insert(0, {"format": FORMAT, "file": "reach", "pieces": pieces, "fraction_steps": FRACTION_STEPS,
                           "time_scale": TIME_SCALE, "not_reached": NOT_REACHED, "no_station": NO_STATION,
-                          "records": [record["name"] for record in reach_file]})
+                          "records": [record["name"] for record in reach_file], "credit": kit.credits.DATA_CREDIT})
     context_counts = {kind: sum(1 for record in context if record["kind"] == kind)
                       for kind in ("water", "river", "city_limit")}
-    context_file = [{"format": FORMAT, "file": "context", "counts": context_counts, "decimals": 5}] + context
+    context_file = [{"format": FORMAT, "file": "context", "counts": context_counts, "decimals": 5,
+                     "credit": kit.credits.DATA_CREDIT}] + context
 
     credit = (f"{kit.ATTRIBUTION}, Geofabrik {snapshot['region']} extract of {snapshot['extract_date_shown']}. "
               "The simplified road data used by this page is offered under the same license. "
@@ -1647,9 +1650,11 @@ def export(reuse: bool, out_dir: Path) -> None:
         "scenarios.stations": station["meta"],
         "scenarios.closure": closure["meta"],
         "labels": labels,
-        "credits": {"map": MAP_CREDIT, "statement": credit, "links": LICENSE_LINKS},
+        "credits": {"author": kit.credits.AUTHOR, "notice": kit.credits.NOTICE, "terms": kit.credits.TERMS,
+                    "map": MAP_CREDIT, "statement": credit, "links": LICENSE_LINKS},
     }
-    meta_file = [{"format": FORMAT, "file": "meta", "generated_utc": generated, "records": list(meta)}]
+    meta_file = [{"format": FORMAT, "file": "meta", "generated_utc": generated, "records": list(meta),
+                  "credit": kit.credits.DATA_CREDIT}]
     meta_file += [{"name": name, "value": value} for name, value in meta.items()]
 
     # 4. checks, then files

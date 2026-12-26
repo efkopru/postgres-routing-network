@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Figure 04 · Drive-time reach: how far 2, 4, 6 and 8 modeled minutes reach from Dallas City Hall.
 
 One call to routing.reachable_edges(ARRAY[v], 480) returns every directed piece

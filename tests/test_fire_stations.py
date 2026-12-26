@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Fire-station GeoJSON parsing for tools/load_fire_stations.py (no database needed)."""
 import unittest
 

@@ -1,6 +1,7 @@
 {
   "title": "Road network portfolio figures, Dallas, Texas",
-  "generated_at_utc": "2026-12-07T22:06:00+00:00",
+  "credit": "\u00a9 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md",
+  "generated_at_utc": "2026-12-25T20:08:11+00:00",
   "render": {
     "css_viewport": [
       1600,
@@ -37,63 +38,63 @@
     "pgRouting": "4.0.1"
   },
   "kit": {
-    "tools/figures/kit.py": "c0b931b8c83d48045a367a5a36a03835d8f84d0f65c2ca52369a43a44355b05f",
-    "tools/figures/style.css": "5f1636ec239661bfe88eba09d29e2e300785e4fde08278e28405406315a2d405"
+    "tools/figures/kit.py": "4aa5654f3589b133af77532104d052de377508137b3757c296208f282480214a",
+    "tools/figures/style.css": "c7a43a468f939d4d1fbaab419b379e0df28d6108f49d32c27590bc5428fe74ff"
   },
   "figures": [
     {
       "file": "png/01-graph-building.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "c16942ce207391b1284893728d7467182b2b16cbba0fc2bbb82a37ac13f5bd09",
-      "figure_data_sha256": "5ea8b48656d6f9ea051eecbdaff0a3f8201dc699b21b7cbdbc78f9867febcfda",
+      "png_sha256": "ea1945f304c6f4255df8e6187350fcddd21bc0dcd9a19a94f441c69901bcc6db",
+      "figure_data_sha256": "a209a1454b8d2c3a775c17f96c6cdebd5dc3a2f751fa05326b4576a338ae5135",
       "script": "tools/figures/01-graph-building.py",
-      "script_sha256": "28260f21ac589e59199922e5192b6aad56c55917fd5fcbd9324c42aa63d01d65"
+      "script_sha256": "e3a9348d735c6d73882b60153a6fe9eece7aa22a56cd6f3be3499c4f473d427c"
     },
     {
       "file": "png/02-dallas-network.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "baadc410b998d187b2c1c3f1ba9c380d1068a5c9a9a30d93db76b6d3e51da6e7",
-      "figure_data_sha256": "0349a894c6a1ca805b7065c4209321e5f0a366dbffa3b65e7737bd279d22f218",
+      "png_sha256": "9ee6782369380d37ac0d6e8b5de4fde09763713d59981aba8fcc47b13de03de8",
+      "figure_data_sha256": "ca5c72a383c0fa8da725e8e4d30a070e6b11afc8cebbc6414641b62789679aaa",
       "script": "tools/figures/02-dallas-network.py",
-      "script_sha256": "8dcb267f5c61bee12ef0ee5e42a3cf4edb6c963cfc056c2d6c14f8df5dcef7e9"
+      "script_sha256": "c2dec2db2312ddf9247b3a7e98a0032ef7bdacfc7463e4dc7f8144815bd7fcef"
     },
     {
       "file": "png/03-one-way-return.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "7896c275b15b46a14de2f836c589ed70aa7a2073b38408fc09b02c4aba86b879",
-      "figure_data_sha256": "baf12c624dd901f0d01bb290f49b326d5ddf0d6950b5cbca45586b78577d5056",
+      "png_sha256": "d9cf06890e90225daaf7584d602c4d58684273169c05e2d6f16cbdf2d1166786",
+      "figure_data_sha256": "1166088711c18945c9d86f1ff043e11f112cfcdc43766fdb79fc408ff9cb93b4",
       "script": "tools/figures/03-one-way-return.py",
-      "script_sha256": "fb6b9a1699a23687d416c0f90ec877ecd576dc1c4de93748c012993ee8fcf7c6"
+      "script_sha256": "8c7a753b274adbfb4ff8905ee76079bcb16aaaf417058c5de78f4763c8b35e32"
     },
     {
       "file": "png/04-drive-time.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "4aa82a73ca06ef442d46226bae91a02f7a31f3110859c1de7e1a55b8b2ab96a5",
-      "figure_data_sha256": "f7b744b47d9322b5e35d01aaf8a7b69e6d60a755dada2741d68abee1b09d1cfe",
+      "png_sha256": "3a0d925ae10c22a4556f46038c8add5b6f04a0f3bb31a73d71252bd33585bc1c",
+      "figure_data_sha256": "6830e6e3465058970949246b81c4fc9971e25a62a3189972372d81b2c2bec8ec",
       "script": "tools/figures/04-drive-time.py",
-      "script_sha256": "052c03dfcef3a24340d7f336212b9bf070a0c9cb9f37141dac21930ecff2eb29"
+      "script_sha256": "84f81be49cef8409510f92d16e2b36f48213721d9b1c8ebbb3c6d84205ff4fc7"
     },
     {
       "file": "png/05-fire-station-reach.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "1b5616b7fbf94708b0b71dfa2b0f97c9f822c39735180b15c210796b383ad625",
-      "figure_data_sha256": "dcc3c2ec40b3d1abfed7f997d7a825f4123a08757677588730ba9cb9876cc204",
+      "png_sha256": "d06a719294618b81795446ee3cd543653afed6d3d6b1eae7b5044423057e0a44",
+      "figure_data_sha256": "6399e9ad28aeb16077390dd5a18ee0b2c36c212905563f5fdfb3a9dd1d54f824",
       "script": "tools/figures/05-fire-station-reach.py",
-      "script_sha256": "85cbbd69f91a72e45148fb5983cb7098442dcea8465192043da40e26148978da"
+      "script_sha256": "84b09581570297ccbea3c91b27d3ab5d78c61307f81f7ea63c0d973fbc8ff12e"
     },
     {
       "file": "png/06-bridge-closure.png",
       "width": 2400,
       "height": 1350,
-      "png_sha256": "7ddd9eb3a42f15ca1acbb01f5d4d59ef59529c4236c9a83d57d3581f52278539",
-      "figure_data_sha256": "d591c1bfb911331b5b612538c5b0eb89abeb3ae7cf086729770d8297458d2414",
+      "png_sha256": "592cdbd3e09904aaa20b166396725931ee215278b7b4b5901b7841945f48a309",
+      "figure_data_sha256": "a3b445e9ef8037c6be46721d64ce3688d77135257e34eba4abe008908274a7e6",
       "script": "tools/figures/06-bridge-closure.py",
-      "script_sha256": "5139e4c55bc8c889ccbc0dc4669f0da54facd759d83f537d381baaa3994eccac"
+      "script_sha256": "3eee5289c357677d320bf37375bf7f3f449c9cc6e6090be1f4503877a680b26c"
     }
   ]
 }

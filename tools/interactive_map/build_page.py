@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Build the interactive Dallas drive-time map page from its source and its data.
 
 Reads the page source (page/index.html in this folder, one HTML document with

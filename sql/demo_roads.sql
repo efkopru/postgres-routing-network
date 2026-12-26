@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Wholly synthetic coordinates and attributes. Use a dedicated demo database.
 -- Run with psql -v ON_ERROR_STOP=1 --single-transaction -f sql/demo_roads.sql.
 -- Reruns accept exactly this fixture; any other existing input is rejected.

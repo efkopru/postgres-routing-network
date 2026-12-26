@@ -1,3 +1,5 @@
+/* Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+   SPDX-License-Identifier: BSD-2-Clause */
 /* Shared frame for the Dallas portfolio figures: 1600x900 CSS px rendered at
    1.5x to 2400x1350 PNG. Colors follow the validated figure palette in
    kit.py (PALETTE); text always uses ink tokens, never series colors. */

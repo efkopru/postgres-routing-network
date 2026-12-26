@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Load the City of Dallas fire-station points into ref.fire_stations.
 
 Figure 05 and the fire-station query in sql/dallas_examples.sql read this

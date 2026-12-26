@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this work, credit Esad Kopru as below. CREDITS.md has the terms and ready-made credit lines."
+type: software
+title: "Road Network Building with PostGIS and pgRouting"
+abstract: >-
+  A PostgreSQL workflow that builds a directed road graph, calculates travel-time costs, finds shortest paths and
+  measures drive-time reach, run on the Dallas, Texas street network from OpenStreetMap with modeled free-flow times.
+  With an interactive map, a report and six figures.
+authors:
+  - family-names: Kopru
+    given-names: Esad
+    alias: efkopru
+date-released: 2026-12-08
+license: BSD-2-Clause
+repository-code: "https://github.com/efkopru/postgres-routing-network"
+url: "https://efkopru.github.io/postgres-routing-network/"
+keywords:
+  - PostgreSQL
+  - PostGIS
+  - pgRouting
+  - OpenStreetMap
+  - road network
+  - drive time
+  - Dallas

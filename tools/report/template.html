@@ -1,9 +1,18 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+     SPDX-License-Identifier: BSD-2-Clause AND CC-BY-4.0
+     The first license covers the code, the second the text and the pictures. -->
 <html lang="en" data-appearance="auto" data-theme="light">
 <head>
 <meta charset="utf-8">
 <title>Dallas road network report</title>
 <meta name="description" content="{{description}}">
+<meta name="author" content="{{author}}">
+<meta name="copyright" content="{{notice}}">
+<meta name="citation_title" content="{{report_title}}">
+<meta name="citation_author" content="{{author_inverted}}">
+<meta name="citation_publication_date" content="{{citation_date}}">
+<meta name="citation_pdf_url" content="{{site_report}}{{pdf_file}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <script>
@@ -56,6 +65,7 @@ code { font: 400 .92em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
   margin: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .11em; text-transform: uppercase; color: var(--muted);
 }
 h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 var(--font-display); text-wrap: balance; }
+.byline { margin: 14px 0 0; font-size: 19px; font-weight: 600; }
 .summary { margin: 18px 0 0; font-size: 19px; line-height: 1.55; }
 .meta { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .toc { margin-top: 22px; }
@@ -223,6 +233,8 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   border-radius: 4px; font-size: 13px; line-height: 1.4; color: var(--ink); background: var(--page); box-shadow: 0 0 0 1px var(--hair), 0 4px 14px rgba(0, 0, 0, .14); pointer-events: none;
 }
 
+.drawn { display: flex; flex-direction: column; min-width: 0; }
+.graph-credit { margin: auto 0 0 !important; padding-top: 10px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .numbers { margin-top: 14px; font-size: 14px; }
 .numbers > summary { width: max-content; padding: 6px 0; cursor: pointer; font: 600 16px/1.2 var(--font-display); }
 .numbers > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -282,7 +294,7 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
 /* Print and the PDF: US Letter on its side, so that a figure fills the width of a page. */
 @page {
   size: 11in 8.5in; margin: .55in .6in .65in;
-  @bottom-left { content: "Dallas road network report"; font: 8.5pt var(--font-body, sans-serif); color: #43505d; }
+  @bottom-left { content: "Dallas road network report · {{notice}}"; font: 8.5pt var(--font-body, sans-serif); color: #43505d; }
   @bottom-right { content: counter(page) " of " counter(pages); font: 8.5pt var(--font-body, sans-serif); color: #43505d; }
 }
 @media print {
@@ -302,8 +314,9 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   h1, h3 { white-space: pre-wrap; }
   .part > h2, .method > summary h2 { padding-top: 4pt; }
   .masthead { padding: 0 0 14pt; border: 0; }
-  h1 { margin-top: 10pt; max-width: 26ch; font-size: 34pt; }
-  .measure > .summary { font-size: 12.5pt; line-height: 1.5; }
+  h1 { margin-top: 8pt; max-width: 26ch; font-size: 32pt; }
+  .measure > .byline { margin-top: 6pt; font-size: 12.5pt; }
+  .measure > .summary { margin-top: 6pt; font-size: 12pt; line-height: 1.45; }
   .measure > .meta { font-size: 10pt; }
   .eyebrow { font-size: 8.5pt; }
   .measure { max-width: 7.4in; }
@@ -329,7 +342,7 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   .graph .caption { font-size: 9.5pt; line-height: 1.42; }
   .graph-key { margin-top: 7pt; font-size: 9pt; }
   .plot, .bars { margin-top: 9pt; font-size: 8.5pt; }
-  .box { height: 1.95in; margin-right: .72in; }
+  .box { height: 1.72in; margin-right: .72in; }
   .x-axis, .axis-title { margin-right: .72in !important; }
   .x-axis, .bar-axis, .axis-title, .bar-head { font-size: 8.5pt; }
   .end-text { font-size: 11pt; }
@@ -341,7 +354,8 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   .bar-value { font-size: 11pt; }
   .bar-head, .bar-row, .bar-axis, .bar-rules { grid-template-columns: 1.45in minmax(0, 1fr) .45in; gap: 0 8pt; }
   .bars .axis-title { margin: 0 .57in 0 1.56in !important; }
-  .numbers { margin-top: 9pt; font-size: 8.5pt; }
+  .graph-credit { padding-top: 5pt; font-size: 8.5pt; }
+  .numbers { margin-top: 7pt; font-size: 8.5pt; }
   .numbers::details-content { display: block; height: auto; content-visibility: visible; }
   .numbers table { margin: 0; }
   .numbers th, .numbers td { padding-top: 2.6pt; padding-bottom: 2.6pt; }
@@ -366,14 +380,16 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
   .method > summary { padding: 0; }
   .method > summary::after { display: none; }
   .method::details-content { display: block; height: auto; content-visibility: visible; }
-  .method-body, #checks .measure { max-width: none; padding: 0; columns: 2; column-gap: .45in; }
-  .method-body p, #checks p { break-inside: avoid; }
-  #checks, #limits, #sources { padding-top: 16pt; break-before: auto; }
+  .method-body, #checks .measure, .limits.measure, #credit .measure { max-width: none; padding: 0; columns: 2; column-gap: .45in; }
+  .method-body p, #checks p, #credit p, .limits li { break-inside: avoid; }
+  #checks, #limits, #credit, #sources { padding-top: 12pt; break-before: auto; }
   #limits { break-before: page; padding-top: 0; }
   .measure > p, .limits li { font-size: 10.5pt; }
+  .limits.measure { padding-left: 0; }
+  .limits li { margin: 0 0 6pt 1.2em; }
   .sources { max-width: none; font-size: 9.5pt; }
-  .sources li { padding: 5pt 0; break-inside: avoid; }
-  .sources a[href^="http"]:not(.url)::after { content: " (" attr(href) ")"; }
+  .sources li { padding: 4pt 0; break-inside: avoid; }
+  .sources a[href^="http"]:not(.url)::after, #credit a[href^="http"]::after { content: " (" attr(href) ")"; }
   .addresses { margin: 10pt 0 0; font-size: 10pt; }
 }
 </style>
@@ -394,6 +410,7 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
     </div>
     <h1>Routing the Dallas street network with PostGIS and pgRouting</h1>
     <div class="measure">
+      <p class="byline">{{byline}}</p>
       <p class="summary">{{summary}}</p>
       <p class="meta">{{snapshot}}<span class="print-only">{{built}}</span></p>
     </div>
@@ -411,6 +428,7 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
         <li><a href="#method">Method</a></li>
         <li><a href="#checks">Checks</a></li>
         <li><a href="#limits">Limits</a></li>
+        <li><a href="#credit">Credit and reuse</a></li>
         <li><a href="#sources">Sources</a></li>
       </ul>
     </nav>
@@ -498,14 +516,23 @@ h1 { margin: 22px 0 0; max-width: 32ch; font: 600 clamp(34px, 5.2vw, 54px)/1.04 
     </ul>
   </section>
 
+  <section class="part" id="credit" aria-labelledby="credit-title">
+    <h2 id="credit-title">Credit and reuse</h2>
+    <div class="measure">
+      <p>{{reuse}}</p>
+      <p>{{cite}}</p>
+      <p>{{terms}}</p>
+    </div>
+  </section>
+
   <section class="part" id="sources" aria-labelledby="sources-title">
-    <h2 id="sources-title">Sources and credits</h2>
+    <h2 id="sources-title">Sources</h2>
     <ul class="sources measure">
 {{sources}}
     </ul>
   </section>
 
-  <p class="page-foot">{{built}}</p>
+  <p class="page-foot">{{notice}}. {{built}}</p>
 </main>
 
 <script type="application/json" id="graph-data">{{graph_data}}</script>

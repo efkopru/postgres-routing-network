@@ -1,3 +1,5 @@
+// Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+// SPDX-License-Identifier: BSD-2-Clause
 // Prints the published report, docs/report/index.html, to docs/report/dallas-road-network-report.pdf.
 // Node 24 and Chrome, no dependencies: the DevTools Protocol over WebSocket. Run publish_report.py first.
 //
@@ -10,6 +12,7 @@
 // address reaches the file. The picture of the map is taken from docs/index.html in its drive-time view; it stays
 // as it is unless it is missing or --map asks for a new one, because the basemap's tiles change from day to day.
 // The run ends with an error when a local address or a user name is found anywhere in the PDF.
+// The browser names no author in a PDF or a picture, so the author's credit (tools/credit.xmp) is written into both.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -28,6 +31,7 @@ const PUBLIC = 'https://efkopru.github.io/postgres-routing-network/';
 const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(path => path && existsSync(path));
+const CREDIT = readFileSync(join(ROOT, 'tools', 'credit.xmp'), 'utf8'), AUTHOR = /<dc:creator><rdf:Seq><rdf:li>([^<]+)</.exec(CREDIT)[1];
 const FIGURE_QUALITY = 0.9, PICTURE_QUALITY = 90;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const COMMAND_LIMIT_MS = 30000;     // a browser command that takes longer ends the run
@@ -95,8 +99,46 @@ async function takePicture(page, site) {
   if (await page.run('window.__dallasMap.basemapMode') !== 'tiles') throw new Error('the basemap did not load, so the picture of the map would lack it; try again');
   await pause(3000);
   const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: PICTURE_QUALITY });
-  writeFileSync(PICTURE, Buffer.from(data, 'base64'));
+  writeFileSync(PICTURE, creditedJpeg(Buffer.from(data, 'base64'), 'Dallas Drive-Time Map'));
   console.log(`wrote docs/report/figures/${basename(PICTURE)} (${statSync(PICTURE).size.toLocaleString('en-US')} bytes)`);
+}
+
+// The credit as an XMP packet, the block that picture software, PDF readers and search engines read.
+const packet = title => Buffer.from(CREDIT.replace('{{title}}', title.replace(/&/g, '&amp;').replace(/</g, '&lt;')), 'utf8');
+
+function creditedJpeg(jpeg, title) {
+  const body = Buffer.concat([Buffer.from('http://ns.adobe.com/xap/1.0/\0', 'latin1'), packet(title)]), head = Buffer.alloc(4);
+  head.writeUInt16BE(0xffe1, 0); head.writeUInt16BE(body.length + 2, 2);
+  const at = jpeg.readUInt16BE(2) === 0xffe0 ? 4 + jpeg.readUInt16BE(4) : 2;      // after the JFIF header, which comes first
+  return Buffer.concat([jpeg.subarray(0, at), head, body, jpeg.subarray(at)]);
+}
+
+// Adds the author and the packet to a PDF the way the format provides for: new versions of two objects and one new
+// object after the end of the file, with a cross-reference table that points back to the first one.
+function creditedPdf(pdf) {
+  const trailer = /trailer\s*<<\/Size (\d+)\s*\/Root (\d+) 0 R\s*\/Info (\d+) 0 R>>\s*startxref\s+(\d+)\s+%%EOF\s*$/.exec(pdf.toString('latin1', Math.max(0, pdf.length - 2048)));
+  if (!trailer) throw new Error('the PDF does not end as expected, so the author could not be added; nothing written');
+  const [size, root, info, start] = trailer.slice(1).map(Number);
+  const dictionary = number => {
+    const at = pdf.indexOf(`\n${number} 0 obj\n<<`), end = pdf.indexOf('>>\nendobj', at);
+    if (at < 0 || end < 0) throw new Error(`object ${number} of the PDF was not found; nothing written`);
+    return pdf.toString('latin1', pdf.indexOf('<<', at), end);
+  };
+  const facts = dictionary(info), title = /\/Title \(([^()\\]+)\)/.exec(facts)?.[1], xmp = packet(title || 'Dallas road network report');
+  const objects = [
+    [info, Buffer.from(`${facts}\n/Author (${AUTHOR})>>`, 'latin1')],
+    [root, Buffer.from(`${dictionary(root)}\n/Metadata ${size} 0 R>>`, 'latin1')],
+    [size, Buffer.concat([Buffer.from(`<</Type /Metadata\n/Subtype /XML\n/Length ${xmp.length}>>\nstream\n`, 'latin1'), xmp, Buffer.from('\nendstream', 'latin1')])],
+  ].sort((one, other) => one[0] - other[0]);
+  const parts = [pdf, Buffer.from('\n', 'latin1')], table = [];
+  let at = pdf.length + 1;
+  for (const [number, body] of objects) {
+    const object = Buffer.concat([Buffer.from(`${number} 0 obj\n`, 'latin1'), body, Buffer.from('\nendobj\n', 'latin1')]);
+    table.push(`${number} 1\n${String(at).padStart(10, '0')} 00000 n \n`);
+    parts.push(object); at += object.length;
+  }
+  parts.push(Buffer.from(`xref\n${table.join('')}trailer\n<</Size ${size + 1}\n/Root ${root} 0 R\n/Info ${info} 0 R\n/Prev ${start}>>\nstartxref\n${at}\n%%EOF\n`, 'latin1'));
+  return Buffer.concat(parts);
 }
 
 // Runs in the page, right before it is printed.
@@ -161,7 +203,7 @@ async function main() {
     const pieces = [];
     for (let piece = null; !piece || !piece.eof;) { piece = await page.send('IO.read', { handle: stream, size: 1 << 20 }); pieces.push(Buffer.from(piece.data, piece.base64Encoded ? 'base64' : 'latin1')); }
     page.close();
-    const pdf = Buffer.concat(pieces), text = readable(pdf);
+    const pdf = creditedPdf(Buffer.concat(pieces)), text = readable(pdf);
     const user = userInfo().username, leaks = ['file:', '127.0.0.1', 'localhost', homedir(), ...(user.length > 2 ? [user] : [])].filter(word => text.toLowerCase().includes(word.toLowerCase()));
     if (leaks.length) throw new Error(`the PDF holds ${leaks.map(word => (word === user || word === homedir() ? 'the user name' : word)).join(', ')}; nothing written`);
     const pages = (text.match(/\/Type\s*\/Page\b(?!s)/g) || []).length;

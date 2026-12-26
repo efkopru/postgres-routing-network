@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Deliberately commented template. Adapt to the licensed source's actual schema
 -- and documented one-way codes, speed fields, access rights and connectivity.
 -- Never infer undocumented one-way codes or invent a default speed.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """The interactive map's page source and its build step (no database, no browser)."""
 import contextlib
 import io
@@ -14,7 +16,7 @@ PAGE = build_page.PAGE
 REMOTE_HOSTS = {"cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
                 "tiles.openfreemap.org", "basemap.nationalmap.gov", "imagery.nationalmap.gov"}
 # Hosts the page only links to: in its credits, and the published report.
-LINK_HOSTS = {"openfreemap.org", "www.openmaptiles.org", "www.openstreetmap.org", "www.usgs.gov", "efkopru.github.io"}
+LINK_HOSTS = {"openfreemap.org", "www.openmaptiles.org", "www.openstreetmap.org", "www.usgs.gov", "efkopru.github.io", "creativecommons.org"}
 APPEARANCES = ("auto", "light", "dark")
 BASEMAPS = ("light", "dark", "imagery")
 # Every map color role; each basemap tone has to define all of them.
@@ -80,7 +82,7 @@ class PageSourceTests(unittest.TestCase):
         self.assertRegex(self.css, r"html, body \{ height: 100%;")
 
     def test_remote_resources_come_only_from_the_allowed_hosts_at_pinned_versions(self):
-        urls = re.findall(r"https?://[^\s\"'<>)]+", self.page)
+        urls = re.findall(r"https?://[^\s\"'<>)]+", re.sub(r"<!--.*?-->", "", self.page, flags=re.S))
         self.assertEqual({re.match(r"https?://([^/]+)", url).group(1) for url in urls}, REMOTE_HOSTS | LINK_HOSTS)
         self.assertTrue(all(url.startswith("https://") for url in urls))
         for url in urls:                                   # a host of the credits is linked, never loaded from

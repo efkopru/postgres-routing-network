@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Download a drivable OpenStreetMap road extract for one city from Overpass.
 
 The default target is the City of Dallas, Texas (Wikidata Q16557). Raw

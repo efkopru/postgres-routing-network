@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Synthetic fixture: road length reachable from A within 15 seconds, including
 -- the partial edges cut where the budget runs out. At the fixture's 36 km/h
 -- (22.4 mph, 10 m/s) every permitted branch reaches 492 feet (exactly 150 m):

@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Example queries on the Dallas OpenStreetMap network loaded by
 -- tools/import_osm_roads.py. Times are modeled free-flow seconds from posted
 -- speed limits or documented class defaults: no traffic, signals or turns.

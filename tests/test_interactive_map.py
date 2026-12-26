@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Pure helpers of the interactive map's data exporter, on small synthetic values (no database)."""
 import base64
 from datetime import date

@@ -1,6 +1,20 @@
 # Validation record
 
-Three local runs and a hosted database run are recorded here. On December 24, 2026 the hosted run tested the SQL on two versions of the database software, and a local run checked the report, its graphs and the map's time limit; the December 7, 2026 local run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 local run validated the synthetic fixture and the collector. The local runs used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+Four local runs and a hosted database run are recorded here. On December 25, 2026 a local run checked the author's credit on every page, document and file. On December 24, 2026 the hosted run tested the SQL on two versions of the database software, and a local run checked the report, its graphs and the map's time limit; the December 7, 2026 local run added the OpenStreetMap import, partial-edge reach and the Dallas figures; the October 6, 2026 local run validated the synthetic fixture and the collector. The local runs used an isolated temporary PostgreSQL cluster on Windows. No existing operational database or TomTom account was used.
+
+## December 25, 2026: credit and reuse terms
+
+The credit of the author, Esad Kopru, was added to every page, figure, document, data file and code file, with the terms in [CREDITS.md](CREDITS.md). The checks ran locally on Windows 11 with Python 3.11.6, Node.js 24.15.0 and Google Chrome 159, against the Dallas database of December 7, whose stored network was only read.
+
+| Check | Result |
+| --- | --- |
+| Python tests | 186 passed: the 176 earlier tests and 10 for the credit (`tests/test_credits.py`). In throwaway copies the credit was taken out or changed in 13 places, one at a time; the new tests noticed each one |
+| Code files | 46 files got the copyright notice as a comment. The parsed Python code was the same before and after; the SQL files, the SQL tests and the integration check ran on a new local database with the synthetic roads |
+| Figures | Drawn again with the credit in the footer. Every recorded number is the same as before. Compared pixel by pixel, two figures differ only in the footer; the other four also differ in the map's antialiasing, by at most 13 of 255 steps |
+| Map data (`export_map_data.py --reuse-routing`) | 94 of 94 checks passed; apart from the notice in each header, the author in `credits` and the time stamps, the four files hold the same records as before |
+| Map in the browser (`check_page.mjs`) | 179 checks passed. New ones: the author under the title and beside the reuse terms, and at 390 and 320 px a credit line that leaves the scale bar free. The scale bar had stood under that line on narrow screens since the map was published; it now moves above it as intended |
+| Report in the browser (`check_report.mjs`) | 53 checks passed on the local copy and 53 on the published copy over a local web server, three of them new: the author under the title, under each graph, with the terms and at the end |
+| PDF (`print_report.mjs`) | 13 pages; every page was looked at. The author, the copyright notice and the license stand in its properties, and the notice at the foot of each page |
 
 ## December 24, 2026: hosted database checks
 
@@ -26,7 +40,7 @@ The report was published with four graphs and a PDF, and the interactive map got
 | Map export (`export_map_data.py --reuse-routing`) | 94 of 94 checks passed; 21 of them are new and hold the curves of road length by time limit to the figures' recorded values. `context.json`, `network.json` and `reach.json` are byte for byte the files published on December 8; `meta.json` gained the curves |
 | Curves against the database | At six limits that no figure records (0:45, 1:45, 3:15, 4:30, 5:45 and 7:15), fresh `routing.reachable_edges` calls from the City Hall node gave the curve's road length to the millimeter |
 | Graph data (`export_graph_data.py`) | 15 totals compared with the figures' recorded values; the largest difference is 0.05 m (2 inches) |
-| Map in the browser (`check_page.mjs`) | 180 checks passed. New ones: at seven limits per view, the slider, the sentence beside it, the legend and the map's filters agree with `meta.json`; the road drawn at five limits adds up to 99.67% to 99.78% of the curves in all three views (the drawn lines are simplified); a block crossed at 4:00 is colored up to the cut and bare past it; the slider works by key, pointer and button |
+| Map in the browser (`check_page.mjs`) | 174 checks passed, in three runs side by side. New ones: at seven limits per view, the slider, the sentence beside it, the legend and the map's filters agree with `meta.json`; the road drawn at five limits adds up to 99.67% to 99.78% of the curves in all three views (the drawn lines are simplified); a block crossed at 4:00 is colored up to the cut and bare past it; the slider works by key, pointer and button |
 | Report in the browser (`check_report.mjs`) | 50 checks passed on the local copy and 50 on the published copy over a local web server, at 1440, 834 and 390 px: the graphs' lines and bars against their numbers, the labels, the tables, the reading line under the pointer and with the arrow keys, the PDF link, and the earlier checks of the figures, the embedded map, the appearance and the print styles |
 | PDF (`print_report.mjs`) | 13 US Letter pages in landscape, printed from the published page. Every page was looked at. Its 19 bookmarks are the page's 19 headings, after a first version showed some of them doubled or with a space missing. No local path, local address or user name was found in it, its compressed parts included |
 | Python tests | 176 passed: the 154 earlier tests, 8 for the curves and the time limit, and 14 for the graphs, the published report and its PDF |
@@ -180,3 +194,7 @@ These hosted jobs did not connect to a database or call TomTom. Until the [hoste
 No live API response, real-road import, real-world route accuracy, traffic matching, polygon isochrone, large-network performance, or hosted deployment was validated. Hosted Python results do not establish Linux database compatibility or compatibility with other database versions.
 
 The temporary cluster was stopped after validation; it and local logs are excluded from publication. No original operational dataset was modified. The credential-pattern check is limited to common key formats and is not a comprehensive secret detector.
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

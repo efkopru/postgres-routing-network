@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """The report's graphs, drawn at build time as HTML and inline SVG.
 
 A line graph's SVG is stretched to its box while its lines keep their width, and every label is HTML placed by

@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Read-only checks. Components describe undirected connectivity and cannot
 -- prove directed reachability, legal turns or correct grade separation.
 SELECT routing.require_current_network();

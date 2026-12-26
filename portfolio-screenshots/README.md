@@ -19,9 +19,11 @@ Open [index.html](index.html) in a browser to review the collection. Select any 
 
 Copy the individual PNG files from `png/` into the portfolio's image directory. Keep their 16:9 proportions, set image width to 100% of the available frame, and use `object-fit: contain` when a fixed frame is required. The gallery preserves each complete image without cropping or stretching.
 
-Use the captions above and the alternative text in [captions.json](captions.json). Keep the data credits and the modeled free-flow qualifier with the figures: road data © OpenStreetMap contributors (ODbL), fire station locations from City of Dallas Open Data, and times from posted or class-default speeds with no traffic, signals or turn delays. Figure 05 shows road length within a drive time, not response times or service coverage.
+Use the captions above and the alternative text in [captions.json](captions.json). Keep the credits and the modeled free-flow qualifier with the figures: © 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), road data © OpenStreetMap contributors (ODbL), fire station locations from City of Dallas Open Data, and times from posted or class-default speeds with no traffic, signals or turn delays. Figure 05 shows road length within a drive time, not response times or service coverage.
 
 `index.html`, `gallery.css`, and `captions.json` form a self-contained local gallery with no external fonts, libraries, or network dependencies. This gallery has not been deployed.
+
+Every figure shows both credits and carries the author, the copyright notice and the license inside the PNG file, so they stay with a copy. A crop that loses the footer needs them in its caption; [CREDITS.md](../CREDITS.md) has the line to use.
 
 ## Sources and reproduction
 
@@ -38,6 +40,10 @@ The HTML pages behind the PNGs are written to `pages/`, which Git ignores; rerun
 
 ## Visual checks
 
-Every figure was looked at full size and as a 438-pixel gallery thumbnail after its final render, and each was checked independently for data and for design; [design-qa.md](../design-qa.md) is the review record. All six PNGs are 2400 × 1350. Every map carries a scale bar in miles or feet and the OpenStreetMap attribution; the smallest text is 12 CSS pixels; no metric unit appears in any figure. Colors come from one validated palette: blue and orange for a two-way comparison, a four-step blue ramp for drive-time bands, red only for a closed road.
+Every figure was looked at full size and as a 438-pixel gallery thumbnail after its final render, and each was checked independently for data and for design; [design-qa.md](../design-qa.md) is the review record. All six PNGs are 2400 × 1350. Every map carries a scale bar in miles or feet and the OpenStreetMap attribution, and every footer the credit of Esad Kopru; the smallest text is 12 CSS pixels; no metric unit appears in any figure. Colors come from one validated palette: blue and orange for a two-way comparison, a four-step blue ramp for drive-time bands, red only for a closed road.
 
 The gallery page was rebuilt from `captions.json`, and a headless Chrome render of it at 1440 pixels wide shows all six cards with their captions and links.
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](../CREDITS.md).

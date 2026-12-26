@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Build the Dallas road network report: the results, four graphs, the interactive map and the six figures.
 
 Writes, into outputs/ (or the folder given with --out), the local copy:
@@ -17,6 +19,7 @@ Every number on the page comes from these files and is never typed by hand:
     portfolio-screenshots/provenance.json          data sources, the OpenStreetMap snapshot, software versions
     tools/report/graph-data.json                   the graphs' numbers, written by export_graph_data.py
     VALIDATION.md                                  the date and the versions of the hosted database checks
+    tools/credits.py                               the author, the year and the license of the credit
 
 Reader-facing prose lives in template.html and in TEXT below; neither holds a digit, so a number on the
 page can only come from a source (tests/test_report.py checks both). The labels of the graphs' axes are the
@@ -40,6 +43,7 @@ from typing import NamedTuple
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools import credits  # noqa: E402
 from tools.report import graphs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,8 +55,7 @@ RECORD = ROOT / "VALIDATION.md"
 OUT_DIR = ROOT / "outputs"
 DOCS_DIR = ROOT / "docs" / "report"
 
-SITE = "https://efkopru.github.io/postgres-routing-network/"
-REPOSITORY = "https://github.com/efkopru/postgres-routing-network"
+SITE, REPOSITORY = credits.SITE, credits.REPOSITORY
 PDF_FILE = "dallas-road-network-report.pdf"
 MAP_PICTURE = "interactive-map.jpg"     # a picture of the map for print, taken by print_report.mjs
 
@@ -84,6 +87,13 @@ TEXT = {
                "mph, and all times are modeled free-flow times.",
     "snapshot": "Geofabrik Texas extract of {snapshot} · modeled free-flow times",
     "built": "Report built {date}.",
+    "byline": "By {author}",
+    "reuse": "<strong>{notice}.</strong> You may quote, copy or adapt the text, the graphs and the figures of this report under "
+             "<a rel=\"license\" href=\"{license_url}\">{license}</a>, {license_name}. The license requires you to credit "
+             "{author}, link to this report, name the license and say what you changed. Keep the road data credit as well.",
+    "terms": "Terms and ready-made credit lines: <a href=\"{terms}\">CREDITS.md</a>",
+    "cite": "Cite this report as: <span class=\"citation\">{citation}</span>",
+    "graph_credit": "Graph: {notice}. Road data: {road_data}.",
     "figure_step": "Figure {number} · {step}",
     "figure_link": "Figure {number}",
     "graph_step": "Graph {number} · {step}",
@@ -577,7 +587,7 @@ def graph_html(name: str, graph: dict) -> str:
         f'        <div class="graph-text"><p class="eyebrow">{say("graph_step", number=number, step=TEXT[f"g_{name}_step"])}</p>',
         f'        <h3 id="graph-{name}-title">{graph["title"]}</h3>',
         f'        <p class="caption">{graph["caption"]}</p>{graph["key"]}</div>',
-        f'        {graph["plot"]}',
+        f'        <div class="drawn">{graph["plot"]}<p class="graph-credit">{say("graph_credit", notice=credits.NOTICE, road_data=credits.ROAD_DATA)}</p></div>',
         f'        <details class="numbers"><summary>{TEXT["numbers"]}</summary>{graph["table"]}</details>',
         f"        {explore}".rstrip(),
         "      </section>",
@@ -689,7 +699,14 @@ def render(sources: dict, theme: dict, built: dt.date, template: str, layout: La
         "graph_data": graphs.script_json({name: graph["reading"] for name, graph in drawn.items() if "reading" in graph}),
         "hosted": TEXT["hosted"].format(date=esc(day(hosted["date"])), **setups),
         "map": esc(layout.map), "map_picture": esc(f"{layout.figures}/{MAP_PICTURE}"), "record": esc(layout.record),
-        "site": SITE, "site_report": SITE + "report/", "repository": REPOSITORY,
+        "site": SITE, "site_report": credits.SITE_REPORT, "repository": REPOSITORY,
+        "author": esc(credits.AUTHOR), "author_inverted": esc(credits.AUTHOR_INVERTED), "notice": esc(credits.NOTICE),
+        "report_title": esc(credits.REPORT), "pdf_file": PDF_FILE, "citation_date": built.strftime("%Y/%m/%d"),
+        "byline": say("byline", author=credits.AUTHOR),
+        "terms": say("terms", terms=credits.TERMS),
+        "reuse": say("reuse", notice=credits.NOTICE, author=credits.AUTHOR, license=credits.LICENSE,
+                     license_name=credits.LICENSE_NAME, license_url=credits.LICENSE_URL),
+        "cite": say("cite", citation=credits.citation(credits.REPORT, credits.SITE_REPORT)),
         "pdf_link": f'<a class="button" href="{PDF_FILE}">Download the PDF</a>' if with_pdf else "",
         "neighbor_limit": say("neighbor_limit", station=v["neighbor"], municipality=v["neighbor_town"],
                               distance=v["neighbor_distance"], threshold=v["threshold"]),

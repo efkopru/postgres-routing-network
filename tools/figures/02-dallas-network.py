@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """02 / 06 · Travel-time costs: the City of Dallas street network as a costed, directed graph.
 
 The map colors every road inside the City of Dallas limits by its modeled

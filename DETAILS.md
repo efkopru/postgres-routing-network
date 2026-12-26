@@ -1,5 +1,7 @@
 # Road Network Building with PostGIS and pgRouting: full details
 
+By **Esad Kopru**
+
 This file keeps the project's complete write-up; [README.md](README.md) has the short summary.
 
 
@@ -174,9 +176,19 @@ The model omits turn and vehicle restrictions, junction delays, signals, departu
 
 This source package excludes road datasets, API responses, credentials, and database dumps; the OpenStreetMap extract and the City of Dallas fire-station layer used by figure 05 stay in ignored `data/`, and the local builds of the map and the report stay in ignored `outputs/`. The published map in `docs/` carries its simplified road data, and `docs/report/` holds the published report and its PDF. Original files and hashes are preserved locally in ignored `.local-original/`. Historical runtime notes were not reproduced and are not benchmarks. Publication is described in [PUBLICATION.md](PUBLICATION.md).
 
-## License
+## Credit and reuse
 
-The code is released under the [BSD 2-Clause License](LICENSE). The license covers the code only. The figures, the report and their recorded numbers are produced from OpenStreetMap data and carry its attribution: © OpenStreetMap contributors. The map's simplified road data in `docs/data/` is derived from OpenStreetMap and offered under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
+© 2026 **Esad Kopru**. You may reuse any part of this project if you credit Esad Kopru; each license makes that a condition:
+
+- **Code**: [BSD 2-Clause License](LICENSE). Keep the notice "Copyright (c) 2026, Esad Kopru" with the license text.
+- **Documents, figures, graphs, the report, and the text and pictures of the map**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Name Esad Kopru, link to the source and the license, and say what you changed.
+- **Map data** in `docs/data/`, derived from OpenStreetMap: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/). Keep the notices in the files.
+
+[CREDITS.md](CREDITS.md) has ready-made credit lines. To cite the project:
+
+> Kopru, Esad (2026). Road Network Building with PostGIS and pgRouting. https://github.com/efkopru/postgres-routing-network
+
+The figures, the graphs, the report and their recorded numbers are produced from OpenStreetMap data, so they also carry its credit: © OpenStreetMap contributors. Fire station locations come from City of Dallas Open Data. The map loads MapLibre GL JS and its basemaps (OpenFreeMap, © OpenMapTiles, data from OpenStreetMap; USDA and USGS, The National Map: Orthoimagery) from their own hosts.
 
 ## References
 
@@ -186,3 +198,7 @@ The code is released under the [BSD 2-Clause License](LICENSE). The license cove
 - [PostGIS geography length](https://postgis.net/docs/ST_Length.html)
 - [TomTom Flow Segment Data](https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-flow/flow-segment-data)
 - [TomTom Incident Details](https://docs.tomtom.com/traffic-api/documentation/tomtom-maps/v1/traffic-incidents/incident-details)
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

@@ -1,5 +1,7 @@
 {
   "project": "Road Network Building with PostGIS and pgRouting",
+  "author": "Esad Kopru",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0",
   "width": 2400,
   "height": 1350,
   "aspect_ratio": "16:9",

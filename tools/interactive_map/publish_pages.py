@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Copy the built map into docs/, the folder GitHub Pages publishes.
 
 GitHub Pages serves docs/ from the main branch at

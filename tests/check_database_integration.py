@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Opt-in real-database checks; requires an unchanged, empty-observation demo.
 
 Set ROUTING_TEST_DSN to a dedicated synthetic database with the SQL installed.

@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Import an Overpass road extract into routing.roads and rebuild the graph.
 
 Input is the directory written by tools/fetch_osm.py. The import keeps the

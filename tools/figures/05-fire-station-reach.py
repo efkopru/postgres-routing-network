@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Figure 05 · Multi-origin reach: Dallas road length within 4 modeled minutes
 of the nearest City of Dallas fire station.
 

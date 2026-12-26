@@ -1,3 +1,5 @@
+// Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+// SPDX-License-Identifier: BSD-2-Clause
 // Checks the built Dallas drive-time map page in headless Chrome over the DevTools Protocol.
 // No dependencies: Node 22 or later brings fetch and WebSocket.
 //
@@ -618,6 +620,10 @@ async function timingChecks(browser, size, label, loads) {
   check(`${label}: every load draws the map within 10 s and every view switch finishes within 5 s`, slowestLoad < 10000 && slowestSwitch < 5000, `slowest load ${slowestLoad} ms, slowest switch ${slowestSwitch} ms`);
 }
 
+// The author's credit as a visitor sees it: under the title, and with the reuse terms at the end of the panel.
+const AUTHOR_SHOWN = `(() => { const byline = document.querySelector('header .byline'), reuse = document.getElementById('reuse');
+  return { byline: byline.textContent === 'By Esad Kopru' && byline.checkVisibility(), reuse: !!reuse && reuse.checkVisibility(), text: reuse ? reuse.innerText : '', links: reuse ? [...reuse.querySelectorAll('a:not([target])')].map(a => a.getAttribute('href')) : [] }; })()`;
+
 async function desktopChecks(browser, meta, source) {
   section(`Single file at ${DESKTOP.width}x${DESKTOP.height}`);
   const ownFile = pathToFileURL(SINGLE_FILE).href;
@@ -647,12 +653,15 @@ async function desktopChecks(browser, meta, source) {
   const most = Math.max(...Object.values(counts.features));
   check('the map sources hold one feature per time step and road tier, not one per edge', most <= 128, `features per source: ${JSON.stringify(counts.features)}`);
   check('without the tile basemap the style has no sprite, glyphs or text layer, and its only remote sources are the two imagery services', counts.sources === 'usgs-imagery,usgs-naip' && !counts.glyphs && !counts.sprite && counts.symbols === 0, counts.sources);
-  const controls = await page.evaluate('(() => { const q = s => document.querySelector(s); return { zoomIn: !!q(".maplibregl-ctrl-zoom-in"), zoomOut: !!q(".maplibregl-ctrl-zoom-out"), compass: !!q(".maplibregl-ctrl-compass"), scale: q(".maplibregl-ctrl-scale") ? q(".maplibregl-ctrl-scale").textContent : "", reset: q("#reset-view") ? q("#reset-view").textContent : "", attribution: q(".maplibregl-ctrl-attrib") ? q(".maplibregl-ctrl-attrib").textContent.trim() : "", link: q(".maplibregl-ctrl-attrib a") ? q(".maplibregl-ctrl-attrib a").getAttribute("href") : "", tabindex: window.__dallasMap.map.getCanvas().tabIndex, maxZoom: window.__dallasMap.map.getMaxZoom() }; })()');
+  const controls = await page.evaluate('(() => { const q = s => document.querySelector(s); return { zoomIn: !!q(".maplibregl-ctrl-zoom-in"), zoomOut: !!q(".maplibregl-ctrl-zoom-out"), compass: !!q(".maplibregl-ctrl-compass"), scale: q(".maplibregl-ctrl-scale") ? q(".maplibregl-ctrl-scale").textContent : "", reset: q("#reset-view") ? q("#reset-view").textContent : "", attribution: q(".maplibregl-ctrl-attrib") ? q(".maplibregl-ctrl-attrib").textContent.trim() : "", links: [...document.querySelectorAll(".maplibregl-ctrl-attrib a")].map(a => a.getAttribute("href")).join(" "), tabindex: window.__dallasMap.map.getCanvas().tabIndex, maxZoom: window.__dallasMap.map.getMaxZoom() }; })()');
   check('zoom buttons without a compass, an imperial scale, "Reset view" and the attribution are on the map',
-    controls.zoomIn && controls.zoomOut && !controls.compass && /\b(mi|ft)$/.test(controls.scale) && controls.reset === 'Reset view' && controls.attribution === `Road data ${meta.credits.map}` && controls.link === meta.credits.links[0].href,
+    controls.zoomIn && controls.zoomOut && !controls.compass && /\b(mi|ft)$/.test(controls.scale) && controls.reset === 'Reset view' && controls.attribution === `${meta.credits.notice} | Road data ${meta.credits.map}` && controls.links === `${meta.credits.terms} ${meta.credits.links[0].href}`,
     `scale "${controls.scale}", attribution "${controls.attribution}"`);
   check('the map canvas takes keyboard focus and the highest zoom is 17', controls.tabindex === 0 && controls.maxZoom === 17);
   const credits = await page.evaluate('(() => { const c = document.getElementById("credits"); return { text: c.innerText, links: [...c.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.getAttribute("target")]), method: document.getElementById("method").textContent }; })()');
+  const author = await page.evaluate(AUTHOR_SHOWN);
+  check('the author is named under the title and in the panel, with the license, the terms and no blank target', author.byline && author.reuse
+    && author.links.join(' ') === `https://creativecommons.org/licenses/by/4.0/ ${meta.credits.terms}` && author.text.startsWith(`${meta.credits.notice}. You may reuse`) && author.text.includes(`credit ${meta.credits.author}, link to this page`), JSON.stringify(author));
   check('the licensing statement and its two plain links are in the panel', plain(credits.text).includes(plain(meta.credits.statement)) && meta.credits.links.every(link => credits.links.some(([href, target]) => href === link.href && target === null)));
   check('the credits name the basemap sources with their two links', ['OpenFreeMap', 'OpenMapTiles', 'USDA and USGS', 'The National Map', 'U.S. Geological Survey, National Geospatial Program'].every(word => credits.text.includes(word))
     && ['https://openfreemap.org/', 'https://www.usgs.gov/programs/national-geospatial-program/national-map'].every(href => credits.links.some(link => link[0] === href)));
@@ -1007,7 +1016,7 @@ async function desktopChecks(browser, meta, source) {
 }
 
 // The page with its tile basemaps: appearance, basemap switching, credit line, stored choices.
-async function basemapChecks(browser) {
+async function basemapChecks(browser, meta) {
   section(`Single file at ${DESKTOP.width}x${DESKTOP.height} with tile basemaps: appearance and basemap`);
   const ownFile = pathToFileURL(SINGLE_FILE).href;
   const page = await browser.newPage(DESKTOP, { ownFile });
@@ -1023,14 +1032,14 @@ async function basemapChecks(browser) {
       note: [...document.querySelectorAll("#panel-drive-time .basemap-roads")].every(el => el.getClientRects().length > 0) && [...document.querySelectorAll("#panel-drive-time .own-roads")].every(el => el.getClientRects().length === 0) }; })()`);
   // Waits until the tiles of the area in view are drawn (the sources take up a new camera with the next frame), 15 s at most.
   const settle = () => page.evaluate('new Promise(resolve => { const m = window.__dallasMap.map, began = Date.now(); const look = () => (m.areTilesLoaded() && !m.isMoving()) || Date.now() - began > 15000 ? requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))) : setTimeout(look, 100); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(look, 150))); })');
-  const OFM_LINE = `Road data © OpenStreetMap contributors | ${OFM_CREDIT}`;
+  const OFM_LINE = `${meta.credits.notice} | Road data © OpenStreetMap contributors | ${OFM_CREDIT}`;
 
   await scheme('dark');
   await page.open(ownFile);
   let now = await stateNow();
   check('auto appearance, system dark: the page and the basemap start dark, with tile basemaps', now.appearance === 'auto' && now.theme === 'dark' && now.dataTheme === 'dark' && now.scheme === 'dark' && now.page === 'rgb(17, 22, 28)'
     && now.basemap === 'dark' && now.mode === 'tiles' && now.dark && !now.light && !now.imagery && now.darkLabels > 5 && now.lightLabels === 0 && now.tone === 'dark' && now.radioAppearance === 'auto' && now.radioBasemap === 'dark', JSON.stringify(now).slice(0, 300));
-  check('dark basemap: the credit line names the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
+  check('dark basemap: the credit line names the author, the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
   check('with a tile basemap the legend has the note on roads without color instead of the gray-road row', now.note);
   await settle();
   await page.screenshot('tiles-dark.png');
@@ -1039,7 +1048,7 @@ async function basemapChecks(browser) {
   await page.waitFor('window.__dallasMap.theme === "light" && window.__dallasMap.basemap === "light"', 'the page to follow the system setting');
   now = await stateNow();
   check('auto appearance follows the system setting while the page is open, and the basemap follows it', now.dataTheme === 'light' && now.scheme === 'light' && now.page === 'rgb(255, 255, 255)' && now.light && !now.dark && now.lightLabels > 5 && now.darkLabels === 0 && now.tone === 'light' && now.storedBasemap === null && now.radioBasemap === 'light', JSON.stringify(now).slice(0, 300));
-  check('light basemap: the credit line names the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
+  check('light basemap: the credit line names the author, the road data and OpenFreeMap', now.attribution === OFM_LINE, now.attribution);
   const lightColor = now.within;
   await settle();
   await page.screenshot('tiles-light.png');
@@ -1094,6 +1103,16 @@ async function basemapChecks(browser) {
   await settle();
   await page.evaluate('(() => { try { localStorage.clear(); } catch (error) { /* nothing stored */ } })()');
   await page.finish('tile basemaps');
+
+  // On a narrow map the credit line takes two or three lines; the scale bar stands above it, not under it.
+  for (const size of [PHONE, { ...PHONE, width: 320, height: 640 }]) {
+    const narrow = await browser.newPage(size, { ownFile });
+    await narrow.open(ownFile);
+    const placed = await narrow.evaluate('(() => { const box = name => document.querySelector(name).getBoundingClientRect(), credit = box(".maplibregl-ctrl-attrib"), scale = box(".maplibregl-ctrl-scale"); return { mode: window.__dallasMap.basemapMode, creditTop: credit.top, creditRight: credit.right, scaleBottom: scale.bottom, text: document.querySelector(".maplibregl-ctrl-attrib").textContent.trim() }; })()');
+    check(`${size.width} px wide, with tiles: the credit line names the author first and leaves the scale bar free`, placed.mode === 'tiles' && placed.text === OFM_LINE && placed.creditRight <= size.width && placed.scaleBottom <= placed.creditTop, JSON.stringify(placed));
+    await narrow.screenshot(`tiles-narrow-${size.width}.png`);
+    await narrow.finish(`${size.width} px wide with tiles`);
+  }
 
   // The two USGS hosts blocked: Imagery is withdrawn instead of leaving an empty map.
   const noPhotos = await browser.newPage(DESKTOP, { ownFile, blocked: ['*://basemap.nationalmap.gov/*', '*://imagery.nationalmap.gov/*'], expected: ['ERR_BLOCKED_BY_CLIENT', '(inspector)'] });
@@ -1219,7 +1238,7 @@ async function withoutMap(page, meta, url, message, screenshot) {
   const shown = await page.evaluate('(() => { const status = document.getElementById("map-status"); return { message: status.hidden ? "" : status.innerText, panel: document.getElementById("panel-drive-time").innerText, canvas: document.querySelectorAll("#map canvas").length, tooltip: document.getElementById("tooltip").hidden }; })()');
   check('a plain message replaces the map', message.test(shown.message) && shown.canvas === 0 && shown.tooltip, plain(shown.message));
   check('the panel keeps its numbers, the method and the credits', panelStrings(meta, 'drive-time').every(text => plain(shown.panel).includes(plain(text)))
-    && await page.evaluate('!document.getElementById("credits").hidden && document.getElementById("credits").querySelectorAll("a").length === 4 && document.getElementById("method").textContent.includes("routing.reachable_edges")'));
+    && await page.evaluate('!document.getElementById("credits").hidden && document.getElementById("credits").querySelectorAll("a").length === 6 && document.getElementById("method").textContent.includes("routing.reachable_edges")'));
   await page.evaluate('document.getElementById("view-fire-stations").click()');
   check('the view switch still changes the panel and the hash', await page.evaluate('!document.getElementById("panel-fire-stations").hidden && document.getElementById("panel-drive-time").hidden && location.hash === "#fire-stations"'));
   await page.screenshot(screenshot);
@@ -1301,7 +1320,7 @@ async function main() {
       await timingChecks(browser, PHONE, `${PHONE.width}x${PHONE.height} phone emulation`, 2);
     }
     if (wanted('desktop')) await desktopChecks(browser, meta, source);
-    if (wanted('basemaps')) await basemapChecks(browser);
+    if (wanted('basemaps')) await basemapChecks(browser, meta);
     if (wanted('phone')) await phoneChecks(browser, meta);
     if (wanted('served')) await servedChecks(browser, meta);
     if (wanted('fallback')) await fallbackChecks(browser, meta);

@@ -788,7 +788,7 @@
       "name": "Jefferson Boulevard Viaduct",
       "distance_from_I35E_main_lanes_m": 385.3896195
     },
-    "provenance": "fresh run",
+    "provenance": "cache computed at 2026-12-07T22:04:43+00:00",
     "computed_at": "2026-12-07T22:04:43+00:00",
     "update_sql": "UPDATE routing.roads SET one_way = 'N' WHERE id = ANY(%s)",
     "rebuild_sql": "SELECT routing.rebuild_network()",
@@ -959,5 +959,6 @@
   "subtitle": "Left, the fastest trip south with the bridges open and closed; right, road within 8 modeled minutes of City Hall and what the closure removes.",
   "caption": "A rolled-back what-if on the real Dallas network: closing the five open segments of I-35E's Trinity River bridges adds 54.7 seconds to the modeled City Hall–Tenth Street trip and cuts City Hall's 8-minute reach by 159.4 miles.",
   "alt": "Two Dallas maps: closed I-35E Trinity bridges (red) turn the blue City Hall–Tenth Street route into an orange detour via the Corinth Street Viaduct; orange streets, almost all south of the river, mark the 159.4 miles lost from the dark gray 8-minute reach.",
-  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md"
 }

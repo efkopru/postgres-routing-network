@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Bounded TomTom observations, stored separately from the routing graph.
 
 Without --execute, only display the request budget. Sampling a road does not

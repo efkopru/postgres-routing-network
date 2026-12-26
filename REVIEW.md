@@ -54,3 +54,7 @@ Data limits found while reviewing the Dallas network, and left as documented lim
 - Benchmark a stated dataset and workload. Original README timings were historical notes with no reproducible request counts, hardware record, or measurement procedure.
 
 These are scope boundaries, not claims of completed functionality. The original review accessed no existing operational database and made no TomTom requests. Subsequent repository publication is documented in [PUBLICATION.md](PUBLICATION.md).
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Shared building blocks for the Dallas portfolio figures.
 
 Every figure is an HTML page with inline SVG map layers that PostGIS writes
@@ -17,12 +19,17 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
+import sys
 import tempfile
 
 import psycopg2
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools import credits  # noqa: E402
+
 OUT = ROOT / "portfolio-screenshots"
 PAGES = OUT / "pages"
 PNG = OUT / "png"
@@ -156,7 +163,7 @@ def page(*, eyebrow: str, title: str, subtitle: str, map_html: str, map_size: tu
 <body><div class="frame">
 <header><p class="eyebrow">{esc(eyebrow)}</p><h1>{esc(title)}</h1><p class="subtitle">{esc(subtitle)}</p></header>
 <main><div class="map" style="width:{w}px;height:{h}px">{map_html}</div><div class="side">{side_html}</div></main>
-<footer><span>{esc(footer_note)}</span><span class="folio">{esc(folio)}</span></footer>
+<footer><span>{esc(footer_note)}</span><span class="folio">{esc(credits.NOTICE)} · {esc(folio)}</span></footer>
 </div></body></html>"""
 
 
@@ -169,12 +176,12 @@ def page_custom(*, eyebrow: str, title: str, subtitle: str, main_html: str, foli
 <body><div class="frame">
 <header><p class="eyebrow">{esc(eyebrow)}</p><h1>{esc(title)}</h1><p class="subtitle">{esc(subtitle)}</p></header>
 <main>{main_html}</main>
-<footer><span>{esc(footer_note)}</span><span class="folio">{esc(folio)}</span></footer>
+<footer><span>{esc(footer_note)}</span><span class="folio">{esc(credits.NOTICE)} · {esc(folio)}</span></footer>
 </div></body></html>"""
 
 
 def render(name: str, document: str, summary: dict | None = None) -> Path:
-    """Write pages/<name>.html, render png/<name>.png at 2400x1350 and check it."""
+    """Write pages/<name>.html, render png/<name>.png at 2400x1350, check it and write the author's credit into it."""
     for directory in (PAGES, PNG, FIGURE_DATA):
         directory.mkdir(parents=True, exist_ok=True)
     page_path = PAGES / f"{name}.html"
@@ -191,8 +198,11 @@ def render(name: str, document: str, summary: dict | None = None) -> Path:
     size = (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big"))
     if size != (int(WIDTH * SCALE), int(HEIGHT * SCALE)):
         raise RuntimeError(f"{png_path.name} rendered at {size}, expected 2400x1350")
+    data = credits.png(data, html.unescape(re.search(r"<title>(.*?)</title>", document, flags=re.S).group(1)))
+    png_path.write_bytes(data)
     if summary is not None:
         summary.setdefault("attribution", ATTRIBUTION)
+        summary["credit"] = credits.CONTENT_CREDIT
         (FIGURE_DATA / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
                                                    encoding="utf-8", newline="\n")
     shown = png_path.relative_to(ROOT) if png_path.is_relative_to(ROOT) else png_path

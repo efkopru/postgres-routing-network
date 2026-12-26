@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """01 / 06 Network building: how OpenStreetMap ways become a routable graph.
 
 Two map panels of the same blocks next to Dallas City Hall, at the same scale:

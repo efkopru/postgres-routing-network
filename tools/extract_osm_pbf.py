@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Cut one city's drivable roads and map context out of an OSM PBF extract.
 
 Writes the same Overpass-style JSON files as tools/fetch_osm.py (roads,

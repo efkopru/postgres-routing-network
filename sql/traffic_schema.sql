@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Latest observations, separate from base routing costs. A point request can
 -- return a nearby vendor segment. road_id identifies the sampled source road;
 -- it is NOT a verified segment map match. No routing function uses these tables.

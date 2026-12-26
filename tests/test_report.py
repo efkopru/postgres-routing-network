@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """The report's build, its graphs and its published copy (no database, no browser, no Node, no outputs/ folder: a stub
 map in a temporary folder)."""
 import ast
@@ -14,6 +16,7 @@ import tempfile
 import unittest
 from urllib.parse import urlsplit
 
+from tools import credits
 from tools.report import build_report, export_graph_data, graphs, publish_report
 
 BUILT = dt.date(2026, 12, 8)
@@ -21,7 +24,7 @@ STUB_MAP = "<!DOCTYPE html>\n<title>stub map</title>\n"
 NUMBER = re.compile("[+−]?" r"\d+(?:[.,:]\d+)*")   # with its sign: "+159.4" must not pass for "−159.4"
 FONT_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com"}
 LINK_HOSTS = {"www.openstreetmap.org", "opendatacommons.org", "openfreemap.org", "www.openmaptiles.org", "www.usgs.gov",
-              "efkopru.github.io", "github.com"}
+              "efkopru.github.io", "github.com", "creativecommons.org"}
 VIEWS = (("drive-time", "Drive time"), ("fire-stations", "Fire stations"), ("bridge-closure", "Bridge closure"))
 
 
@@ -125,6 +128,7 @@ def source_tokens(gallery: Path) -> set:
     hosted = build_report.hosted_checks(build_report.RECORD)
     texts += [build_report.day(hosted["date"]), *hosted["older"].values(), *hosted["newer"].values()]
     texts += [str(number) for number in range(1, len(build_report.GRAPHS) + 1)]
+    texts += [credits.NOTICE, credits.LICENSE, credits.LICENSE_NAME]
     return {token for text in texts for token in NUMBER.findall(str(text))}
 
 

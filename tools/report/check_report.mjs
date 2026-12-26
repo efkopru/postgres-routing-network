@@ -1,3 +1,5 @@
+// Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+// SPDX-License-Identifier: BSD-2-Clause
 // Opens outputs/dallas-report.html from disk in headless Chrome and checks it: no console error or uncaught
 // exception from the report, all six figures loaded, no sideways scroll, the four graphs against graph-data.json
 // (the drawn lines and bars, the labels, the reading line under the pointer and with the arrow keys, the tables),
@@ -166,6 +168,11 @@ async function checkViewport(cdp, viewport) {
   if (tag === 'desktop') await shot(cdp, `${tag}-findings`, "document.getElementById('findings').getBoundingClientRect().top + scrollY - 16");
   await shotElement(cdp, `${tag}-figure`, 'figure-04');
   await checkGraphs(cdp, tag, viewport);
+  const credit = await evaluate(cdp, `(() => { const seen = element => !!element && element.checkVisibility() && element.getBoundingClientRect().right <= innerWidth, all = selector => [...document.querySelectorAll(selector)];
+    return { byline: seen(document.querySelector('.masthead .byline')) && document.querySelector('.masthead .byline').textContent, graphs: all('.graph-credit').filter(line => seen(line) && line.textContent.includes('Esad Kopru')).length,
+      section: document.querySelector('#credit').innerText, links: all('#credit a').map(link => link.href), foot: document.querySelector('.page-foot').innerText }; })()`);
+  check(`${tag}: the author is named under the title, under each graph, with the reuse terms and at the end`, credit.byline === 'By Esad Kopru' && credit.graphs === 4 && credit.section.includes('© 2026 Esad Kopru. You may quote')
+    && credit.section.includes('Cite this report as: Kopru, Esad (2026).') && credit.links.join(' ') === 'https://creativecommons.org/licenses/by/4.0/ https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md' && credit.foot.startsWith('© 2026 Esad Kopru.'), `${credit.graphs} graphs, foot "${credit.foot}"`);
   const pdf = await evaluate(cdp, `(async () => { const link = [...document.querySelectorAll('.links a')].find(a => /\\.pdf$/.test(a.getAttribute('href'))); if (!link) return 'no link';
     if (location.protocol === 'file:') return link.getAttribute('href'); const answer = await fetch(link.href, { method: 'HEAD' }); return link.getAttribute('href') + ' ' + answer.status; })()`);
   check(`${tag}: the PDF link leads to the PDF`, PUBLISHED ? pdf === 'dallas-road-network-report.pdf 200' : pdf === 'dallas-road-network-report.pdf' && existsSync(join(dirname(REPORT), pdf)), pdf);

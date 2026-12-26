@@ -533,5 +533,6 @@
   "subtitle": "Same blocks beside Dallas City Hall, same scale: OpenStreetMap ways as mapped (left), and the graph after splitting ways at shared nodes (right).",
   "caption": "Blocks beside Dallas City Hall: OpenStreetMap way 10011403 (Cadiz St) is cut into 5 routable edges where it shares nodes with cross streets. Street bridges cross I-30 and freeway ramps 13 times with no shared node: 0 junctions.",
   "alt": "Two same-scale maps beside Dallas City Hall: OpenStreetMap ways with their nodes, and the routable graph, where one blue Cadiz St way becomes 5 edges and 13 ringed crossings of street bridges over I-30 and freeway ramps stay unconnected.",
-  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0"
+  "attribution": "Road data © OpenStreetMap contributors, Open Database License (ODbL) 1.0",
+  "credit": "© 2026 Esad Kopru, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: https://github.com/efkopru/postgres-routing-network/blob/main/CREDITS.md"
 }

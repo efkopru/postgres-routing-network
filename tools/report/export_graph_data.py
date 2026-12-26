@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Write graph-data.json, the numbers behind the report's four graphs.
 
     reach      road within reach of City Hall by time limit, with the I-35E bridges open and closed
@@ -150,7 +152,7 @@ def export() -> dict:
     expect("figure 06 · 8-minute reach, bridges closed", closure["curve"]["closed"]["meters"][-1], bridges["numbers"]["reach_closed_m"]["value"])
 
     return {
-        "format": FORMAT, "generated_utc": maps.now_utc(), "network_built_at": built_at,
+        "format": FORMAT, "credit": kit.credits.CONTENT_CREDIT, "generated_utc": maps.now_utc(), "network_built_at": built_at,
         "software": {"PostgreSQL": postgres, "PostGIS": postgis, "pgRouting": pgrouting},
         "reach": {"budget_seconds": closure["budget_seconds"], **closure["curve"]},
         "stations": {"budget_seconds": stations["budget_seconds"], "threshold_seconds": stations["threshold_seconds"],

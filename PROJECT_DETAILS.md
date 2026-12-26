@@ -6,6 +6,8 @@
 
 **Description:** A PostgreSQL workflow that turns OpenStreetMap roads into a directed routing graph. It calculates travel-time costs, returns shortest paths with ordered geometry, and measures how much road can be reached within a time budget, including blocks reached only partway. It runs on the Dallas, Texas street network: 5,229.8 miles of drivable road inside the city limits, counting each side of a divided road. A separate Python collector prepares traffic observations for future integration.
 
+**Author:** Esad Kopru
+
 **Tools:** PostgreSQL, PostGIS, pgRouting, SQL, Python, OpenStreetMap, TomTom Traffic API.
 
 **Status:** Prototype run on the Dallas OpenStreetMap network with modeled free-flow speeds, plus a synthetic fixture for automated checks. Traffic-adjusted routing and isochrone polygons remain future work.
@@ -41,7 +43,7 @@ Open the [local gallery](portfolio-screenshots/index.html) to inspect or downloa
 | [05-fire-station-reach.png](portfolio-screenshots/png/05-fire-station-reach.png) | Road within 4 modeled minutes of the nearest of 59 City of Dallas fire stations |
 | [06-bridge-closure.png](portfolio-screenshots/png/06-bridge-closure.png) | A rolled-back closure of I-35E's Trinity River bridges: the detour and the reach it removes |
 
-Road data © OpenStreetMap contributors (ODbL); fire station locations from City of Dallas Open Data. Keep the attribution and the modeled free-flow qualifier with the figures. They are produced maps, not screenshots of an operational GIS application.
+Figures © 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); road data © OpenStreetMap contributors (ODbL); fire station locations from City of Dallas Open Data. Keep these credits and the modeled free-flow qualifier with the figures. They are produced maps, not screenshots of an operational GIS application.
 
 ## Map and report
 
@@ -66,4 +68,8 @@ The four graphs: road within reach of City Hall by minute with the I-35E bridges
 | Executed validation | `VALIDATION.md` |
 | Original versus reviewed implementation | `REVIEW.md`; originals retained locally |
 
-The original project was supplied by its author. Review revisions, test fixtures, and documentation were added in later reviews. Preserve that distinction when describing the development history.
+The original project was supplied by its author, Esad Kopru. Review revisions, test fixtures, and documentation were added in later reviews. Preserve that distinction when describing the development history.
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](CREDITS.md).

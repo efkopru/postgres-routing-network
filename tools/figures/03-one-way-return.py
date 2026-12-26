@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Figure 03 · Directed routing: the same two corners, opposite directions.
 
 Routes one pair of street corners on either side of the Trinity River in both

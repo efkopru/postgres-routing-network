@@ -1,9 +1,14 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+     SPDX-License-Identifier: BSD-2-Clause AND CC-BY-4.0
+     The first license covers the code, the second the text and the pictures. -->
 <html lang="en" data-appearance="auto" data-theme="light" data-tone="light">
 <head>
 <meta charset="utf-8">
 <title>Dallas Drive-Time Map</title>
 <meta name="description" content="Interactive map of the Dallas street network with modeled free-flow drive times: reach from City Hall, road near fire stations, and the effect of closing I-35E bridges.">
+<meta name="author" content="Esad Kopru">
+<meta name="copyright" content="© 2026 Esad Kopru">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <script>
@@ -151,6 +156,7 @@ body {
 /* Panel type */
 .eyebrow { margin: 0 0 6px; font: 600 12px/1.3 var(--font-body); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
 h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
+.byline { margin: 5px 0 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .lede { margin: 8px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.45; color: var(--muted); }
 .lede a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .label { margin: 0 0 8px; padding: 0; font: 600 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -368,6 +374,7 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     <header>
       <p class="eyebrow">Dallas, Texas · modeled drive times</p>
       <h1 id="title">Dallas Drive-Time Map</h1>
+      <p class="byline">By Esad Kopru</p>
       <p class="lede">The Dallas street network in three views. Move the time limit to see how much road it reaches, and point at a road or tap it to read its name and its modeled drive time.</p>
       <p class="lede" id="report-link"><a href="https://efkopru.github.io/postgres-routing-network/report/">Read the full report</a>, with graphs and a PDF.</p>
       <div class="appearance" role="radiogroup" aria-labelledby="appearance-label">
@@ -1360,7 +1367,10 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     const software = M.snapshot.software;
     $('software').textContent = Object.keys(software).map(name => name + ' ' + software[name]).join(', ') + '.';
     $('software').hidden = false;
-    $('credits').innerHTML = '<p>' + esc(M.credits.statement) + '</p><ul>'
+    $('credits').innerHTML = '<p id="reuse"><strong>' + esc(M.credits.notice) + '.</strong> You may reuse the text and pictures of this map under '
+      + '<a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, which requires you to credit ' + esc(M.credits.author)
+      + ', link to this page and say what you changed. <a href="' + esc(M.credits.terms) + '">Terms and ready-made credit lines</a>.</p>'
+      + '<p>' + esc(M.credits.statement) + '</p><ul>'
       + M.credits.links.map(link => '<li><a href="' + esc(link.href) + '">' + esc(link.text) + '</a></li>').join('') + '</ul>'
       + '<p id="basemap-credits">Basemaps: <a href="https://openfreemap.org/">OpenFreeMap</a>, © OpenMapTiles, data from OpenStreetMap. '
       + 'Imagery: USDA and USGS, <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">The National Map</a>: Orthoimagery; '
@@ -1548,10 +1558,11 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     setRoads();
   }
 
-  // The credit line on the map: the road data always, then whatever basemap is showing.
+  // The credit line on the map: the author and the road data always, then whatever basemap is showing.
   function setAttribution() {
     if (!state.attribution) return;
-    const M = state.meta, parts = ['<a href="' + esc(M.credits.links[0].href) + '">Road data ' + esc(M.credits.map) + '</a>'];
+    const M = state.meta, parts = ['<a href="' + esc(M.credits.terms) + '">' + esc(M.credits.notice) + '</a>',
+      '<a href="' + esc(M.credits.links[0].href) + '">Road data ' + esc(M.credits.map) + '</a>'];
     if (state.basemapMode === 'tiles') parts.push(OFM_CREDIT);
     if (state.basemap === 'imagery') parts.push(USGS_CREDIT);
     state.attribution.innerHTML = parts.join(' | ');
@@ -2056,6 +2067,8 @@ h1 { margin: 0; font: 600 31px/1.08 var(--font-display); text-wrap: balance; }
     try { map = createMap(); }
     catch (error) { throw withMessage(error, 'This browser did not provide WebGL, which the map needs.' + PANEL_HINT); }
     state.map = api.map = map;
+    layoutCredits();
+    if (document.fonts) document.fonts.ready.then(layoutCredits);      // the typeface can change where the credit line wraps
     await new Promise(resolve => map.once('style.load', resolve));
     quietBasemap(map);
     addLayers(map);

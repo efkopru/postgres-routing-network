@@ -1,3 +1,5 @@
+# Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+# SPDX-License-Identifier: BSD-2-Clause
 """Write portfolio-screenshots/provenance.json for the current figure set.
 
 Records, for every figure in captions.json, the PNG's pixel size and SHA-256,
@@ -55,6 +57,7 @@ def main() -> None:
         figures.append(record)
     provenance = {
         "title": "Road network portfolio figures, Dallas, Texas",
+        "credit": kit.credits.CONTENT_CREDIT,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "render": {"css_viewport": [kit.WIDTH, kit.HEIGHT], "device_scale_factor": kit.SCALE,
                    "browser": "headless Google Chrome", "fonts": "Segoe UI (system)", "network_requests": "none"},

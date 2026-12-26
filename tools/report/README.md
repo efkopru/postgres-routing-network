@@ -46,9 +46,9 @@ $env:ROUTING_DSN = 'host=localhost port=5441 dbname=routing_dallas user=postgres
 
 ## Print and PDF
 
-The print styles set US Letter in landscape, so that a figure fills the width of a page: the summary, the findings, two pages of graphs with their tables, a picture of the map with its address, one page per figure, the method with the checks, and the limits with the sources. Buttons, the live map and the appearance switch are left out, and page numbers stand at the foot. The PDF's bookmarks are the page's headings; `tests/test_report.py` compares the two.
+The print styles set US Letter in landscape, so that a figure fills the width of a page: the summary, the findings, two pages of graphs with their tables, a picture of the map with its address, one page per figure, the method with the checks, and the limits with the credit and the sources. Buttons, the live map and the appearance switch are left out, and the author's notice and the page number stand at the foot of every page. The PDF's bookmarks are the page's headings; `tests/test_report.py` compares the two.
 
-`print_report.mjs` serves `docs/` on a local port, opens the report there and prints it. Before that it opens the tables and the method, replaces the PNG figures by JPEG copies of the same size, and gives every link its public address. It writes nothing when it finds a local path, a local address or the user name anywhere in the PDF. The picture of the map is kept until `--map` asks for a new one, because the basemap changes from day to day.
+`print_report.mjs` serves `docs/` on a local port, opens the report there and prints it. Before that it opens the tables and the method, replaces the PNG figures by JPEG copies of the same size, and gives every link its public address. It adds the author and the license to the PDF's properties, and to the picture of the map, because the browser writes neither. It writes nothing when it finds a local path, a local address or the user name anywhere in the PDF. The picture of the map is kept until `--map` asks for a new one, because the basemap changes from day to day.
 
 ## Where the numbers come from
 
@@ -61,6 +61,7 @@ Every number on the page is read from a file at build time; none is typed by han
 | `portfolio-screenshots/captions.json` | Each figure's step label, title, caption and alt text |
 | `portfolio-screenshots/provenance.json` | The OpenStreetMap snapshot date and extract, the license version, the fire-station download and the software versions |
 | `VALIDATION.md` | The date and the software versions of the hosted database checks |
+| `tools/credits.py` | The author, the year and the license of the credit |
 | `tools/interactive_map/page/index.html` | Not numbers: the interface color tokens (light and dark), the graphs' three colors and the Google Fonts link, so the report and the map cannot drift apart |
 
 Headings use the figure number from the file name, and the footer gives the date the report was built. The one exception is the labels of the graphs' axes, which are round values that `graphs.py` computes.
@@ -79,4 +80,10 @@ node tools\report\check_report.mjs --published     # docs/report/ over a local w
 
 ## Licensing
 
+The report is by Esad Kopru, © 2026. Its text, graphs and figures may be reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with that credit; [CREDITS.md](../../CREDITS.md) has the terms and ready-made lines. The page names the author under its title, under every graph and in *Credit and reuse*, with a reference to copy.
+
 Road data © OpenStreetMap contributors, available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/); see [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright). The report, the graphs and the figures are derived from OpenStreetMap data and carry that attribution. Fire stations are from City of Dallas Open Data. The embedded map's basemaps are OpenFreeMap (© OpenMapTiles, data from OpenStreetMap) and USDA and USGS, The National Map: Orthoimagery; the picture of the map in the PDF shows the first and carries its credit line. The typefaces, Barlow Semi Condensed and Public Sans, are served by Google Fonts under the SIL Open Font License.
+
+---
+
+© 2026 Esad Kopru, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reuse must credit Esad Kopru: [CREDITS.md](../../CREDITS.md).

@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Install in a dedicated database with PostGIS and pgRouting 3.8+ available.
 -- Run with psql -v ON_ERROR_STOP=1 -f create_routing_network.sql.
 -- Does not change public.tomtom. Import normalized roads separately, then call

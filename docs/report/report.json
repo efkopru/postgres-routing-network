@@ -1,10 +1,10 @@
 {
- "built": "2026-12-24",
- "html_sha256": "2c4c1355e7153356bc29d2ff7b4faf80a2f97e3db11276f8c2d019db1f2c8dfa",
+ "built": "2026-12-25",
+ "html_sha256": "e191a3e71dbf091cd634c31d21ff85123cf9a5c0b9ba2d036b477535efebf7e1",
  "pdf": {
   "file": "dallas-road-network-report.pdf",
-  "sha256": "5716e759fd1cde36283daf9a1a1f032077ab933feab5751b5f2984d8c711e6d8",
+  "sha256": "3e6a3901b5e59d4b8c66c4eec6ca87abd36e8f2889bc0a3a88f880fe77ef58e8",
   "pages": 13,
-  "printed_from_sha256": "2c4c1355e7153356bc29d2ff7b4faf80a2f97e3db11276f8c2d019db1f2c8dfa"
+  "printed_from_sha256": "e191a3e71dbf091cd634c31d21ff85123cf9a5c0b9ba2d036b477535efebf7e1"
  }
 }

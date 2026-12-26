@@ -1,3 +1,5 @@
+-- Copyright (c) 2026, Esad Kopru (https://github.com/efkopru/postgres-routing-network). Copies must keep this notice.
+-- SPDX-License-Identifier: BSD-2-Clause
 -- Synthetic demo coordinates. Run create_routing_network.sql, then
 -- sql/demo_roads.sql first. Bounded vertex snapping does not model access legs
 -- from input points or snap to a position partway along an edge.
